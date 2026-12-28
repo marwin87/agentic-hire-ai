@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
-export type Theme = "light" | "dark" | "cyberpunk";
+export type Theme = "light" | "dark" | "cyber";
 
 const STORAGE_KEY = "theme";
 
@@ -17,7 +17,7 @@ const ThemeContext = createContext<ContextValue>({
 });
 
 function isTheme(value: string | null): value is Theme {
-  return value === "light" || value === "dark" || value === "cyberpunk";
+  return value === "light" || value === "dark" || value === "cyber";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

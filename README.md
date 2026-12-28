@@ -23,7 +23,7 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
     <td align="center">
       <img src="data/preview/prev_results_light.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Light theme" />
       <img src="data/preview/prev_results_dark.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Dark theme" />
-      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Cyberpunk theme" />
+      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Cyber theme" />
     </td>
   </tr>
   <tr>
@@ -88,7 +88,7 @@ Full-featured web interface with:
 - Sidebar + real-time agent activity feed layout, with streaming SSE tiles; results restored on navigation
 - A "Criteria locked" recap summarizing the CV, search criteria, and score threshold once a search starts
 - CV upload, search criteria, and score threshold lock while a workflow is running
-- Light, Dark, and Cyberpunk themes, switchable from the nav bar and persisted per session
+- Light, Dark, and Cyber themes, switchable from the nav bar and persisted per session
 - Configurable score threshold per search
 - Job history page showing match scores from DB, with per-job delete and clear-all
 - Clear button to reset the search conversation (active only when no workflow is running)
@@ -202,7 +202,7 @@ agentic-hire-ai/
 │   │   ├── login/              # Auth pages
 │   │   ├── signup/
 │   │   └── api/                # Proxy route handlers
-│   ├── context/                # ThemeProvider (Light/Dark/Cyberpunk), WorkflowStateProvider
+│   ├── context/                # ThemeProvider (Light/Dark/Cyber), WorkflowStateProvider
 │   ├── lib/                    # agent-config, workflow-types, score-badge, api helpers
 │   ├── components/             # Shared UI components (NavLinks, ThemeToggle, LogoutButton)
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
