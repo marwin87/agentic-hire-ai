@@ -1,0 +1,68 @@
+import {
+  BoardJob,
+  JobStage,
+  NODE_ORDER,
+  NodeName,
+  StreamEvent,
+  WorkflowState,
+} from "./workflow-types";
+
+const STAGE_RANK: Record<JobStage, number> = {
+  found: 0,
+  active: 1,
+  expired: 1,
+  scored: 2,
+  ready: 3,
+};
+
+// The URL identifies an offer; offers without one must not merge into one card
+export function jobKey(job: { url: string; title: string; company: string }): string {
+  return job.url && job.url !== "N/A" ? job.url : `${job.title}@${job.company}`;
+}
+
+// A rescout reports the same offer again: update its card, never move it back
+export function upsertJob(jobs: BoardJob[], next: BoardJob): BoardJob[] {
+  const index = jobs.findIndex((j) => j.key === next.key);
+  if (index < 0) return [...jobs, next];
+  if (STAGE_RANK[next.stage] < STAGE_RANK[jobs[index].stage]) return jobs;
+  const copy = [...jobs];
+  copy[index] = { ...copy[index], ...next };
+  return copy;
+}
+
+export function applyEvent(state: WorkflowState, event: StreamEvent, at: number): WorkflowState {
+  const node = NODE_ORDER.includes(event.node as NodeName) ? (event.node as NodeName) : null;
+  const data = event.data;
+
+  if (event.status === "error") {
+    const message = typeof data.message === "string" ? data.message : "Unknown error";
+    return { ...state, error: message, active: null, isStreaming: false };
+  }
+  if (!node) return state;
+
+  if (event.status === "complete") {
+    return {
+      ...state,
+      active: state.active === node ? null : state.active,
+      done: state.done.includes(node) ? state.done : [...state.done, node],
+    };
+  }
+
+  const speaking = { ...state, active: node, done: state.done.filter((n) => n !== node) };
+
+  if (event.status === "log") {
+    const message = String(data.message ?? "").trim();
+    const round =
+      typeof data.run === "number" && typeof data.max_runs === "number"
+        ? { run: data.run, max: data.max_runs }
+        : state.round;
+    return { ...speaking, round, log: [...state.log, { at, node, message }] };
+  }
+
+  if (event.status === "job") {
+    const job = data as unknown as Omit<BoardJob, "key">;
+    return { ...speaking, jobs: upsertJob(state.jobs, { ...job, key: jobKey(job) }) };
+  }
+
+  return state;
+}

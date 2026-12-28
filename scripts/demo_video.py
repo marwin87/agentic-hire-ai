@@ -9,7 +9,6 @@ build/demo/sheet.jpg (one frame every 5 s), then watch the video. A failed run
 leaves build/demo/fail.png.
 """
 
-import json
 import subprocess
 import tempfile
 from pathlib import Path
@@ -22,13 +21,13 @@ import screenshots as s
 
 OUT: Path = s.ROOT / "data" / "preview" / "demo.mp4"
 WORK_DIR: Path = s.ROOT / "build" / "demo"
-EVENT_DELAY_MS: int = 450
+EVENT_DELAY_MS: int = 400
 
 # fake cursor + caption bar: a recording shows neither the mouse nor any explanation
 OVERLAY: str = """document.addEventListener('DOMContentLoaded', () => {
   const st = document.createElement('style');
   st.textContent = `nextjs-portal{display:none!important}
-   #cur{position:fixed;z-index:999999;width:18px;height:18px;margin:-9px;border-radius:50%;background:rgba(79,70,229,.55);border:2px solid #fff;box-shadow:0 0 6px #0008;pointer-events:none;left:-50px;top:-50px}
+   #cur{position:fixed;z-index:999999;width:18px;height:18px;margin:-9px;border-radius:50%;background:rgba(194,65,12,.6);border:2px solid #fff;box-shadow:0 0 6px #0008;pointer-events:none;left:-50px;top:-50px}
    #cap{position:fixed;z-index:999999;left:50%;bottom:22px;transform:translateX(-50%);background:#111827ee;color:#fff;font:600 19px system-ui;padding:11px 22px;border-radius:999px;pointer-events:none;white-space:nowrap}
    #cap:empty{display:none}`;
   document.head.appendChild(st);
@@ -37,24 +36,6 @@ OVERLAY: str = """document.addEventListener('DOMContentLoaded', () => {
   document.body.append(cur, cap);
   addEventListener('mousemove', e => { cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px'; }, true);
 });"""
-
-
-def replay_stream() -> str:
-    """page.route() can only answer at once, so stream the run from inside the page."""
-    chunks = [f"{c}\n\n" for c in s.sse_body().split("\n\n") if c]
-    return """(() => {
-      const chunks = %s, realFetch = window.fetch;
-      window.fetch = (url, opts) => {
-        if (url !== '/api/workflow/stream') return realFetch(url, opts);
-        return Promise.resolve(new Response(new ReadableStream({ async start(c) {
-          for (const chunk of chunks) {
-            await new Promise(r => setTimeout(r, %d));
-            c.enqueue(new TextEncoder().encode(chunk));
-          }
-          c.close();
-        }})));
-      };
-    })();""" % (json.dumps(chunks), EVENT_DELAY_MS)
 
 
 def wait(page: Page, sec: float) -> None:
@@ -80,6 +61,14 @@ def click(page: Page, target: Locator) -> None:
     wait(page, 0.8)
 
 
+def scroll_to(page: Page, selector: str) -> None:
+    """Move the camera: bring a part of the dashboard to the top of the window."""
+    page.locator(selector).evaluate(
+        "el => window.scrollTo({top: el.getBoundingClientRect().top + scrollY - 12,"
+        " behavior: 'smooth'})"
+    )
+
+
 def film(page: Page) -> None:
     state = {"has_cv": False}
     s.mock_api(page, state)
@@ -102,44 +91,56 @@ def film(page: Page) -> None:
         click(page, field)
         field.press_sequentially(text, delay=60)
     click(page, page.get_by_role("button", name="Sign In"))
-    expect(page.get_by_text("Your agent team is ready.")).to_be_visible()
+    expect(page.get_by_text("Your crew awaits orders")).to_be_visible()
+    wait(page, 1.5)
 
-    caption(page, "Upload your CV: PDF or DOCX")
+    caption(page, "Hand your crew the dossier: your CV, PDF or DOCX")
     with page.expect_file_chooser() as chooser:
-        click(page, page.get_by_text("browse"))
+        click(page, page.get_by_text("Drop your CV here"))
     cv: FilePayload = {
         "name": s.CV_NAME,
         "mimeType": "application/pdf",
         "buffer": b"%PDF",
     }
     chooser.value.set_files(cv)
-    expect(page.get_by_role("button", name="Replace CV")).to_be_visible()
-    wait(page, 1)
+    expect(page.get_by_text("Dossier received")).to_be_visible()
+    wait(page, 1.5)
 
-    caption(page, "Describe the role you're looking for")
-    criteria = page.get_by_placeholder("e.g. Senior Python")
+    caption(page, "Brief them: which role should they hunt for?")
+    criteria = page.get_by_label("Job criteria")
     click(page, criteria)
     criteria.press_sequentially(s.CRITERIA, delay=30)
     wait(page, 0.5)
 
     caption(page, "Scout searches, Validator drops expired offers, and retries", 0.5)
-    click(page, page.get_by_role("complementary").get_by_role("button", name="Search"))
-    expect(page.get_by_text("Scoring:").first).to_be_visible(timeout=60000)
-    caption(page, "Orchestrator scores each job against your CV", 0)
-    expect(page.get_by_text("Writing insight for:").first).to_be_visible()
+    click(page, page.get_by_role("button", name="Launch agents"))
+    scroll_to(page, ".now")
+    expect(page.locator(".agent.working")).to_contain_text("Scoring", timeout=60000)
+    caption(page, "Orchestrator scores each offer against your CV", 0)
+    scroll_to(page, ".stage")
+    expect(page.locator(".agent.working")).to_contain_text("Writing", timeout=60000)
     caption(page, "Tailor writes a short verdict for every match", 0)
-    expect(page.get_by_text("Pipeline complete")).to_be_visible()
-    wait(page, 4)
+    expect(page.get_by_role("button", name="Run again")).to_be_visible(timeout=60000)
+    caption(page, "Mission report: what fits, what is missing, is it worth it", 4)
+    page.mouse.wheel(0, 500)
+    caption(page, "The raw agent log stays open: filter it by agent", 1.5)
+    tools = page.get_by_role("group", name="Filter log")
+    click(page, tools.get_by_role("button", name="Validator"))
+    wait(page, 1.5)
 
     caption(page, "", 0)
+    page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+    wait(page, 1)
     click(page, page.get_by_role("navigation").get_by_role("button", name="My Jobs"))
     expect(page.get_by_text(f"{len(s.JOBS)} positions total")).to_be_visible()
     caption(page, "Every discovered job is kept with its match score", 3)
 
+    click(page, page.get_by_role("button", name="Mission Control"))
+    expect(page.get_by_role("button", name="Run again")).to_be_visible()
     caption(page, "Light, Dark and Cyber themes", 0.5)
     for theme in ("Dark", "Cyber", "Light"):
         click(page, page.get_by_role("button", name=theme, exact=True))
-        wait(page, 1)
+        wait(page, 1.2)
     wait(page, 1)
 
 
@@ -148,7 +149,7 @@ def encode(source: Path) -> None:
     run = [ffmpeg, "-y", "-loglevel", "error", "-i"]
     subprocess.run(
         run
-        + [str(source), "-c:v", "libx264", "-crf", "22", "-pix_fmt", "yuv420p"]
+        + [str(source), "-c:v", "libx264", "-crf", "30", "-pix_fmt", "yuv420p"]
         + ["-movflags", "+faststart", str(OUT)],
         check=True,
     )
@@ -188,7 +189,7 @@ def main() -> None:
             record_video_size={"width": 1280, "height": 800},
         )
         context.add_init_script(OVERLAY)
-        context.add_init_script(replay_stream())
+        context.add_init_script(s.replay_stream(EVENT_DELAY_MS))
         page = context.new_page()
         try:
             film(page)

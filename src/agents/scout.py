@@ -14,7 +14,7 @@ from src.schema.state import AgenticHireState, JobOffer
 from src.tools.search import job_search_tool
 from src.tools.scrape import scrape_webpage_tool, JOB_LINKS_PREFIX, JOB_POSTING_PREFIX
 from src.utils import JobParser
-from src.utils.progress import emit
+from src.utils.progress import emit, emit_job
 from src.config.settings import config
 from loguru import logger
 
@@ -56,6 +56,8 @@ class ScoutAgent:
         await emit(
             "scout",
             f"🔍 Scout starting{' (' + run_label + ')' if run_label else ''}...",
+            run=scout_runs,
+            max_runs=config.max_scout_runs,
         )
 
         resume_context = cv_context or state.get(
@@ -346,6 +348,8 @@ class ScoutAgent:
         seen_jobs.update(new_seen)
 
         logger.info(f"[SCOUT] Found {len(all_found_jobs)} jobs.")
+        for job in all_found_jobs:
+            await emit_job("scout", job, "found")
         await emit("scout", f"✓ Found {len(all_found_jobs)} job offer(s)")
         return {
             "found_jobs": all_found_jobs,

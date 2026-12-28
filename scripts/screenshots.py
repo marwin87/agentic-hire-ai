@@ -30,8 +30,8 @@ from playwright.sync_api._generated import SetCookieParam
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 OUT_DIR: Path = Path(os.environ.get("SHOTS_OUT", ROOT / "data" / "preview"))
-WIDTH: int = 1573
-HEIGHT: int = 1295
+WIDTH: int = 1440
+HEIGHT: int = 1000
 EMAIL: str = "demo@demo.com"
 CV_NAME: str = "demo_cv.pdf"
 CRITERIA: str = (
@@ -56,6 +56,10 @@ EVALUATIONS: list[str] = [
     "Strong fit: the RAG and vector search experience in your CV covers the core "
     "requirements, with production LLM monitoring as the only gap.",
 ]
+FIT: list[tuple[list[str], str]] = [
+    (["Python", "FastAPI", "LangGraph"], "Kubernetes"),
+    (["Python", "RAG", "pgvector"], "LLM monitoring"),
+]
 
 
 def job(index: int) -> dict[str, Any]:
@@ -69,67 +73,71 @@ def job(index: int) -> dict[str, Any]:
     }
 
 
-def sse_body() -> str:
-    """One finished run: scout, validate, rescout, score, write insights."""
+def demo_events() -> list[dict[str, Any]]:
+    """One finished run: scout, validate, rescout, score, write verdicts."""
     events: list[dict[str, Any]] = []
 
-    def add(node: str, logs: list[str], summary: dict[str, Any]) -> None:
-        events.extend(
-            {"node": node, "status": "log", "data": {"message": line}} for line in logs
-        )
-        events.append({"node": node, "status": "complete", "data": summary})
+    def log(node: str, message: str, **extra: int) -> None:
+        data = {"message": message, **extra}
+        events.append({"node": node, "status": "log", "data": data})
 
-    def scout(run: str, urls: list[str], found: int) -> None:
-        add(
-            "scout",
-            [f"🔍 Scout starting{run}..."]
-            + [f"Searching {s}..." for s in ("pracuj.pl", "nofluffjobs.com")]
-            + [f"Scraping: {u}" for u in urls]
-            + [f"✓ Found {found} job offer(s)"],
-            {"jobs_found": found},
-        )
+    def offer(node: str, index: int, stage: str, **extra: Any) -> None:
+        data = {k: v for k, v in job(index).items() if k != "match_score"}
+        data |= {"stage": stage, **extra}
+        events.append({"node": node, "status": "job", "data": data})
 
-    checked: list[bool] = []  # the validator reports running totals
+    def complete(node: str) -> None:
+        events.append({"node": node, "status": "complete", "data": {}})
 
-    def validate(checks: list[tuple[int, bool]], footer: str) -> None:
-        logs: list[str] = []
-        for index, active in checks:
-            logs.append(f"Checking: {JOBS[index][0]} @ {JOBS[index][1]}")
-            logs.append("✓ Active" if active else "✗ Inactive or expired")
-        checked.extend(active for _, active in checks)
-        valid = sum(checked)
-        add(
-            "validate_jobs",
-            logs + [footer],
-            {"jobs_valid": valid, "jobs_rejected": len(checked) - valid},
-        )
+    def scout(run: int, url: str, found: tuple[int, int]) -> None:
+        log("scout", f"🔍 Scout starting (round {run})...", run=run, max_runs=5)
+        for site in ("pracuj.pl", "nofluffjobs.com"):
+            log("scout", f"Searching {site}...")
+        log("scout", f"Scraping: {url}")
+        for index in found:
+            offer("scout", index, "found")
+        log("scout", f"✓ Found {len(found)} job offer(s)")
+        complete("scout")
 
-    scout("", ["https://justjoin.it/warszawa/python/ai-ml"], 2)
-    validate([(1, True), (3, False)], "✓ 1 valid, 1 rejected — rescouting...")
-    scout(" (Run 2)", ["https://nofluffjobs.com/pl/warszawa/ai"], 2)
-    validate([(2, True), (4, False)], "✓ 2 valid, 2 rejected — proceeding")
+    def validate(indexes: tuple[int, ...], footer: str) -> None:
+        for index in indexes:
+            log("validate_jobs", f"Checking: {JOBS[index][0]} @ {JOBS[index][1]}")
+            active = index in (1, 2)
+            log("validate_jobs", "✓ Active" if active else "✗ Inactive or expired")
+            offer("validate_jobs", index, "active" if active else "expired")
+        log("validate_jobs", footer)
+        complete("validate_jobs")
+
+    scout(1, "https://justjoin.it/warszawa/python/ai-ml", (1, 3))
+    validate((1, 3), "✓ 1 valid, 1 rejected — rescouting...")
+    scout(2, "https://nofluffjobs.com/pl/warszawa/ai", (2, 4))
+    # the validator re-checks every offer found so far
+    validate((1, 3, 2, 4), "✓ 2 valid, 2 rejected — proceeding")
+
+    for index in (1, 2):
+        title, company, score = JOBS[index]
+        log("orchestrator", f"Scoring: {title} @ {company}")
+        offer("orchestrator", index, "scored", score=score, shortlisted=True)
+        log("orchestrator", f"→ {round(score * 100)}% match ✅")
+    complete("orchestrator")
+
+    for index in (1, 2):
+        title, company, _ = JOBS[index]
+        log("tailor", f"Writing insight for: {title} @ {company}")
+        offer("tailor", index, "ready")
+    complete("tailor")
 
     shortlisted = [
-        {**job(i), "analysis": None, "evaluation": text, "error": None}
-        for i, text in zip((1, 2), EVALUATIONS)
+        {
+            **job(i),
+            "analysis": None,
+            "strengths": strengths,
+            "gaps": [gap],
+            "evaluation": f"example.com -> https://example.com/jobs/{i}\n\n{text}",
+            "error": None,
+        }
+        for i, text, (strengths, gap) in zip((1, 2), EVALUATIONS, FIT)
     ]
-    add(
-        "orchestrator",
-        [
-            line
-            for j in shortlisted
-            for line in (
-                f"Scoring: {j['title']} @ {j['company']}",
-                f"→ {round(j['match_score'] * 100)}% match ✅",
-            )
-        ],
-        {"jobs_shortlisted": 2},
-    )
-    add(
-        "tailor",
-        [f"Writing insight for: {j['title']} @ {j['company']}" for j in shortlisted],
-        {"evaluations": 2},
-    )
     result = {
         "all_jobs": shortlisted,
         "shortlisted_jobs": shortlisted,
@@ -138,7 +146,24 @@ def sse_body() -> str:
         "error_count": 0,
     }
     events.append({"node": "workflow", "status": "complete", "data": result})
-    return "".join(f"data: {json.dumps(e)}\n\n" for e in events)
+    return events
+
+
+def replay_stream(delay_ms: int) -> str:
+    """page.route() can only answer at once, so stream the run from inside the page."""
+    return """(() => {
+      const events = %s, realFetch = window.fetch;
+      window.fetch = (url, opts) => {
+        if (url !== '/api/workflow/stream') return realFetch(url, opts);
+        return Promise.resolve(new Response(new ReadableStream({ async start(c) {
+          for (const e of events) {
+            await new Promise(r => setTimeout(r, %d * (e.status === 'log' ? 2 : 1)));
+            c.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(e) + '\\n\\n'));
+          }
+          c.close();
+        }})));
+      };
+    })();""" % (json.dumps(demo_events()), delay_ms)
 
 
 def mock_api(page: Page, state: dict[str, bool]) -> None:
@@ -156,30 +181,28 @@ def mock_api(page: Page, state: dict[str, bool]) -> None:
             json={"page": 1, "page_size": 10, "total_count": len(jobs), "jobs": jobs}
         ),
     )
-    page.route(
-        "**/api/workflow/stream",
-        lambda r: r.fulfill(content_type="text/event-stream", body=sse_body()),
+
+
+def shot(page: Page, name: str, full: bool = False, still: bool = True) -> None:
+    # wait for pictures and for one-off transitions; looping animations never end
+    page.wait_for_function(
+        "() => [...document.images].every(i => i.complete && i.naturalWidth)"
+        " && document.getAnimations().every(a => a.playState !== 'running'"
+        " || a.effect.getComputedTiming().iterations === Infinity)"
     )
-
-
-def shot(page: Page, name: str) -> None:
-    # wait for avatars and for the fade-in / theme transitions to finish
-    for _ in range(100):
-        if page.evaluate(
-            "() => [...document.images].every(i => i.complete && i.naturalWidth)"
-            " && document.getAnimations().every(a => a.playState !== 'running')"
-        ):
-            break
-        time.sleep(0.1)
-    else:
-        raise RuntimeError(f"{name}: page never settled")
-    page.screenshot(path=OUT_DIR / f"{name}.jpg", quality=90)
+    page.screenshot(
+        path=OUT_DIR / f"{name}.jpg",
+        quality=90,
+        full_page=full,
+        animations="disabled" if still else "allow",
+    )
     print("saved", OUT_DIR / f"{name}.jpg")
 
 
 def steps(page: Page) -> None:
     state = {"has_cv": False}
     mock_api(page, state)
+    page.add_init_script(replay_stream(250))
 
     page.goto("/dashboard")
     expect(page.get_by_text("Drop your CV here")).to_be_visible()
@@ -192,19 +215,21 @@ def steps(page: Page) -> None:
     state["has_cv"] = True
     page.goto("/dashboard")
     expect(page.get_by_text(CV_NAME)).to_be_visible()
-    page.get_by_placeholder("e.g. Senior Python").fill(CRITERIA)
-    page.get_by_role("complementary").get_by_role("button", name="Search").click()
-    expect(page.get_by_text("Pipeline complete")).to_be_visible()
+    page.get_by_label("Job criteria").fill(CRITERIA)
+    page.get_by_role("button", name="Launch agents").click()
 
-    # the feed scrolls inside the window: grow the window until nothing is hidden
-    hidden = page.get_by_text("Criteria locked").evaluate(
-        "el => { const f = el.closest('.feed-scroll');"
-        " return f.scrollHeight - f.clientHeight; }"
-    )
-    page.set_viewport_size({"width": WIDTH, "height": HEIGHT + hidden})
+    # agents in action: the Validator in the second round, effects left running
+    expect(page.get_by_text("Round 2/5")).to_be_visible(timeout=60000)
+    expect(page.locator(".agent.working")).to_contain_text("Checking", timeout=60000)
+    page.wait_for_timeout(1000)  # let the light and the screen fade in
+    page.screenshot(path=OUT_DIR / "prev_mission.jpg", quality=90)
+    print("saved", OUT_DIR / "prev_mission.jpg")
+
+    expect(page.get_by_role("button", name="Run again")).to_be_visible(timeout=60000)
+    page.evaluate("window.scrollTo(0, 0)")
     for button, suffix in (("Light", "light"), ("Dark", "dark"), ("Cyber", "cyber")):
         page.get_by_role("button", name=button, exact=True).click()
-        shot(page, f"prev_results_{suffix}")
+        shot(page, f"prev_results_{suffix}", full=True)
 
 
 @contextmanager

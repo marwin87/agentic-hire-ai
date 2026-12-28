@@ -6,32 +6,38 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 
 ## Preview
 
+▶ [Watch the demo video](data/preview/demo.mp4)
+
 <table>
   <tr>
     <td align="center">
-      <img src="data/preview/prev_main.jpg" width="420" alt="Dashboard — CV upload and job search sidebar, agent team ready to start" /><br/>
-      <em>Dashboard — CV upload, search criteria, and the agent team ready to go</em>
+      <img src="data/preview/prev_main.jpg" width="420" alt="Mission Control — the four agents waiting for a CV and search orders" /><br/>
+      <em>Mission Control — hand over your CV, brief the crew, launch</em>
     </td>
     <td align="center">
-      <img src="data/preview/prev_my_jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
-      <em>Job history — match scores and per-job actions</em>
+      <img src="data/preview/prev_mission.jpg" width="420" alt="A mission in progress — the Validator checking offers in the second search round" /><br/>
+      <em>A mission in progress — see which agent is working and on what</em>
     </td>
   </tr>
 </table>
 <table>
   <tr>
     <td align="center">
-      <img src="data/preview/prev_results_light.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Light theme" />
-      <img src="data/preview/prev_results_dark.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Dark theme" />
-      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Completed agent workflow with locked criteria, rescout loop, and shortlisted matches — Cyber theme" />
+      <img src="data/preview/prev_results_light.jpg" width="260" alt="Finished mission with job board, report and agent log — Light theme" />
+      <img src="data/preview/prev_results_dark.jpg" width="260" alt="Finished mission with job board, report and agent log — Dark theme" />
+      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Finished mission with job board, report and agent log — Cyber theme" />
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center">
-      <em>Live agent workflow, criteria recap, and shortlisted matches — shown in different themes</em>
+    <td align="center">
+      <em>Job board, mission report and agent log — shown in the three themes</em>
     </td>
   </tr>
 </table>
+<p align="center">
+  <img src="data/preview/prev_my_jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
+  <em>My Jobs — match scores and per-job actions</em>
+</p>
 
 ---
 
@@ -85,9 +91,10 @@ Generates a concise final evaluation per shortlisted job using orchestrator reas
 Full-featured web interface with:
 - JWT-based authentication (sign up, login, sign out)
 - CV upload (PDF or DOCX) with persistence across sessions
-- Sidebar + real-time agent activity feed layout, with streaming SSE tiles; results restored on navigation
-- A "Criteria locked" recap summarizing the CV, search criteria, and score threshold once a search starts
-- CV upload, search criteria, and score threshold lock while a workflow is running
+- Mission Control screen: a three-step briefing, the four agents on stage (the one at work lights up), and a live job board — Discovered → Verified → Scored → Your matches
+- Mission report with a match score, matching and missing skills, and the Tailor's verdict for each shortlisted job
+- Raw agent log with per-agent filtering and copy; results restored on navigation and reload
+- CV upload, search criteria, and score threshold lock while a workflow is running; a run can be stopped
 - Light, Dark, and Cyber themes, switchable from the nav bar and persisted per session
 - Configurable score threshold per search
 - Job history page showing match scores from DB, with per-job delete and clear-all
@@ -203,8 +210,8 @@ agentic-hire-ai/
 │   │   ├── signup/
 │   │   └── api/                # Proxy route handlers
 │   ├── context/                # ThemeProvider (Light/Dark/Cyber), WorkflowStateProvider
-│   ├── lib/                    # agent-config, workflow-types, score-badge, api helpers
-│   ├── components/             # Shared UI components (NavLinks, ThemeToggle, LogoutButton)
+│   ├── lib/                    # agent-config, workflow-types, workflow-events, score-badge, api helpers
+│   ├── components/             # UI components (mission/ dashboard, NavLinks, ThemeToggle, LogoutButton)
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
 │   ├── Dockerfile
 │   └── docker-entrypoint.sh

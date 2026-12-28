@@ -207,6 +207,8 @@ async def search_jobs_workflow(
                 url=job.url,
                 match_score=job.match_score,
                 analysis=job.analysis,
+                strengths=job.strengths,
+                gaps=job.gaps,
                 evaluation=evaluation,
                 error=None,
             )
@@ -460,6 +462,8 @@ async def search_jobs_stream(
                         url=job.url,
                         match_score=job.match_score,
                         analysis=job.analysis,
+                        strengths=job.strengths,
+                        gaps=job.gaps,
                         evaluation=eval_data.get("found_job_offer", ""),
                         error=None,
                     )
@@ -529,8 +533,8 @@ async def search_jobs_stream(
                 node = item.get("node", "workflow")
                 data = item.get("data", {})
 
-                if item_type == "log":
-                    status = "log"
+                if item_type in ("log", "job"):
+                    status = item_type
                 elif item_type == "node_complete":
                     status = "complete"
                 elif item_type == "workflow_complete":
