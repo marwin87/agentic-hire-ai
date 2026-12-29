@@ -6,7 +6,6 @@ import Briefing from "@/components/mission/Briefing";
 import CrewStage from "@/components/mission/CrewStage";
 import JobBoard from "@/components/mission/JobBoard";
 import MissionReport from "@/components/mission/MissionReport";
-import Sky from "@/components/mission/Sky";
 import "@/components/mission/mission.css";
 import { useWorkflowState } from "@/context/workflow-state";
 import { useCvUpload } from "@/hooks/useCvUpload";
@@ -99,8 +98,7 @@ export default function DashboardPage() {
           : "Ready";
 
   return (
-    <div className="mc">
-      <Sky focus={AGENTS.findIndex((agent) => agent.node === state.active)} />
+    <div className="mc" data-focus={AGENTS.findIndex((agent) => agent.node === state.active)}>
       {searchDown && (
         <p className="warning" role="alert">
           <b>⚠ Job search is offline.</b> OrioSearch is not responding, so results will be very

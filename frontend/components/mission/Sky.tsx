@@ -1,7 +1,10 @@
-// Background: a planet rising behind the crew. It takes the colour of the working agent.
-export default function Sky({ focus }: { focus: number }) {
+import "./mission.css";
+
+// Background of every page: a rising planet. On the dashboard it takes the colour of the
+// working agent (see data-focus in mission.css).
+export default function Sky() {
   return (
-    <div className="mc-sky" data-focus={focus} aria-hidden="true">
+    <div className="mc-sky" aria-hidden="true">
       <div className="neb n1" />
       <div className="neb n2" />
       <div className="orbit" />

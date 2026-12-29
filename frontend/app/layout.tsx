@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import Sky from "@/components/mission/Sky";
 import { ThemeProvider } from "@/context/theme";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body className="min-h-full">
+        <Sky />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 
 // Live feedback only; the backend enforces the rules (password_* in its config)
 function passwordHints(password: string) {
@@ -65,10 +66,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: "var(--gradient-auth)" }}
-    >
+    <div className="min-h-screen flex items-center justify-center px-4">
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md p-10">
         <h1 className="text-3xl font-bold text-center text-foreground mb-2">AgenticHire AI</h1>
         <p className="text-center text-muted mb-8 text-sm">Create your account</p>
@@ -98,13 +96,12 @@ export default function SignupPage() {
             <label htmlFor="password" className="block text-sm font-medium text-muted-strong mb-1">
               Password
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
+              name="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              className="w-full rounded-lg border border-border-strong px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring"
             />
             {password && (
               <ul className="mt-2 space-y-1 rounded-lg bg-surface-alt px-4 py-3 text-xs">
@@ -131,13 +128,12 @@ export default function SignupPage() {
             >
               Confirm Password
             </label>
-            <input
+            <PasswordInput
               id="confirm-password"
-              type="password"
+              name="confirm password"
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
               required
-              className="w-full rounded-lg border border-border-strong px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 

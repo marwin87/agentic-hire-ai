@@ -25,7 +25,6 @@
   --color-info: #00707a;
   --color-info-soft: #e3f3f4;
   --color-overlay: rgba(0, 0, 0, 0.4);
-  --gradient-auth: linear-gradient(to bottom right, #15181d, #c2410c);
   --agent-1: #c2410c;
   --agent-2: #00875f;
   --agent-3: #00707a;
@@ -62,7 +61,6 @@
   --color-info: #3cc8d6;
   --color-info-soft: #0c2b30;
   --color-overlay: rgba(0, 0, 0, 0.6);
-  --gradient-auth: linear-gradient(to bottom right, #07090d, #8a3a14);
   --agent-1: #ff7a3d;
   --agent-2: #3ddc97;
   --agent-3: #3cc8d6;
@@ -99,7 +97,6 @@
   --color-info: #00f0ff;
   --color-info-soft: #001f24;
   --color-overlay: rgba(0, 0, 0, 0.8);
-  --gradient-auth: linear-gradient(135deg, #000000 0%, #2e0008 45%, #fcee0a 100%);
   --agent-1: #fcee0a;
   --agent-2: #3ddc97;
   --agent-3: #00f0ff;
@@ -159,5 +156,13 @@ button {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

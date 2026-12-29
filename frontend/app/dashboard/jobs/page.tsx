@@ -108,7 +108,7 @@ export default function JobsPage() {
   const hasJobs = data && data.total_count > 0;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="max-w-[1180px] mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-foreground">Discovered Jobs</h1>
@@ -153,7 +153,7 @@ export default function JobsPage() {
       )}
 
       {loading && (
-        <div className="flex items-center gap-2 text-sm text-muted py-10 justify-center">
+        <div className="flex items-center gap-2 text-sm text-muted py-10 justify-center animate-[fadeSlideIn_0.2s_ease-out_0.3s_both]">
           <span className="w-4 h-4 rounded-full border-2 border-border border-t-accent animate-spin" />
           Loading…
         </div>
@@ -178,7 +178,7 @@ export default function JobsPage() {
             {data.total_count} position{data.total_count !== 1 ? "s" : ""} total
           </p>
 
-          <div className="space-y-3">
+          <div className="space-y-3 animate-[fadeSlideIn_0.25s_ease-out_both]">
             {data.jobs.map((job) => (
               <div
                 key={job.id}

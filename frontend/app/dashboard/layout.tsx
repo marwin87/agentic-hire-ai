@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ViewTransition } from "react";
 import LogoutButton from "@/components/LogoutButton";
 import NavLinks from "@/components/NavLinks";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -41,7 +42,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <LogoutButton email={email} />
           </div>
         </nav>
-        <main className="max-w-[1320px] mx-auto px-6 pt-2 pb-16 w-full">{children}</main>
+        <main className="max-w-[1320px] mx-auto px-6 pt-2 pb-16 w-full">
+          <ViewTransition>{children}</ViewTransition>
+        </main>
       </div>
     </WorkflowStateProvider>
   );

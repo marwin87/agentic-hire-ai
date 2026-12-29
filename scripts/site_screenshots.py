@@ -22,7 +22,7 @@ HEIGHT: int = 1000
 def login(page: Page) -> None:
     page.goto("/login")
     page.get_by_label("Email").fill(screenshots.EMAIL)
-    page.get_by_label("Password").fill(stack.PASSWORD)
+    page.get_by_label("Password", exact=True).fill(stack.PASSWORD)
     page.get_by_role("button", name="Sign In").click()
     expect(page.get_by_role("heading", name="do the searching")).to_be_visible(
         timeout=30000

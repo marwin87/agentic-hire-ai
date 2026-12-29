@@ -991,13 +991,13 @@
   background: var(--color-background);
   transition: --rim 1.2s;
 }
-.mc-sky[data-focus="1"] {
+body:has(.mc[data-focus="1"]) .mc-sky {
   --rim: var(--agent-2);
 }
-.mc-sky[data-focus="2"] {
+body:has(.mc[data-focus="2"]) .mc-sky {
   --rim: var(--agent-3);
 }
-.mc-sky[data-focus="3"] {
+body:has(.mc[data-focus="3"]) .mc-sky {
   --rim: var(--agent-4);
 }
 .mc-sky > * {

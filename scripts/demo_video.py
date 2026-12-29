@@ -91,7 +91,7 @@ def film(page: Page) -> None:
     page.goto("/login")
     caption(page, "AgenticHire AI: a team of agents that searches jobs for you", 2)
     for label, text in (("Email", screenshots.EMAIL), ("Password", "demo-password")):
-        field = page.get_by_label(label)
+        field = page.get_by_label(label, exact=True)
         click(page, field)
         field.press_sequentially(text, delay=60)
     click(page, page.get_by_role("button", name="Sign In"))

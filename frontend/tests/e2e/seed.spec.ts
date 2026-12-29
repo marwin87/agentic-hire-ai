@@ -56,7 +56,7 @@ test.describe("user data isolation — authentication boundary", () => {
 
     // Primary locators: getByRole + accessible name; no CSS selectors
     await page.getByRole("textbox", { name: /email/i }).fill(testEmail);
-    await page.getByRole("textbox", { name: /password/i }).fill(PASSWORD);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: /sign in/i }).click();
 
     // Wait for navigation — not a timeout
