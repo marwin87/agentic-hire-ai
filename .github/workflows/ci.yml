@@ -97,7 +97,8 @@ jobs:
 
   integration:
     name: Integration & E2E
-    runs-on: ubuntu-latest
+    # Playwright 1.60 has no Chromium build for the newer image behind ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - python
       - frontend
