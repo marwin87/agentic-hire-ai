@@ -8,7 +8,6 @@ from src.db.models import (
     CVEmbedding,
     Job,
     Evaluation,
-    SearchSession,
 )
 from src.db.repositories import (
     UserRepository,
@@ -16,7 +15,6 @@ from src.db.repositories import (
     CVEmbeddingRepository,
     JobRepository,
     EvaluationRepository,
-    SearchSessionRepository,
 )
 
 __all__ = [
@@ -30,11 +28,9 @@ __all__ = [
     "CVEmbedding",
     "Job",
     "Evaluation",
-    "SearchSession",
     "UserRepository",
     "CVFileRepository",
     "CVEmbeddingRepository",
     "JobRepository",
     "EvaluationRepository",
-    "SearchSessionRepository",
 ]

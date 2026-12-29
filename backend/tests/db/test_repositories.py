@@ -13,7 +13,6 @@ from src.db.repositories import (
     CVEmbeddingRepository,
     JobRepository,
     EvaluationRepository,
-    SearchSessionRepository,
 )
 from src.db.models import User, CVEmbedding, Job, Evaluation
 
@@ -193,37 +192,3 @@ async def test_cv_embedding_repository_search_by_user_and_query() -> None:
 
         assert len(result) == 1
         assert result[0] == embedding1
-
-
-@pytest.mark.asyncio
-async def test_search_session_repository_create() -> None:
-    """Test SearchSessionRepository.create()."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-
-    result = await SearchSessionRepository.create(
-        session, user_id=user_id, criteria="Python engineer", found_count=5
-    )
-
-    assert result.user_id == user_id
-    assert result.criteria == "Python engineer"
-    assert result.found_count == 5
-    session.add.assert_called_once()
-    session.flush.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_search_session_repository_create_default_count() -> None:
-    """Test SearchSessionRepository.create() with default found_count."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-
-    result = await SearchSessionRepository.create(
-        session, user_id=user_id, criteria="Go engineer"
-    )
-
-    assert result.user_id == user_id
-    assert result.criteria == "Go engineer"
-    assert result.found_count == 0
-    session.add.assert_called_once()
-    session.flush.assert_called_once()

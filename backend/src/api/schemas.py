@@ -8,18 +8,6 @@ from src.config.settings import config
 from src.schema.state import JobOffer
 
 
-class SearchJobsRequest(BaseModel):
-    """Request body for POST /search_jobs endpoint."""
-
-    criteria: str = Field(..., description="Job search criteria")
-    max_results: int | None = Field(
-        default=config.max_valid_offers,
-        description="Maximum number of results to return",
-        ge=1,
-        le=100,
-    )
-
-
 class ValidateJobsRequest(BaseModel):
     """Request body for POST /validate_jobs endpoint."""
 

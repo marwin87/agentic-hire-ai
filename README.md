@@ -119,7 +119,7 @@ Full-featured web interface with:
 ╔══════════════════════════════════════════════════════════════╗
 ║                    FastAPI (port 8001)                        ║
 ║  /api/signup  /api/login  /api/upload_cv  /api/jobs          ║
-║  /api/workflows/search-jobs[/stream]  /api/scout             ║
+║  /api/workflows/search-jobs[/stream]                         ║
 ╚═══════════════════════╦══════════════════════════════════════╝
                         ║
                         ▼
@@ -188,7 +188,7 @@ agentic-hire-ai/
 │   │   │       ├── cv.py           # /api/upload_cv, /api/cv/status
 │   │   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
 │   │   │       ├── jobs.py         # /api/jobs (list, delete)
-│   │   │       ├── search.py       # /api/scout, /api/search/status
+│   │   │       ├── search.py       # /api/search/status
 │   │   │       ├── validation.py   # /api/validate_jobs
 │   │   │       └── testing.py      # /api/internal (internal test endpoints)
 │   │   ├── auth/

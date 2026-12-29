@@ -8,7 +8,7 @@ from sqlalchemy import select, cast, func, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation, SearchSession
+from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation
 
 try:
     from pgvector.sqlalchemy import Vector  # type: ignore[import, import-untyped]
@@ -268,19 +268,3 @@ class EvaluationRepository:
             )
         )
         await session.execute(stmt)
-
-
-class SearchSessionRepository:
-    """Repository for SearchSession CRUD operations."""
-
-    @staticmethod
-    async def create(
-        session: AsyncSession, user_id: UUID, criteria: str, found_count: int = 0
-    ) -> SearchSession:
-        """Create a new search session record."""
-        search_session = SearchSession(
-            user_id=user_id, criteria=criteria, found_count=found_count
-        )
-        session.add(search_session)
-        await session.flush()
-        return search_session
