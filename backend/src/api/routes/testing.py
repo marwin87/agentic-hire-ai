@@ -1,7 +1,8 @@
 """Test-support endpoints — only active when debug_mode is enabled.
 
-Never register this router in production. The single guard is debug_mode:
-if it is False the router raises 404 on every request.
+They act without login, so there are two guards: main.py registers the router
+only in debug_mode (and production refuses that mode), and every request checks
+debug_mode again.
 """
 
 from uuid import uuid4

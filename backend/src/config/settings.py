@@ -77,8 +77,11 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
     )
 
     @model_validator(mode="after")
-    def reject_dev_credentials_in_production(self) -> "AppConfig":
+    def reject_unsafe_production_settings(self) -> "AppConfig":
         if self.environment == "production":
+            if self.debug_mode:
+                # exposes /api/internal and error details to anyone
+                raise ValueError("AGENTIC_HIRE_DEBUG_MODE must be off in production.")
             url_val = self.database_url.get_secret_value()
             if "dev_password" in url_val:
                 raise ValueError(

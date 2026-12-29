@@ -110,4 +110,13 @@ app.include_router(validation.router)
 app.include_router(cv.router)
 app.include_router(workflows.router)
 app.include_router(jobs.router)
-app.include_router(testing.router)
+
+
+def include_testing_router(application: FastAPI) -> None:
+    """Add /api/internal (seeding and deleting users without login) for E2E tests."""
+    if config.debug_mode:
+        logger.warning("Debug mode: unauthenticated /api/internal endpoints are on")
+        application.include_router(testing.router)
+
+
+include_testing_router(app)
