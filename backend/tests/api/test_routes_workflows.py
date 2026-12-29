@@ -79,10 +79,8 @@ def _graph_result(shortlisted: list[JobOffer]) -> dict:
 
 
 @pytest.mark.asyncio
-@patch(
-    "src.api.routes.workflows.JobRepository.create_or_update", new_callable=AsyncMock
-)
-@patch("src.api.routes.workflows.EvaluationRepository.upsert", new_callable=AsyncMock)
+@patch("src.services.workflow.JobRepository.create_or_update", new_callable=AsyncMock)
+@patch("src.services.workflow.EvaluationRepository.upsert", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.get_graph")
 @patch("src.api.routes.workflows.AgentFactory")
 async def test_workflow_persists_evaluations_for_shortlisted_jobs(
@@ -117,10 +115,8 @@ async def test_workflow_persists_evaluations_for_shortlisted_jobs(
 
 
 @pytest.mark.asyncio
-@patch(
-    "src.api.routes.workflows.JobRepository.create_or_update", new_callable=AsyncMock
-)
-@patch("src.api.routes.workflows.EvaluationRepository.upsert", new_callable=AsyncMock)
+@patch("src.services.workflow.JobRepository.create_or_update", new_callable=AsyncMock)
+@patch("src.services.workflow.EvaluationRepository.upsert", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.get_graph")
 @patch("src.api.routes.workflows.AgentFactory")
 async def test_workflow_returns_response_on_persistence_failure(
@@ -154,10 +150,8 @@ async def test_workflow_returns_response_on_persistence_failure(
 
 
 @pytest.mark.asyncio
-@patch(
-    "src.api.routes.workflows.JobRepository.create_or_update", new_callable=AsyncMock
-)
-@patch("src.api.routes.workflows.EvaluationRepository.upsert", new_callable=AsyncMock)
+@patch("src.services.workflow.JobRepository.create_or_update", new_callable=AsyncMock)
+@patch("src.services.workflow.EvaluationRepository.upsert", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.get_graph")
 @patch("src.api.routes.workflows.AgentFactory")
 async def test_stream_endpoint_persists_evaluations_for_shortlisted_jobs(
@@ -240,7 +234,7 @@ async def test_sync_workflow_passes_user_id_and_configured_offer_limit(
     )
     mock_get_graph.return_value.ainvoke = AsyncMock(return_value=_graph_result([]))
 
-    with patch("src.api.routes.workflows.config.max_valid_offers", 7):
+    with patch("src.services.workflow.config.max_valid_offers", 7):
         await search_jobs_workflow(
             OrchestrateRequest(criteria="python"), mock_user, mock_session
         )
@@ -287,3 +281,42 @@ async def test_stream_reports_offers_scored_below_threshold(
     ]
 
     assert [job["id"] for job in events[-1]["data"]["rejected_jobs"]] == ["weak"]
+
+
+@pytest.mark.asyncio
+@patch("src.services.workflow.JobRepository.create_or_update", new_callable=AsyncMock)
+@patch("src.services.workflow.EvaluationRepository.upsert", new_callable=AsyncMock)
+@patch("src.api.routes.workflows.get_graph")
+@patch("src.api.routes.workflows.AgentFactory")
+async def test_offers_rejected_without_scoring_differ_between_endpoints(
+    mock_factory_cls: MagicMock,
+    mock_get_graph: MagicMock,
+    mock_upsert: AsyncMock,
+    mock_create_or_update: AsyncMock,
+    mock_user: MagicMock,
+    mock_session: AsyncMock,
+) -> None:
+    """Offers the validator rejected: listed by the plain endpoint, not by the stream."""
+    expired = JobOffer(id="x", title="Old", company="C", url="https://e.com/x")
+    mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+        return_value=""
+    )
+
+    async def astream(*args: object, **kwargs: object) -> AsyncIterator[dict]:
+        yield {"validate_jobs": {"valid_jobs": [], "rejected_jobs": [expired]}}
+
+    graph = mock_get_graph.return_value
+    graph.astream = astream
+    graph.ainvoke = AsyncMock(return_value={"rejected_jobs": [expired]})
+    request = OrchestrateRequest(criteria="python")
+
+    plain = await search_jobs_workflow(request, mock_user, mock_session)
+    stream = await search_jobs_stream(request, mock_user, mock_session)
+    events = [
+        json.loads(str(chunk).removeprefix("data: "))
+        async for chunk in stream.body_iterator
+    ]
+
+    assert [job.id for job in plain.rejected_jobs] == ["x"]
+    assert events[-1]["data"]["rejected_jobs"] == []
+    assert events[-1]["data"]["status"] == plain.status.replace("1 below", "0 below")

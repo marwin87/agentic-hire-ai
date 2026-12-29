@@ -198,6 +198,8 @@ agentic-hire-ai/
 │   │   │   ├── repositories.py     # Async repository pattern
 │   │   │   ├── database.py         # Engine, session factory, init_db/close_db
 │   │   │   └── __init__.py         # Re-exports init_db, close_db, repositories
+│   │   ├── services/
+│   │   │   └── workflow.py         # Job search use case shared by both search endpoints
 │   │   ├── schema/
 │   │   │   ├── state.py            # AgenticHireState TypedDict + JobOffer model
 │   │   │   └── validation.py       # Shared validation schemas

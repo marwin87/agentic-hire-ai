@@ -201,190 +201,160 @@ class CVVectorManager:
         return [job.strip() for job in jobs if job.strip()]
 
     async def ingest_cv_async(self, file_path: str) -> dict[str, Any]:
-        """Async version of CV ingestion that stores to pgvector."""
+        """Read the CV, split it into chunks and store their embeddings."""
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"Resume not found at: {file_path}")
 
-        new_hash = sha256_hex(Path(file_path).read_bytes())
+        file_hash = sha256_hex(Path(file_path).read_bytes())
+        full_text = await self._read_cv_text(file_path, file_hash)
+        cv_log.add(self.user_id, f"Text ready ({len(full_text)} characters)")
 
+        chunks = self._split_into_chunks(full_text)
+        self._log_sections(chunks)
+        await self._store_chunks(chunks)
+
+        return {"status": "success", "chunks_stored": len(chunks), "hash": file_hash}
+
+    async def _read_cv_text(self, file_path: str, file_hash: str) -> str:
+        """Text of the CV: from the cache, the DOCX file or the vision model."""
         # Cache of the text read from this exact file: a new file must not reuse it
         cache_path = os.path.join(
-            self.cv_cache_dir, f"cv_text_{self.user_id}_{new_hash}.md"
+            self.cv_cache_dir, f"cv_text_{self.user_id}_{file_hash}.md"
         )
         if os.path.exists(cache_path):
             logger.info(
-                "[VECTOR_DB] CV unchanged. Re-embedding from text cache (skipping Vision LLM)..."
+                "[VECTOR_DB] CV unchanged. Re-embedding from text cache "
+                "(skipping Vision LLM)..."
             )
-            with open(cache_path) as f:
-                full_text = f.read()
-            logger.info(f"[VECTOR_DB] Text loaded from cache ({len(full_text)} chars)")
+            with open(cache_path) as cache_file:
+                cached_text = cache_file.read()
             cv_log.add(self.user_id, "Using the saved text of this exact file")
-        elif os.path.splitext(file_path)[1].lower() == ".docx":
-            logger.info("[VECTOR_DB] Reading CV via docx text extraction...")
-            cv_log.add(self.user_id, "Extracting text from the DOCX file")
-            try:
-                full_text = self._docx_to_markdown(file_path)
-            except PackageNotFoundError as e:
-                raise ValueError("This DOCX file is invalid or corrupted.") from e
+            return cached_text
 
-            if len(full_text.strip()) < MIN_DOCX_TEXT_LENGTH:
-                raise ValueError(
-                    "This DOCX has no extractable text — try exporting as PDF instead."
-                )
-
-            logger.info("[VECTOR_DB] Verifying document is a CV...")
-            await asyncio.to_thread(self._detect_if_cv_from_text, full_text)
-            cv_log.add(self.user_id, "✓ This looks like a CV")
-
-            full_text = self._normalize_bullets(full_text)
-
-            with open(cache_path, "w") as f:
-                f.write(full_text)
+        if os.path.splitext(file_path)[1].lower() == ".docx":
+            raw_text = await self._read_docx(file_path)
         else:
-            logger.info("[VECTOR_DB] Reading CV via Vision model...")
-            base64_images = await asyncio.to_thread(
-                self._pdf_to_base64_images, file_path
+            raw_text = await self._read_pdf(file_path)
+
+        full_text = self._normalize_bullets(raw_text)
+        with open(cache_path, "w") as cache_file:
+            cache_file.write(full_text)
+        logger.info(f"[VECTOR_DB] Text reconstructed ({len(full_text)} chars)")
+        return full_text
+
+    async def _read_docx(self, file_path: str) -> str:
+        logger.info("[VECTOR_DB] Reading CV via docx text extraction...")
+        cv_log.add(self.user_id, "Extracting text from the DOCX file")
+        try:
+            text = self._docx_to_markdown(file_path)
+        except PackageNotFoundError as error:
+            raise ValueError("This DOCX file is invalid or corrupted.") from error
+
+        if len(text.strip()) < MIN_DOCX_TEXT_LENGTH:
+            raise ValueError(
+                "This DOCX has no extractable text — try exporting as PDF instead."
             )
-            cv_log.add(
-                self.user_id,
-                f"Reading {len(base64_images)} page(s) with the vision model",
-            )
 
-            logger.info("[VECTOR_DB] Verifying document is a CV...")
-            await asyncio.to_thread(self._detect_if_cv, base64_images[0])
-            cv_log.add(self.user_id, "✓ This looks like a CV")
+        logger.info("[VECTOR_DB] Verifying document is a CV...")
+        await asyncio.to_thread(self._detect_if_cv_from_text, text)
+        cv_log.add(self.user_id, "✓ This looks like a CV")
+        return text
 
-            page_data = [
-                (i, img, len(base64_images)) for i, img in enumerate(base64_images)
-            ]
+    async def _read_pdf(self, file_path: str) -> str:
+        logger.info("[VECTOR_DB] Reading CV via Vision model...")
+        images = await asyncio.to_thread(self._pdf_to_base64_images, file_path)
+        cv_log.add(self.user_id, f"Reading {len(images)} page(s) with the vision model")
 
-            with ThreadPoolExecutor() as executor:
-                loop = asyncio.get_running_loop()
-                clean_text_parts = await asyncio.gather(
-                    *(
-                        loop.run_in_executor(executor, self._process_single_page, page)
-                        for page in page_data
-                    )
+        logger.info("[VECTOR_DB] Verifying document is a CV...")
+        await asyncio.to_thread(self._detect_if_cv, images[0])
+        cv_log.add(self.user_id, "✓ This looks like a CV")
+
+        pages = [(index, image, len(images)) for index, image in enumerate(images)]
+        with ThreadPoolExecutor() as executor:
+            loop = asyncio.get_running_loop()
+            transcripts = await asyncio.gather(
+                *(
+                    loop.run_in_executor(executor, self._process_single_page, page)
+                    for page in pages
                 )
+            )
+        return "\n\n".join(transcripts)
 
-            full_text = "\n\n".join(clean_text_parts)
-            full_text = self._normalize_bullets(full_text)
-
-            with open(cache_path, "w") as f:
-                f.write(full_text)
-
-            logger.info(f"[VECTOR_DB] Text reconstructed ({len(full_text)} chars)")
-
-        cv_log.add(self.user_id, f"Text ready ({len(full_text)} characters)")
-
-        # --- Markdown Header Split ---
-        headers_to_split_on = [
-            ("#", "Header 1"),
-            ("##", "Header 2"),
-            ("###", "Header 3"),
-        ]
-
-        markdown_splitter = MarkdownHeaderTextSplitter(
-            headers_to_split_on=headers_to_split_on,
+    def _split_into_chunks(self, text: str) -> list[Document]:
+        """Split by Markdown headers; experience sections also by job."""
+        header_splitter = MarkdownHeaderTextSplitter(
+            headers_to_split_on=[
+                ("#", "Header 1"),
+                ("##", "Header 2"),
+                ("###", "Header 3"),
+            ],
             strip_headers=False,
         )
-
-        md_docs = markdown_splitter.split_text(full_text)
-
-        # --- Improved Recursive Splitter ---
-        text_splitter = RecursiveCharacterTextSplitter(
+        size_splitter = RecursiveCharacterTextSplitter(
             chunk_size=config.rag_chunk_size,
             chunk_overlap=config.rag_chunk_overlap,
             separators=["\n\n", "\n", "•", ". "],
         )
 
-        final_chunks: list[Document] = []
-
-        for doc in md_docs:
-            section = (doc.metadata.get("Header 2") or "").lower()
-
-            # --- EXPERIENCE: custom job-level splitting ---
+        chunks: list[Document] = []
+        for document in header_splitter.split_text(text):
+            section = (document.metadata.get("Header 2") or "").lower()
             if "experience" in section:
-                jobs = self._split_experience_block(doc.page_content)
-
-                for job in jobs:
+                label = "experience"
+                parts: list[str] = []
+                for job in self._split_experience_block(document.page_content):
                     if len(job) > config.rag_experience_chunk_threshold:
-                        sub_chunks = text_splitter.split_text(job)
-                        for chunk in sub_chunks:
-                            final_chunks.append(
-                                Document(
-                                    page_content=chunk,
-                                    metadata={**doc.metadata, "section": "experience"},
-                                )
-                            )
+                        parts.extend(size_splitter.split_text(job))
                     else:
-                        final_chunks.append(
-                            Document(
-                                page_content=job,
-                                metadata={**doc.metadata, "section": "experience"},
-                            )
-                        )
-
-            # --- OTHER SECTIONS ---
+                        parts.append(job)
             else:
-                chunks = text_splitter.split_text(doc.page_content)
+                label = section or "general"
+                parts = size_splitter.split_text(document.page_content)
 
-                for chunk in chunks:
-                    final_chunks.append(
-                        Document(
-                            page_content=chunk,
-                            metadata={
-                                **doc.metadata,
-                                "section": section or "general",
-                            },
-                        )
-                    )
+            metadata = {**document.metadata, "section": label}
+            chunks.extend(
+                Document(page_content=part, metadata=metadata) for part in parts
+            )
 
-        if not final_chunks:
+        if not chunks:
             raise RuntimeError("No chunks generated from CV.")
+        return chunks
 
+    def _log_sections(self, chunks: list[Document]) -> None:
         sections = Counter(
-            str(doc.metadata.get("section", "other")).title() for doc in final_chunks
+            str(chunk.metadata.get("section", "other")).title() for chunk in chunks
         )
         cv_log.add(
             self.user_id,
-            f"Split into {len(final_chunks)} chunks: "
-            + ", ".join(f"{name} {n}" for name, n in sections.most_common()),
+            f"Split into {len(chunks)} chunks: "
+            + ", ".join(f"{name} {count}" for name, count in sections.most_common()),
         )
-        cv_log.add(self.user_id, f"Embedding {len(final_chunks)} chunks")
 
-        # --- Generate embeddings and store in pgvector ---
+    async def _store_chunks(self, chunks: list[Document]) -> None:
+        """Replace the user's embeddings with those of the new chunks."""
+        cv_log.add(self.user_id, f"Embedding {len(chunks)} chunks")
         factory = get_session_factory()
         async with factory() as session:
-            # Delete existing embeddings for this user
             await CVEmbeddingRepository.delete_by_user(session, self.user_id)
 
-            # Create CVEmbedding objects with embeddings
-            embeddings_list: list[CVEmbedding] = []
-            for doc_chunk in final_chunks:
-                embedding_vector = await asyncio.to_thread(
-                    self.embeddings.embed_query, doc_chunk.page_content
+            rows: list[CVEmbedding] = []
+            for chunk in chunks:
+                vector = await asyncio.to_thread(
+                    self.embeddings.embed_query, chunk.page_content
                 )
-                cv_embedding = CVEmbedding(
-                    user_id=self.user_id,
-                    chunk_text=doc_chunk.page_content,
-                    embedding=embedding_vector,
+                rows.append(
+                    CVEmbedding(
+                        user_id=self.user_id,
+                        chunk_text=chunk.page_content,
+                        embedding=vector,
+                    )
                 )
-                embeddings_list.append(cv_embedding)
 
-            # Bulk insert into pgvector
-            await CVEmbeddingRepository.bulk_insert(session, embeddings_list)
+            await CVEmbeddingRepository.bulk_insert(session, rows)
             await session.commit()
 
         cv_log.add(self.user_id, "✓ Saved to pgvector, ready to search")
-        logger.info(
-            f"[VECTOR_DB] Stored {len(final_chunks)} structured chunks in pgvector."
-        )
-        return {
-            "status": "success",
-            "chunks_stored": len(final_chunks),
-            "hash": new_hash,
-        }
+        logger.info(f"[VECTOR_DB] Stored {len(chunks)} structured chunks in pgvector.")
 
     async def get_context_async(self, query: str, limit: int = 5) -> str:
         """Retrieve relevant CV chunks from pgvector using semantic search."""

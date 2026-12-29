@@ -14,18 +14,57 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.agents.agents import AgentFactory
 from src.api.dependencies import get_current_user, get_db
 from src.api.schemas import (
-    OrchestrateJobResult,
     OrchestrateRequest,
     OrchestrateResponse,
     WorkflowStreamEvent,
 )
-from src.config.settings import config
-from src.db import EvaluationRepository, Job, JobRepository, User
+from src.db import User
 from src.graph import get_graph
 from src.schema.state import AgenticHireState, NodeName
+from src.services.workflow import (
+    build_initial_state,
+    build_response,
+    load_cv_context,
+    persist_results,
+)
 from src.utils.progress import set_progress_queue
 
 router = APIRouter(prefix="/api", tags=["workflows"])
+
+
+def _log_request(endpoint: str, request: OrchestrateRequest, user: User) -> None:
+    logger.info(
+        f"POST {endpoint} requested by {user.email} with "
+        f"criteria={'yes' if request.criteria else 'no'}, "
+        f"jobs={len(request.jobs) if request.jobs else 0}"
+    )
+
+
+def _require_user_id(user: User) -> UUID:
+    if not user.id or not isinstance(user.id, UUID):
+        logger.error(f"Invalid user identity for {user.email}")
+        raise HTTPException(status_code=401, detail="Invalid user identity")
+    return user.id
+
+
+async def _prepare_state(
+    request: OrchestrateRequest, user_id: UUID
+) -> AgenticHireState:
+    factory = AgentFactory(user_id=user_id)
+    cv_context = await load_cv_context(
+        factory.vector_manager, request.criteria, user_id
+    )
+    return build_initial_state(request, user_id, cv_context)
+
+
+def _failed_response(status: str) -> OrchestrateResponse:
+    return OrchestrateResponse(
+        all_jobs=[],
+        shortlisted_jobs=[],
+        rejected_jobs=[],
+        status=status,
+        error_count=1,
+    )
 
 
 @router.post("/workflows/search-jobs")
@@ -36,9 +75,6 @@ async def search_jobs_workflow(
 ) -> OrchestrateResponse:
     """Orchestrate job search, validation, scoring, and evaluation via LangGraph.
 
-    Accepts either search criteria (triggers Scout) or pre-found jobs (skips Scout).
-    Returns all jobs with match scores, shortlisted jobs with evaluations, and rejected jobs.
-
     Args:
         request: OrchestrateRequest with criteria and/or jobs list
         user: Authenticated user from JWT
@@ -47,229 +83,34 @@ async def search_jobs_workflow(
     Returns:
         OrchestrateResponse with all_jobs, shortlisted_jobs, rejected_jobs
     """
-    logger.info(
-        f"POST /workflows/search-jobs requested by {user.email} with "
-        f"criteria={'yes' if request.criteria else 'no'}, "
-        f"jobs={len(request.jobs) if request.jobs else 0}"
-    )
-
-    # Validate input
+    _log_request("/workflows/search-jobs", request, user)
     if not request.criteria and not request.jobs:
         logger.warning("Workflow called with neither criteria nor jobs")
-        return OrchestrateResponse(
-            all_jobs=[],
-            shortlisted_jobs=[],
-            rejected_jobs=[],
-            status="Error: provide either criteria or jobs",
-            error_count=1,
-        )
+        return _failed_response("Error: provide either criteria or jobs")
 
     try:
-        # Validate user identity
-        if not user.id or not isinstance(user.id, UUID):
-            logger.error(f"Invalid user identity for {user.email}")
-            raise HTTPException(status_code=401, detail="Invalid user identity")
+        user_id = _require_user_id(user)
+        state = await _prepare_state(request, user_id)
 
-        # Initialize factory with user_id for user-scoped CV context
-        logger.debug(f"Initializing AgentFactory for user {user.id}")
-        factory = AgentFactory(user_id=user.id)
-
-        # Retrieve CV context from pgvector
-        cv_context = ""
         try:
-            logger.debug(f"Retrieving CV context for user {user.id}")
-            query = request.criteria if request.criteria else "job requirements"
-            cv_context = await factory.vector_manager.get_context_async(query)
-            logger.debug(f"CV context retrieved: {len(cv_context)} characters")
-        except KeyError:
-            logger.warning(f"CV not found for user {user.id}")
-            cv_context = ""
-        except Exception as e:
+            results = await get_graph().ainvoke(state)
+        except Exception as error:
             logger.opt(exception=True).error(
-                f"CV context retrieval failed: {type(e).__name__}: {repr(e)}"
+                f"Graph execution failed: {type(error).__name__}: {error!r}"
             )
-            cv_context = ""
+            return _failed_response("Graph execution failed")
 
-        # Initialize state
-        state: AgenticHireState = {
-            "user_id": user.id,
-            "resume_context": cv_context,
-            "target_criteria": request.criteria or "",
-            "found_jobs": [],
-            "valid_jobs": [],
-            "shortlisted_jobs": [],
-            "rejected_jobs": [],
-            "applications": {},
-            "status": "Starting orchestration...",
-            "max_offers": len(request.jobs)
-            if request.jobs
-            else config.max_valid_offers,
-            "scout_runs": 0,
-            "seen_jobs": [],
-            "score_threshold": request.score_threshold,
-        }
-
-        # Determine workflow: use provided jobs or run graph
-        if request.jobs:
-            logger.info(
-                f"Using {len(request.jobs)} provided jobs, invoking graph starting at orchestrator"
-            )
-            state["valid_jobs"] = request.jobs
-        elif request.criteria:
-            logger.info(f"Running graph with criteria: {request.criteria}")
-            state["target_criteria"] = request.criteria
-        else:
-            # Should not reach here due to initial validation
-            return OrchestrateResponse(
-                all_jobs=[],
-                shortlisted_jobs=[],
-                rejected_jobs=[],
-                status="No input provided",
-                error_count=1,
-            )
-
-        # Invoke the graph
-        try:
-            logger.info("[ORCHESTRATOR] Invoking LangGraph workflow")
-            graph = get_graph()
-            result = await graph.ainvoke(state)
-            logger.info("[ORCHESTRATOR] Graph execution complete")
-        except Exception as e:
-            logger.opt(exception=True).error(
-                f"Graph execution failed: {type(e).__name__}: {repr(e)}"
-            )
-            return OrchestrateResponse(
-                all_jobs=[],
-                shortlisted_jobs=[],
-                rejected_jobs=[],
-                status="Graph execution failed",
-                error_count=1,
-            )
-
-        # Extract results from graph state
-        shortlisted_jobs = result.get("shortlisted_jobs", [])
-        rejected_jobs = result.get("rejected_jobs", [])
-        all_jobs = result.get("valid_jobs", [])
-        applications = result.get("applications", {})
-
-        logger.info(
-            f"Graph results: {len(shortlisted_jobs)} shortlisted, {len(rejected_jobs)} rejected"
-        )
-
-        # Persist jobs and evaluations
-        try:
-            # Jobs must be written before evaluations (FK constraint)
-            for job in all_jobs:
-                job_db = Job(
-                    id=job.id,
-                    user_id=user.id,
-                    title=job.title,
-                    company=job.company,
-                    description=job.description,
-                    url=job.url,
-                    salary_range=job.salary_range,
-                )
-                await JobRepository.create_or_update(session, job_db)
-            for job in shortlisted_jobs:
-                eval_data = applications.get(job.id, {})
-                tailor_summary = eval_data.get("found_job_offer") or None
-                await EvaluationRepository.upsert(
-                    session,
-                    user_id=user.id,
-                    job_id=job.id,
-                    match_score=job.match_score,
-                    orchestrator_reasoning=job.analysis or None,
-                    tailor_summary=tailor_summary,
-                )
-            await session.commit()
-            logger.info(
-                f"[ORCHESTRATOR] Persisted {len(all_jobs)} jobs, "
-                f"{len(shortlisted_jobs)} evaluations"
-            )
-        except Exception as e:
-            await session.rollback()
-            logger.opt(exception=True).error(
-                f"Persistence failed (non-critical): {type(e).__name__}: {repr(e)}"
-            )
-
-        # Build response: aggregate all jobs with results
-        all_job_results = []
-        shortlisted_results = []
-
-        # Process shortlisted jobs (should have evaluations from tailor)
-        for job in shortlisted_jobs:
-            evaluation_data = applications.get(job.id, {})
-            evaluation = evaluation_data.get("found_job_offer", "")
-
-            job_result = OrchestrateJobResult(
-                id=job.id,
-                title=job.title,
-                company=job.company,
-                url=job.url,
-                match_score=job.match_score,
-                analysis=job.analysis,
-                strengths=job.strengths,
-                gaps=job.gaps,
-                evaluation=evaluation,
-                error=None,
-            )
-            all_job_results.append(job_result)
-            shortlisted_results.append(job_result)
-
-        # Process rejected jobs (below threshold)
-        for job in rejected_jobs:
-            job_result = OrchestrateJobResult(
-                id=job.id,
-                title=job.title,
-                company=job.company,
-                url=job.url,
-                match_score=job.match_score if hasattr(job, "match_score") else 0.0,
-                analysis=job.analysis if hasattr(job, "analysis") else None,
-                evaluation=None,
-                error=None,
-            )
-            all_job_results.append(job_result)
-
-        # Filter shortlisted by score threshold
-        final_shortlisted = [
-            job
-            for job in shortlisted_results
-            if job.match_score >= request.score_threshold
-        ]
-
-        # Filter rejected: below threshold
-        final_rejected = [
-            job for job in all_job_results if job.match_score < request.score_threshold
-        ]
-
-        status = (
-            f"Workflow complete: {len(final_shortlisted)} shortlisted, "
-            f"{len(final_rejected)} below threshold"
-        )
-        logger.info(status)
-
-        return OrchestrateResponse(
-            all_jobs=all_job_results,
-            shortlisted_jobs=final_shortlisted,
-            rejected_jobs=final_rejected,
-            status=status,
-            error_count=0,
-        )
+        await persist_results(session, user_id, results)
+        return build_response(results, request.score_threshold, include_unscored=True)
 
     except HTTPException:
         raise
 
-    except Exception as e:
+    except Exception as error:
         logger.opt(exception=True).error(
-            f"Unexpected error in workflow: {type(e).__name__}: {repr(e)}"
+            f"Unexpected error in workflow: {type(error).__name__}: {error!r}"
         )
-        return OrchestrateResponse(
-            all_jobs=[],
-            shortlisted_jobs=[],
-            rejected_jobs=[],
-            status="Workflow failed",
-            error_count=1,
-        )
+        return _failed_response("Workflow failed")
 
 
 def _extract_node_summary(
@@ -297,6 +138,113 @@ def _extract_node_summary(
     return {}
 
 
+def _merge_update(
+    results: dict[str, Any], node_name: str, node_update: dict[str, Any]
+) -> None:
+    """Collect the state from per-node updates, as ainvoke() would return it."""
+    if node_name == NodeName.SCOUT:
+        results["found_jobs"] += node_update.get("found_jobs", [])
+    elif node_name == NodeName.VALIDATE:
+        results["valid_jobs"] = node_update.get("valid_jobs", [])
+        results["rejected_jobs"] += node_update.get("rejected_jobs", [])
+    elif node_name == NodeName.ORCHESTRATOR:
+        results["shortlisted_jobs"] = node_update.get("shortlisted_jobs", [])
+        results["rejected_jobs"] += node_update.get("rejected_jobs", [])
+    elif node_name == NodeName.TAILOR:
+        results["applications"] = node_update.get("applications", {})
+
+
+async def _run_workflow(
+    progress_queue: asyncio.Queue[dict[str, Any] | None],
+    state: AgenticHireState,
+    user_id: UUID,
+    session: AsyncSession,
+) -> None:
+    """Run the graph, reporting each step and the final result to the queue."""
+    results: dict[str, Any] = {
+        "found_jobs": [],
+        "rejected_jobs": [],
+        "valid_jobs": [],
+        "shortlisted_jobs": [],
+        "applications": {},
+    }
+    try:
+        logger.info("[STREAM] Starting graph.astream()")
+        async for event in get_graph().astream(state, stream_mode="updates"):
+            for node_name, node_update in event.items():
+                logger.info(f"[STREAM] Node complete: {node_name}")
+                _merge_update(results, node_name, node_update)
+                await progress_queue.put(
+                    {
+                        "type": "node_complete",
+                        "node": node_name,
+                        "data": _extract_node_summary(node_name, node_update),
+                    }
+                )
+
+        logger.info("[STREAM] Graph complete; building final response")
+        await persist_results(session, user_id, results)
+        response = build_response(
+            results, state["score_threshold"], include_unscored=False
+        )
+        await progress_queue.put(
+            {"type": "workflow_complete", "data": response.model_dump()}
+        )
+    except Exception as error:
+        logger.opt(exception=True).error(
+            f"[STREAM] Graph failed: {type(error).__name__}: {error!r}"
+        )
+        await progress_queue.put(
+            {
+                "type": "error",
+                "node": "workflow",
+                "data": {"message": "Workflow error"},
+            }
+        )
+    finally:
+        await progress_queue.put(None)  # sentinel — signals generator to stop
+
+
+def _to_sse(item: dict[str, Any]) -> str | None:
+    """Format a queue item as a server-sent event; None for unknown types."""
+    item_type = item.get("type", "log")
+    node = item.get("node", "workflow")
+
+    if item_type in ("log", "job"):
+        status = item_type
+    elif item_type == "node_complete":
+        status = "complete"
+    elif item_type == "workflow_complete":
+        node, status = "workflow", "complete"
+    elif item_type == "error":
+        status = "error"
+    else:
+        return None
+
+    event = WorkflowStreamEvent(node=node, status=status, data=item.get("data", {}))
+    return f"data: {event.model_dump_json()}\n\n"
+
+
+async def _stream_events(
+    state: AgenticHireState, user_id: UUID, session: AsyncSession
+) -> AsyncGenerator[str]:
+    # One queue receives both progress events (from agents via emit())
+    # and node-completion events (from _run_workflow).
+    progress_queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+    set_progress_queue(progress_queue)
+    task = asyncio.create_task(_run_workflow(progress_queue, state, user_id, session))
+
+    try:
+        while (item := await progress_queue.get()) is not None:
+            if event := _to_sse(item):
+                yield event
+    finally:
+        if not task.done():
+            task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await asyncio.shield(task)
+
+
 @router.post("/workflows/search-jobs/stream")
 async def search_jobs_stream(
     request: OrchestrateRequest,
@@ -306,8 +254,7 @@ async def search_jobs_stream(
     """Stream LangGraph workflow progress as Server-Sent Events.
 
     Emits one WorkflowStreamEvent per node completion, followed by a final
-    'workflow' event carrying the complete OrchestrateResponse. Each event is
-    formatted as an SSE 'data:' line.
+    'workflow' event carrying the complete OrchestrateResponse.
 
     Args:
         request: OrchestrateRequest with criteria and/or jobs list
@@ -317,237 +264,16 @@ async def search_jobs_stream(
     Returns:
         StreamingResponse with text/event-stream content type
     """
-    logger.info(
-        f"POST /workflows/search-jobs/stream requested by {user.email} with "
-        f"criteria={'yes' if request.criteria else 'no'}, "
-        f"jobs={len(request.jobs) if request.jobs else 0}"
-    )
-
+    _log_request("/workflows/search-jobs/stream", request, user)
     if not request.criteria and not request.jobs:
-        raise HTTPException(
-            status_code=422,
-            detail="Provide either criteria or jobs",
-        )
+        raise HTTPException(status_code=422, detail="Provide either criteria or jobs")
+    user_id = _require_user_id(user)
 
-    if not user.id or not isinstance(user.id, UUID):
-        raise HTTPException(status_code=401, detail="Invalid user identity")
-
-    # Build CV context and initial state before entering the generator so
-    # HTTP-layer errors (auth, bad input) surface as proper HTTP responses
-    # rather than as SSE error events the client may not detect.
-    factory = AgentFactory(user_id=user.id)
-    cv_context = ""
-    try:
-        query = request.criteria if request.criteria else "job requirements"
-        cv_context = await factory.vector_manager.get_context_async(query)
-        logger.debug(f"CV context retrieved: {len(cv_context)} characters")
-    except KeyError:
-        logger.warning(
-            f"CV not found for user {user.id}; continuing without CV context"
-        )
-    except Exception as e:
-        # CV retrieval failure is recoverable — log and continue with empty context
-        logger.opt(exception=True).error(
-            f"CV context retrieval failed (non-critical): {type(e).__name__}: {repr(e)}"
-        )
-
-    initial_state: AgenticHireState = {
-        "user_id": user.id,
-        "resume_context": cv_context,
-        "target_criteria": request.criteria or "",
-        "found_jobs": [],
-        "valid_jobs": request.jobs or [],
-        "shortlisted_jobs": [],
-        "rejected_jobs": [],
-        "applications": {},
-        "status": "Starting streaming orchestration...",
-        "max_offers": len(request.jobs) if request.jobs else config.max_valid_offers,
-        "scout_runs": 0,
-        "seen_jobs": [],
-        "score_threshold": request.score_threshold,
-    }
-
-    async def event_generator() -> AsyncGenerator[str]:
-        # Single queue receives both progress log events (from agents via emit())
-        # and node-completion events (pushed by run_graph below).
-        q: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
-        set_progress_queue(q)
-
-        # Accumulators — mutated inside run_graph via the shared dict.
-        acc: dict[str, Any] = {
-            "found_jobs": [],
-            "rejected_jobs": [],
-            "valid_jobs": [],
-            "shortlisted_jobs": [],
-            "applications": {},
-        }
-
-        async def run_graph() -> None:
-            try:
-                graph = get_graph()
-                logger.info("[STREAM] Starting graph.astream()")
-                async for event in graph.astream(initial_state, stream_mode="updates"):
-                    for node_name, node_update in event.items():
-                        logger.info(f"[STREAM] Node complete: {node_name}")
-                        if node_name == NodeName.SCOUT:
-                            acc["found_jobs"] += node_update.get("found_jobs", [])
-                        elif node_name == NodeName.VALIDATE:
-                            acc["valid_jobs"] = node_update.get("valid_jobs", [])
-                            acc["rejected_jobs"] += node_update.get("rejected_jobs", [])
-                        elif node_name == NodeName.ORCHESTRATOR:
-                            acc["shortlisted_jobs"] = node_update.get(
-                                "shortlisted_jobs", []
-                            )
-                            acc["rejected_jobs"] += node_update.get("rejected_jobs", [])
-                        elif node_name == NodeName.TAILOR:
-                            acc["applications"] = node_update.get("applications", {})
-                        summary = _extract_node_summary(node_name, node_update)
-                        await q.put(
-                            {
-                                "type": "node_complete",
-                                "node": node_name,
-                                "data": summary,
-                            }
-                        )
-
-                logger.info("[STREAM] Graph complete; building final response")
-
-                # Persist jobs and evaluations (session from outer scope)
-                try:
-                    # Jobs must be written before evaluations (FK constraint)
-                    for job in acc["valid_jobs"]:
-                        job_db = Job(
-                            id=job.id,
-                            user_id=user.id,
-                            title=job.title,
-                            company=job.company,
-                            description=job.description,
-                            url=job.url,
-                            salary_range=job.salary_range,
-                        )
-                        await JobRepository.create_or_update(session, job_db)
-                    for job in acc["shortlisted_jobs"]:
-                        eval_data = acc["applications"].get(job.id, {})
-                        tailor_summary = eval_data.get("found_job_offer") or None
-                        await EvaluationRepository.upsert(
-                            session,
-                            user_id=user.id,
-                            job_id=job.id,
-                            match_score=job.match_score,
-                            orchestrator_reasoning=job.analysis or None,
-                            tailor_summary=tailor_summary,
-                        )
-                    await session.commit()
-                    logger.info(
-                        f"[STREAM] Persisted {len(acc['valid_jobs'])} jobs, "
-                        f"{len(acc['shortlisted_jobs'])} evaluations"
-                    )
-                except Exception as e:
-                    await session.rollback()
-                    logger.opt(exception=True).error(
-                        f"[STREAM] Persistence failed (non-critical): {type(e).__name__}: {repr(e)}"
-                    )
-
-                shortlisted_results: list[OrchestrateJobResult] = []
-                all_job_results: list[OrchestrateJobResult] = []
-                for job in acc["shortlisted_jobs"]:
-                    eval_data = acc["applications"].get(job.id, {})
-                    result = OrchestrateJobResult(
-                        id=job.id,
-                        title=job.title,
-                        company=job.company,
-                        url=job.url,
-                        match_score=job.match_score,
-                        analysis=job.analysis,
-                        strengths=job.strengths,
-                        gaps=job.gaps,
-                        evaluation=eval_data.get("found_job_offer", ""),
-                        error=None,
-                    )
-                    all_job_results.append(result)
-                    shortlisted_results.append(result)
-                for job in acc["rejected_jobs"]:
-                    # Validation-rejected jobs were never scored: leave them out
-                    if job.analysis is None:
-                        continue
-                    all_job_results.append(
-                        OrchestrateJobResult(
-                            id=job.id,
-                            title=job.title,
-                            company=job.company,
-                            url=job.url,
-                            match_score=job.match_score,
-                            analysis=job.analysis,
-                            evaluation=None,
-                            error=None,
-                        )
-                    )
-                final_shortlisted = [
-                    j
-                    for j in shortlisted_results
-                    if j.match_score >= request.score_threshold
-                ]
-                final_rejected = [
-                    j
-                    for j in all_job_results
-                    if j.match_score < request.score_threshold
-                ]
-                final_response = OrchestrateResponse(
-                    all_jobs=all_job_results,
-                    shortlisted_jobs=final_shortlisted,
-                    rejected_jobs=final_rejected,
-                    status=f"Workflow complete: {len(final_shortlisted)} shortlisted, {len(final_rejected)} below threshold",
-                    error_count=0,
-                )
-                await q.put(
-                    {"type": "workflow_complete", "data": final_response.model_dump()}
-                )
-            except Exception as e:
-                logger.opt(exception=True).error(
-                    f"[STREAM] Graph failed: {type(e).__name__}: {repr(e)}"
-                )
-                await q.put(
-                    {
-                        "type": "error",
-                        "node": "workflow",
-                        "data": {"message": "Workflow error"},
-                    }
-                )
-            finally:
-                await q.put(None)  # sentinel — signals generator to stop
-
-        task = asyncio.create_task(run_graph())
-
-        try:
-            while True:
-                item = await q.get()
-                if item is None:
-                    break
-                item_type = item.get("type", "log")
-                node = item.get("node", "workflow")
-                data = item.get("data", {})
-
-                if item_type in ("log", "job"):
-                    status = item_type
-                elif item_type == "node_complete":
-                    status = "complete"
-                elif item_type == "workflow_complete":
-                    node = "workflow"
-                    status = "complete"
-                elif item_type == "error":
-                    status = "error"
-                else:
-                    continue
-
-                yield f"data: {WorkflowStreamEvent(node=node, status=status, data=data).model_dump_json()}\n\n"
-        finally:
-            if not task.done():
-                task.cancel()
-            with contextlib.suppress(asyncio.CancelledError, Exception):
-                await asyncio.shield(task)
+    # Built before streaming starts, so errors surface as HTTP responses
+    state = await _prepare_state(request, user_id)
 
     return StreamingResponse(
-        event_generator(),
+        _stream_events(state, user_id, session),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

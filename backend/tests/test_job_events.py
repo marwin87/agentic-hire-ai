@@ -150,8 +150,8 @@ async def test_stream_forwards_job_events_and_fit_fields() -> None:
     with (
         patch(f"{routes}.get_graph", return_value=graph),
         patch(f"{routes}.AgentFactory", return_value=factory),
-        patch(f"{routes}.JobRepository", AsyncMock()),
-        patch(f"{routes}.EvaluationRepository", AsyncMock()),
+        patch("src.services.workflow.JobRepository", AsyncMock()),
+        patch("src.services.workflow.EvaluationRepository", AsyncMock()),
     ):
         response = await search_jobs_stream(
             OrchestrateRequest(criteria="ai"), MagicMock(id=uuid4()), AsyncMock()
