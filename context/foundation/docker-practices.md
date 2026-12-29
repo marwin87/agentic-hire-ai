@@ -6,6 +6,8 @@ python_version: 3.13
 current_deployment: FastAPI + PostgreSQL + pgvector
 ---
 
+> **Note (2026-12-29):** OrioSearch, the LLM job validator and the rescout loop described here are gone. The Scout now searches the job portals directly; see the README.
+
 # Docker Best Practices for AgenticHire AI
 
 This guide covers containerization patterns for your LangGraph agent system. The current deployed system is FastAPI + PostgreSQL + pgvector (see `Dockerfile` and `docker-compose.yml` in the project root).

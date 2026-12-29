@@ -14,6 +14,8 @@ timeline_budget:
   after_hours_only: true
 ---
 
+> **Note (2026-12-29):** OrioSearch, the LLM job validator and the rescout loop described here are gone. The Scout now searches the job portals directly; see the README.
+
 # AgenticHire AI — Production Readiness Refactor
 
 ## Current System Overview

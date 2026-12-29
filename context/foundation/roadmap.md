@@ -1,9 +1,9 @@
 ---
 project: AgenticHire AI — Production Readiness Refactor
 version: 1
-status: draft
+status: done
 created: 2026-05-25
-updated: 2026-07-09
+updated: 2026-12-29
 prd_version: 1
 main_goal: speed
 top_blocker: decisions
@@ -48,6 +48,7 @@ AgenticHire AI is migrating from a local Streamlit + ChromaDB demo into a secure
 | S-11  | `evaluation-persistence`   | match scores and evaluations persisted to DB after workflow completes | F-02, S-06   | FR-007         | done      |
 | S-12  | `e2e-auth-isolation`       | user data isolation verified at browser level (Risk #2) | F-06, S-01   | FR-001, FR-003 | done      |
 | S-13  | `docx-cv-upload-support`   | upload CV as DOCX (`.docx`) in addition to PDF   | F-04, S-03            | FR-003, FR-009, FR-013 | done  |
+| S-14  | `scout-portal-adapters`    | find real offers on pracuj.pl, NoFluffJobs and JustJoin | S-06 | FR-004, FR-011 | done |
 
 ## Streams
 
@@ -256,35 +257,21 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Risk:** DOCX text extraction quality depends on the source document's own paragraph styles rather than Vision-OCR heuristics. Risk: malformed/spoofed `.docx` uploads. Mitigation: three-layer validation (MIME + magic-byte/zip check + structural `python-docx` open) before ingestion; explicit `.doc`/office-rendering-engine exclusion keeps the dependency footprint small.
 - **Status:** done
 
+### S-14: Scout searches the job portals directly
+
+- **Outcome:** find real offers on pracuj.pl, NoFluffJobs and JustJoin, with descriptions read from each offer page
+- **Change ID:** `scout-portal-adapters`
+- **PRD refs:** FR-004, FR-011 (OrioSearch replaced by portal adapters)
+- **Prerequisites:** S-06
+- **Status:** done
+
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                   | Suggested issue title                               | Ready for `/10x-plan` | Notes |
-| ---------- | --------------------------- | --------------------------------------------------- | --------------------- | ----- |
-| F-01       | `fastapi-scaffold`          | Set up FastAPI server with basic routing            | yes                   | No upstream dependencies; start here. |
-| F-02       | `postgresql-pgvector-setup` | Initialize PostgreSQL + pgvector schema             | no                    | Blocked: Q2 (CV file storage) affects schema design. Resolve before planning. |
-| F-03       | `jwt-auth-middleware`       | Implement JWT tokens and auth middleware            | no                    | Blocked: Q1 (token expiration window) affects design. Resolve before planning. |
-| F-04       | `cv-vision-to-pgvector`     | Migrate CV embeddings from ChromaDB to pgvector     | no                    | Blocked: Q2 (CV file storage) affects implementation. Resolve before planning. |
-| S-01       | `user-signup-auth`          | User signup and JWT authentication (north star)    | no                    | North star slice; ready after F-01, F-02, F-03. Unblock by resolving Q1. |
-| S-02       | `user-login-refresh`        | User login and token refresh                        | no                    | Depends on S-01 and F-03. Plan after S-01 is ready. |
-| S-03       | `user-cv-upload`            | CV file upload and pgvector embedding              | no                    | Blocked: Q2 (CV storage). Unblock by resolving Q2. Parallel with S-04. |
-| S-04       | `scout-api-endpoint`        | Scout agent as FastAPI endpoint                    | yes                   | Minimal dependencies; can start after F-01. Parallel with S-05, S-06, S-08. |
-| S-05       | `validate-jobs-endpoint`    | Validate endpoint filters invalid/expired jobs      | yes                   | Minimal dependencies; can start after F-01. Feeds S-06. |
-| S-06       | `orchestrator-api-endpoint` | Orchestrator agent as FastAPI endpoint with RAG    | no                    | Depends on F-04 (CV context) and S-05 (validated jobs). Unblock by resolving F-04. |
-| S-07       | `tailor-api-endpoint`       | Tailor agent as FastAPI endpoint                   | no                    | Depends on S-06 (shortlisted jobs). Unblock by completing S-06. |
-| S-08       | `user-job-list`             | User job list retrieval endpoint                   | yes                   | Depends on F-02. |
-| F-05       | `docker-compose-hardening`  | Harden Docker Compose with health checks & limits  | no                    | Blocked: Deferred to Phase 2 in speed mode. Not critical for MVP. |
-| S-13       | `docx-cv-upload-support`    | Accept DOCX CVs alongside PDF                       | yes                   | Extends S-03; design finalized in `context/changes/docx-cv-upload-support/change.md` (docx-only via `python-docx` text extraction, no office-rendering engine, `.doc` explicitly out of scope). Ready for `/10x-plan`. |
+Nothing left to plan: every item above is done or subsumed.
 
 ## Open Roadmap Questions
 
-1. **Q1: JWT token expiration window** — How long should tokens live? Options: 7 days (long-lived, convenient for local dev), 24 hours (tighter security), 1 hour (production standard). Owner: user (design decision). Block: **yes** — F-03 design and refresh-token strategy depend on this.
-
-2. **Q2: CV file storage method** — Should CV files be stored on the filesystem (faster, simpler backups) or as bytea blobs in Postgres (simpler for containerized deployment)? Owner: user (design decision). Block: **yes** — F-02 schema and F-04 implementation both depend on this choice.
-
-3. **Q3: Frontend framework choice** — React vs Next.js vs Vue vs minimal HTML? (Deferred; Phase 1 can ship with minimal forms; full UI is Phase 2.) Owner: user. Block: no.
-
-4. **Q4: Latency & uptime targets** — Is sub-2-second end-to-end acceptable? 99.9% uptime required? (Local-only deployment, low SLA needed.) Owner: user. Block: no.
-
+None open. The implementation settled them: access tokens with refresh (S-01/S-02), CV files on the filesystem (`data/cv/`), Next.js for the frontend (F-06), local Docker Compose only.
 
 ## Parked
 
@@ -292,9 +279,10 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Cloud hosting, Kubernetes, serverless infrastructure** — Why parked: Local Docker Compose only for Phase 1. PRD §Non-Goals.
 - **Enterprise RBAC, team spaces, multi-organization support** — Why parked: Individual workspace model only. PRD §Non-Goals.
 - **API rate-limiting, usage monitoring, analytics, telemetry** — Why parked: Local deployment, no scale concerns. PRD §Non-Goals.
-- **Docker Compose hardening (Phase 1e polish)** — Why parked: Speed goal defers this to Phase 2; Phase 1a minimal Docker Compose is sufficient for MVP. PRD §Phase 1 Sub-Phases.
 
 ## Done
+
+Archived change folders are packed in `context/archive/archive.tar.gz`.
 
 - **F-01: (foundation) FastAPI server running locally** — Archived 2026-05-25 → `context/archive/2026-05-25-fastapi-scaffold/`. Lesson: —.
 - **F-02: (foundation) PostgreSQL + pgvector schema ready** — Archived 2026-05-25 → `context/archive/2026-05-25-postgresql-pgvector-setup/`. Lesson: —.
@@ -318,3 +306,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Test Phase 3 — Streaming resilience** — Integration tests: orphan tasks cancel on SSE disconnect, competing writes handled by upsert (Risk #3). Archived 2026-06-05 → `context/archive/2026-06-05-testing-streaming-resilience/`. See `context/foundation/test-plan.md` §3.
 - **Test Phase 4 — Security gate** — Unit tests: no secrets or tracebacks escape into error responses or logs; SecretStr migration (Risk #7). Archived 2026-06-07 → `context/archive/2026-06-05-testing-security-gate/`. See `context/foundation/test-plan.md` §3.
 - **S-13: upload CV as DOCX (`.docx`) in addition to PDF** — Archived 2026-07-09 → `context/archive/2026-07-09-docx-cv-upload-support/`. Lesson: —.
+- **S-14: find real offers on pracuj.pl, NoFluffJobs and JustJoin** — Archived 2026-12-29 → `context/archive/2026-12-29-scout-portal-adapters/`. Lesson: an LLM must never write what a page is supposed to state.

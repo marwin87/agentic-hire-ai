@@ -47,8 +47,8 @@ research's job, see §1 principle #3).
 | 1 | Evaluation persistence write fails silently after workflow completes — API returns 200 with scores in JSON but job list shows nulls on reload | High | High | Roadmap "Parked → evaluation-persistence"; archive `2026-06-01-evaluation-persistence/plan.md`; hot-spot `src/db/` (23 changes/30d) |
 | 2 | User data isolation missing — a JWT-authenticated request returns or modifies rows belonging to a different user_id | High | High | PRD §Access Control; interview Q4; hot-spot `src/api/routes/` (37 changes/30d) |
 | 3 | Streaming workflow zombie — SSE disconnect leaves orphan `create_task` running; subsequent retry produces competing writes to the same evaluation rows | High | Medium | Interview Q1; roadmap S-06 streaming notes; hot-spot `src/api/routes/` (37 changes/30d) |
-| 4 | Job validator false negative — expired/dead job passes HTTP + LLM check and reaches Orchestrator; evaluation generated for a non-existent posting | Medium | High | Interview Q2 (burned here); hot-spot `src/tools/` (28 changes/30d) |
-| 5 | LangGraph rescout conditional edge error — `should_rescout` returns wrong branch; workflow loops forever, terminates early, or advances with zero valid jobs | Medium | Medium | Interview Q3; hot-spot `src/graph.py` (5 changes/30d); hot-spot `src/agents/` (30 changes/30d) |
+| 4 | An expired offer, or one without a description, reaches the Orchestrator and gets an evaluation | Medium | Medium | Interview Q2; changed 2026-12-29 with `scout-portal-adapters` |
+| 5 | A portal changes its pages and the search returns nothing, or unrelated offers, without saying so | High | High | `scout-audit.md`; review of `scout-portal-adapters` |
 | 6 | RAG context retrieval returns irrelevant CV chunks — Orchestrator scores jobs against wrong CV context; match scores confidently wrong | High | Medium | Interview Q3+Q4; hot-spot `src/tools/` (28 changes/30d), `src/tools/vectordb.py` specifically (11 changes/30d) |
 | 7 | JWT or OpenRouter API key leaks into error response body or loguru log entry | High | Low | PRD §Auth Security ("no plaintext secrets in code"); hot-spot `src/config/` (12 changes/30d) |
 
@@ -59,8 +59,8 @@ research's job, see §1 principle #3).
 | #1 | After workflow completes, every shortlisted job has a non-null `match_score` in the DB that survives a page reload | "API returned 200 means persistence succeeded" | upsert call path; async exception handling after `graph.ainvoke()`; sync vs streaming path divergence | integration (real async DB session) | asserting only the API response JSON; not verifying the DB state |
 | #2 | A request authenticated as user A cannot retrieve or modify user B's jobs, CVs, or evaluations | "JWT middleware being present means user_id isolation is enforced on every query" | which endpoints filter by user_id; which DB queries lack the filter; JWT extraction and user_id propagation shape | integration (two test users, cross-user request) | testing only happy-path single-user flows |
 | #3 | On SSE client disconnect, the background task is cancelled and no orphan write occurs to the evaluations table | "The `asyncio.create_task` pattern is fire-and-forget safe" | how disconnect is detected in FastAPI/Starlette; whether task cancellation propagates through the graph to DB writes; whether the upsert constraint is sufficient to prevent duplicate rows from a retry | integration (disconnect simulation) | testing only successful stream completion |
-| #4 | A job with a dead URL or expiration phrase in its body is classified as invalid and excluded from Orchestrator input | "HTTP 200 means the job is active" | the two-stage check logic (HTTP status + LLM expiration phrase detection); what phrases constitute a false negative; error handling when HTTP request itself fails | unit (mock HTTP responses + mock LLM for known expiration phrases) | testing only the 404/410 HTTP case; ignoring the LLM expiration-phrase path |
-| #5 | Given N valid jobs < max_valid_offers and scout_runs < max_scout_runs, the graph rescouts; given max_scout_runs reached, it proceeds without looping | "Existing tests in test_graph.py cover the edge cases" | the exact boolean logic of `should_rescout`; which state fields it reads; seen_jobs deduplication reducer correctness | unit (state fixture + direct function call) | asserting only the happy path (enough jobs found on first scout) |
+| #4 | Expired and empty offers are excluded from Orchestrator input | "a listed offer is a live offer" | what `validThrough` and the description look like on each portal | unit (state fixture) | testing only offers with every field present |
+| #5 | A portal that yields nothing is reported by name; all portals failing is an error the user sees | "no exception means the search worked" | listing URL, link extraction and no-results markup per portal | unit (saved HTML) + `scripts/check_portals.py` against the live sites | mocking the listing so that links are always found |
 | #6 | Orchestrator receives CV context chunks that semantically match the job domain being scored | "Mocked vector store tests cover RAG quality" | the embedding model, similarity metric, chunk size, and query construction used in retrieval; what a "wrong chunk" looks like in practice | integration (real pgvector query against test embeddings) | asserting only that a non-empty list is returned |
 | #7 | A 422 or 500 response body and loguru output contain no API keys, JWT tokens, or raw Python tracebacks | "FastAPI's default error handling is safe" | how errors are caught and serialized across all error handlers; what loguru captures at ERROR/WARNING level; whether Pydantic validation errors expose internal field values | unit (trigger validation errors; assert response body and log content) | testing only that the endpoint returns 4xx; not inspecting body or log content |
 
@@ -75,7 +75,7 @@ orchestrator updates Status as artifacts appear on disk.
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|---|---|---|---|---|---|
 | 1 | Data integrity | Prove evaluation writes survive to DB and user_id isolation holds under two-user requests | #1, #2 | integration (real async DB session, two-user fixture) | archived | context/archive/2026-06-01-testing-data-integrity/ |
-| 2 | Agent logic regression | Catch validator false negatives, rescout edge errors, and RAG retrieval quality drift | #4, #5, #6 | unit + integration | archived | context/archive/2026-06-05-testing-agent-logic-regression/ |
+| 2 | Agent logic regression | Catch validator false negatives, rescout edge errors (rescout removed 2026-12-29), and RAG retrieval quality drift | #4, #5, #6 | unit + integration | archived | context/archive/2026-06-05-testing-agent-logic-regression/ |
 | 3 | Streaming resilience | Prove orphan tasks cancel on SSE disconnect and competing writes are handled by the upsert | #3 | integration (disconnect simulation) | archived | context/archive/2026-06-05-testing-streaming-resilience/ |
 | 4 | Security gate | Prove no secrets or tracebacks escape into error responses or logs | #7 | unit (response + log inspection) | archived | context/archive/2026-06-05-testing-security-gate/ |
 
@@ -107,7 +107,7 @@ orchestrator updates Status as artifacts appear on disk.
 |---|---|---|---|
 | lint + typecheck (black + mypy strict) | local | required now — AGENTS.md hard rule | type drift, missing annotations |
 | unit + integration | local | required after §3 Phase 1 lands | logic regressions, DB isolation failures |
-| rescout + validator unit tests | local | required after §3 Phase 2 lands | conditional edge regressions |
+| portal + validator unit tests | local, CI | required | broken adapters, expired offers passing |
 | streaming disconnect test | local | required after §3 Phase 3 lands | orphan-task and competing-write regressions |
 | secret-leak response inspection | local | required after §3 Phase 4 lands | credential exposure in error paths |
 | CI (GitHub Actions or equivalent) | CI on PR | configured — `.github/workflows/ci.yml`; runs lint, typecheck, unit tests, docker build, Playwright E2E, and integration smoke on push/PR to main/master/develop | all of the above, automatically |
@@ -183,7 +183,7 @@ Exclusions agreed during the rollout (Phase 2 interview, Q5). Future
 contributors should respect these unless the underlying assumption changes.
 
 - **Streamlit UI (`ui.py`)** — deprecated and replaced by Next.js frontend. Re-evaluate if Streamlit is restored. (Source: interview Q5.)
-- **OrioSearch internal job-ranking logic** — external service, not our code. Re-evaluate if we own the service or implement a fallback. (Source: interview Q5.)
+- **Job portals' own search ranking** — external sites, not our code. Checked by hand with `scripts/check_portals.py`. (Source: interview Q5.)
 - **Next.js snapshot and UI tests** — frontend is thin and changes fast; snapshot churn produces false failures with no signal. Re-evaluate if frontend grows a stable component library. (Source: interview Q5.)
 - **Untrusted input / LLM prompt injection via `initial_prompt`** — local-only deployment, single-user, self-inflicted blast radius. Re-evaluate if the system is exposed to the public internet. (Source: abuse lens review; PRD §Non-Goals "No cloud hosting".)
 - **Resource abuse / rate-limit bypass** — no rate limiting planned for local deployment; user burns their own API credits. Re-evaluate if multi-tenant cloud deployment is added. (Source: PRD §Non-Goals.)

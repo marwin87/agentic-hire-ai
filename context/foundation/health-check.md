@@ -12,6 +12,8 @@ fixes_category_a: 0
 fixes_category_b: 2
 ---
 
+> **Note (2026-12-29):** OrioSearch, the LLM job validator and the rescout loop described here are gone. The Scout now searches the job portals directly; see the README.
+
 # Health Check: AgenticHire AI
 
 ## Pre-Check: Dependency Audit & Lockfile

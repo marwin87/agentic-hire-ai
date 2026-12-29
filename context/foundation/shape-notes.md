@@ -9,6 +9,8 @@ checkpoint:
 updated: 2026-05-19
 ---
 
+> **Note (2026-12-29):** OrioSearch, the LLM job validator and the rescout loop described here are gone. The Scout now searches the job portals directly; see the README.
+
 # Shape Notes: AgenticHire AI Production Readiness
 
 ## Current System

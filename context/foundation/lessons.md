@@ -16,13 +16,13 @@
 
 ## Scout-phase CancelledError swallowing — unreliable task cancellation
 
-**Context**: `src/agents/scout.py` + `src/tools/job_validator.py` retry loop
+**Context**: the former agentic Scout and `job_validator.py` (both replaced 2026-12-29)
 
 **Problem**: `except Exception` blocks at scout.py:174, 259, 300, 333 and job_validator.py:177 absorb `asyncio.CancelledError`. In Python 3.8+, `CancelledError` is a `BaseException` subclass (not `Exception`), so it should propagate — but wrapping broad `await` calls in `except Exception` prevents it. A cancelled background task in the Scout phase will continue running to completion as an orphan rather than terminating on `task.cancel()`.
 
 **Rule**: Never wrap an `await` call to an external service in bare `except Exception:` when the caller needs reliable cancellation. Either enumerate specific exception types, or use a narrow `except SomeToolError` and let all others (including `CancelledError`) propagate. For agent code that must degrade gracefully on tool failure, catch the tool-specific exception only.
 
-**Applies to**: `src/agents/scout.py`, `src/tools/job_validator.py`, any future agent or tool that wraps LLM or external-API `await` calls in broad exception blocks.
+**Applies to**: `src/agents/scout.py`, `src/tools/portals.py`, any future agent or tool that wraps LLM or external-API `await` calls in broad exception blocks.
 
 ## Dev credentials in source-code defaults
 

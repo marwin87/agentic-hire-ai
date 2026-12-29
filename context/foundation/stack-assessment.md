@@ -15,6 +15,8 @@ gates_passed: 7
 gates_failed: 0
 ---
 
+> **Note (2026-12-29):** OrioSearch, the LLM job validator and the rescout loop described here are gone. The Scout now searches the job portals directly; see the README.
+
 # Stack Assessment: AgenticHire AI
 
 ## Stack Components
