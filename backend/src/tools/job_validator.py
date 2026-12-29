@@ -57,8 +57,7 @@ class JobValidator:
     async def validate_job_with_reason(self, job: JobOffer) -> JobValidationResult:
         """Validate a job and return a structured result with failure reason and duration.
 
-        Used by the API endpoint. Unlike is_job_valid(), does not catch unexpected
-        exceptions — callers must handle asyncio.TimeoutError for total-job timeout.
+        Unlike is_job_valid(), does not catch unexpected exceptions.
         """
         start_ms = int(time.monotonic() * 1000)
 

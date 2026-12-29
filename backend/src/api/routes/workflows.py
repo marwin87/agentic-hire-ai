@@ -32,12 +32,8 @@ from src.utils.progress import set_progress_queue
 router = APIRouter(prefix="/api", tags=["workflows"])
 
 
-def _log_request(endpoint: str, request: OrchestrateRequest, user: User) -> None:
-    logger.info(
-        f"POST {endpoint} requested by {user.email} with "
-        f"criteria={'yes' if request.criteria else 'no'}, "
-        f"jobs={len(request.jobs) if request.jobs else 0}"
-    )
+def _log_request(endpoint: str, user: User) -> None:
+    logger.info(f"POST {endpoint} requested by {user.email}")
 
 
 def _require_user_id(user: User) -> UUID:
@@ -76,18 +72,14 @@ async def search_jobs_workflow(
     """Orchestrate job search, validation, scoring, and evaluation via LangGraph.
 
     Args:
-        request: OrchestrateRequest with criteria and/or jobs list
+        request: OrchestrateRequest with the search criteria
         user: Authenticated user from JWT
         session: Database session for persistence
 
     Returns:
         OrchestrateResponse with all_jobs, shortlisted_jobs, rejected_jobs
     """
-    _log_request("/workflows/search-jobs", request, user)
-    if not request.criteria and not request.jobs:
-        logger.warning("Workflow called with neither criteria nor jobs")
-        return _failed_response("Error: provide either criteria or jobs")
-
+    _log_request("/workflows/search-jobs", user)
     try:
         user_id = _require_user_id(user)
         state = await _prepare_state(request, user_id)
@@ -257,16 +249,14 @@ async def search_jobs_stream(
     'workflow' event carrying the complete OrchestrateResponse.
 
     Args:
-        request: OrchestrateRequest with criteria and/or jobs list
+        request: OrchestrateRequest with the search criteria
         user: Authenticated user from JWT
         session: Database session for persistence
 
     Returns:
         StreamingResponse with text/event-stream content type
     """
-    _log_request("/workflows/search-jobs/stream", request, user)
-    if not request.criteria and not request.jobs:
-        raise HTTPException(status_code=422, detail="Provide either criteria or jobs")
+    _log_request("/workflows/search-jobs/stream", user)
     user_id = _require_user_id(user)
 
     # Built before streaming starts, so errors surface as HTTP responses

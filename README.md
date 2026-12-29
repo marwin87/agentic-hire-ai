@@ -188,7 +188,6 @@ agentic-hire-ai/
 │   │   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
 │   │   │       ├── jobs.py         # /api/jobs (list, delete)
 │   │   │       ├── search.py       # /api/search/status
-│   │   │       ├── validation.py   # /api/validate_jobs
 │   │   │       └── testing.py      # /api/internal (internal test endpoints)
 │   │   ├── auth/
 │   │   │   └── utils.py            # JWT helpers

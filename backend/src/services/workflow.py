@@ -19,13 +19,11 @@ from src.tools.vectordb import CVVectorManager
 
 
 async def load_cv_context(
-    vector_manager: CVVectorManager, criteria: str | None, user_id: UUID
+    vector_manager: CVVectorManager, criteria: str, user_id: UUID
 ) -> str:
     """CV fragments relevant to the search; empty when they cannot be read."""
     try:
-        cv_context = await vector_manager.get_context_async(
-            criteria or "job requirements"
-        )
+        cv_context = await vector_manager.get_context_async(criteria)
     except KeyError:
         logger.warning(f"CV not found for user {user_id}; continuing without it")
         return ""
@@ -51,14 +49,14 @@ def build_initial_state(
     return {
         "user_id": user_id,
         "resume_context": cv_context,
-        "target_criteria": request.criteria or "",
+        "target_criteria": request.criteria,
         "found_jobs": [],
-        "valid_jobs": request.jobs or [],
+        "valid_jobs": [],
         "shortlisted_jobs": [],
         "rejected_jobs": [],
         "applications": {},
         "status": "Starting orchestration...",
-        "max_offers": len(request.jobs) if request.jobs else config.max_valid_offers,
+        "max_offers": config.max_valid_offers,
         "scout_runs": 0,
         "seen_jobs": [],
         "score_threshold": request.score_threshold,

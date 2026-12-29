@@ -5,38 +5,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 
 from src.config.settings import config
-from src.schema.state import JobOffer
-
-
-class ValidateJobsRequest(BaseModel):
-    """Request body for POST /validate_jobs endpoint."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "jobs": [
-                    {
-                        "id": "job-1",
-                        "title": "Python Developer",
-                        "company": "Tech Corp",
-                        "url": "https://example.com/jobs/1",
-                        "description": "Build scalable Python services.",
-                        "salary_range": "$100k",
-                    },
-                    {
-                        "id": "job-2",
-                        "title": "Go Engineer",
-                        "company": "Old Corp",
-                        "url": "https://expired-company.com/jobs/2",
-                    },
-                ]
-            }
-        }
-    )
-
-    jobs: list[JobOffer] = Field(
-        ..., description="List of jobs to validate (from Scout agent)"
-    )
 
 
 # Auth endpoints schemas
@@ -119,15 +87,19 @@ class CVStatusResponse(BaseModel):
 
 
 class OrchestrateRequest(BaseModel):
-    """Request body for POST /orchestrate endpoint."""
+    """Request body of the job search endpoints."""
 
-    criteria: str | None = Field(
-        None,
-        description="Job search criteria for Scout agent (if omitted, use provided jobs)",
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "criteria": "Python developer roles in AI/ML startups",
+                "score_threshold": 0.6,
+            }
+        }
     )
-    jobs: list[JobOffer] | None = Field(
-        None,
-        description="Pre-found jobs to score directly (if omitted, run scout with criteria)",
+
+    criteria: str = Field(
+        ..., min_length=1, description="What job to search for, in plain words"
     )
     score_threshold: float = Field(
         default=config.default_score_threshold,
@@ -135,35 +107,6 @@ class OrchestrateRequest(BaseModel):
         ge=0.0,
         le=1.0,
     )
-
-    class Config:
-        json_schema_extra = {
-            "examples": [
-                {
-                    "description": "Search-based orchestration",
-                    "value": {
-                        "criteria": "Python developer roles in AI/ML startups",
-                        "score_threshold": 0.6,
-                    },
-                },
-                {
-                    "description": "Pre-found jobs orchestration",
-                    "value": {
-                        "jobs": [
-                            {
-                                "id": "job-1",
-                                "title": "Senior Python Engineer",
-                                "company": "TechCorp",
-                                "url": "https://techcorp.com/jobs/1",
-                                "description": "Build scalable backend services",
-                                "salary_range": "$150k-$200k",
-                            }
-                        ],
-                        "score_threshold": 0.5,
-                    },
-                },
-            ]
-        }
 
 
 class OrchestrateJobResult(BaseModel):
