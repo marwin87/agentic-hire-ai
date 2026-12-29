@@ -211,8 +211,8 @@
           <p class="kick"><span lang="en">Step 1</span><span lang="pl">Krok 1</span></p>
           <h3>Scout</h3>
           <p>
-            <span lang="en">Searches job boards and reads each posting, rendering JavaScript pages in a headless browser.</span
-            ><span lang="pl">Przeszukuje portale i czyta ogłoszenia, a strony z JavaScriptem otwiera w przeglądarce bez okna.</span>
+            <span lang="en">Turns your criteria and CV into a query and searches pracuj.pl, NoFluffJobs and JustJoin at once.</span
+            ><span lang="pl">Zamienia Twoje kryteria i CV na zapytanie i przeszukuje jednocześnie pracuj.pl, NoFluffJobs i JustJoin.</span>
           </p>
           </div>
         </div>
@@ -222,8 +222,8 @@
           <p class="kick"><span lang="en">Step 2</span><span lang="pl">Krok 2</span></p>
           <h3>Validator</h3>
           <p>
-            <span lang="en">Checks that the link works and the offer has not expired. Too few left? The Scout goes again.</span
-            ><span lang="pl">Sprawdza, czy link działa, a oferta nie wygasła. Zostało za mało? Scout rusza ponownie.</span>
+            <span lang="en">Drops offers that have expired or have no description, then keeps the set number for scoring.</span
+            ><span lang="pl">Odrzuca oferty wygasłe i bez opisu, a do oceny zostawia ustaloną liczbę.</span>
           </p>
           </div>
         </div>
@@ -244,8 +244,8 @@
           <p class="kick"><span lang="en">Step 4</span><span lang="pl">Krok 4</span></p>
           <h3>Tailor</h3>
           <p>
-            <span lang="en">Writes a short verdict for each match: is it worth applying, and why.</span
-            ><span lang="pl">Do każdej dobrej oferty pisze krótki werdykt: czy warto aplikować i dlaczego.</span>
+            <span lang="en">Adds one sentence to each match: what in your CV speaks for it and what to prepare.</span
+            ><span lang="pl">Do każdej dobrej oferty dopisuje jedno zdanie: co w CV za nią przemawia i co warto przygotować.</span>
           </p>
           </div>
         </div>
@@ -318,24 +318,24 @@
       <h2><span lang="en">Under the hood</span><span lang="pl">Pod maską</span></h2>
       <div class="cards">
         <div class="card">
-          <h4><span lang="en">Key sources can’t be skipped</span><span lang="pl">Ważnych źródeł nie da się pominąć</span></h4>
+          <h4><span lang="en">Offers are read, not written</span><span lang="pl">Oferty są czytane, nie pisane</span></h4>
           <p>
-            <span lang="en">Before the model takes over, code searches the preferred job boards and puts the results into the agent’s history as its own tool calls.</span
-            ><span lang="pl">Zanim model przejmie sterowanie, kod sam przeszukuje wybrane portale i wstawia wyniki do historii agenta jako jego wywołania narzędzi.</span>
+            <span lang="en">Title, company and description come from the JobPosting data on the offer’s page. No model writes or rewrites them.</span
+            ><span lang="pl">Tytuł, firma i opis pochodzą z danych JobPosting na stronie oferty. Żaden model ich nie pisze ani nie przerabia.</span>
           </p>
         </div>
         <div class="card">
-          <h4><span lang="en">Scraping doesn’t rest on the LLM</span><span lang="pl">Scraping nie wisi na LLM</span></h4>
+          <h4><span lang="en">One model call to search</span><span lang="pl">Jedno wywołanie modelu przy szukaniu</span></h4>
           <p>
-            <span lang="en">Playwright reads structured JobPosting data first, detects listing pages, and falls back to plain text only then.</span
-            ><span lang="pl">Playwright czyta najpierw dane JobPosting ze strony i rozpoznaje listy ofert. Po zwykły tekst sięga na końcu.</span>
+            <span lang="en">The model only turns your criteria into a query. Plain code does the rest, with a browser only where a site requires one.</span
+            ><span lang="pl">Model tylko zamienia kryteria na zapytanie. Resztę robi zwykły kod, a przeglądarkę uruchamia tylko tam, gdzie strona tego wymaga.</span>
           </p>
         </div>
         <div class="card">
-          <h4><span lang="en">Cheap check before the costly one</span><span lang="pl">Tanie sprawdzenie przed drogim</span></h4>
+          <h4><span lang="en">A broken portal says so</span><span lang="pl">Awaria portalu jest widoczna</span></h4>
           <p>
-            <span lang="en">HTTP status first, then the model judges whether the offer expired. Results are cached, failed model calls retried with backoff.</span
-            ><span lang="pl">Najpierw status HTTP, potem model ocenia, czy oferta wygasła. Wyniki trafiają do cache, a nieudane wywołania są ponawiane z rosnącą przerwą.</span>
+            <span lang="en">If one board fails, the others still deliver and the activity log says why. If all of them fail, the search ends with the reasons.</span
+            ><span lang="pl">Gdy jeden portal zawiedzie, pozostałe działają dalej, a log aktywności mówi dlaczego. Gdy zawiodą wszystkie, wyszukiwanie kończy się podaniem przyczyn.</span>
           </p>
         </div>
         <div class="card">
@@ -370,7 +370,7 @@
         ><span>Playwright</span><span>Docker</span><span>GitHub Actions</span>
       </div>
       <div class="flow">
-        <span>CV</span><b>→</b><span>Scout</span><b>→</b><span>Validator ⟲</span><b>→</b><span>Orchestrator</span
+        <span>CV</span><b>→</b><span>Scout</span><b>→</b><span>Validator</span><b>→</b><span>Orchestrator</span
         ><b>→</b><span>Tailor</span><b>→</b><span>Live UI (SSE)</span>
       </div>
       <div class="cards">
@@ -382,10 +382,10 @@
           </p>
         </div>
         <div class="card">
-          <h4><span lang="en">A retry loop with a hard limit</span><span lang="pl">Pętla ponowień z twardym limitem</span></h4>
+          <h4><span lang="en">The score decides</span><span lang="pl">Decyduje ocena</span></h4>
           <p>
-            <span lang="en">When too few offers survive, the Scout searches again, told to skip what was already seen, up to a set number of rounds.</span
-            ><span lang="pl">Gdy zostaje za mało ofert, Scout szuka znowu z poleceniem pominięcia tych już widzianych, najwyżej ustaloną liczbę razy.</span>
+            <span lang="en">Whether an offer is recommended follows from its match score and your threshold. The Tailor explains that result and doesn’t judge it again.</span
+            ><span lang="pl">O tym, czy oferta jest polecana, decyduje ocena dopasowania i Twój próg. Tailor wyjaśnia ten wynik i nie ocenia go od nowa.</span>
           </p>
         </div>
         <div class="card">

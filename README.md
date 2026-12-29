@@ -15,7 +15,7 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
       <em>Add your CV, say what you are looking for, start the search</em>
     </td>
     <td align="center">
-      <img src="assets/agents.jpg" width="420" alt="A search in progress — the Validator checking offers in the second search round" /><br/>
+      <img src="assets/agents.jpg" width="420" alt="A search in progress — the Validator checking the offers the Scout found" /><br/>
       <em>A search in progress — see which agent is working and on what</em>
     </td>
   </tr>

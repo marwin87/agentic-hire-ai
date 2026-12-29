@@ -44,10 +44,10 @@ JOBS: list[tuple[str, str, float]] = [
 ]
 
 EVALUATIONS: list[str] = [
-    "Worth applying: your Python, FastAPI and LangGraph work maps directly onto "
-    "the agent platform this role is building.",
-    "Strong fit: the RAG and vector search experience in your CV covers the core "
-    "requirements, with production LLM monitoring as the only gap.",
+    "Worth applying — your Python, FastAPI and LangGraph work maps directly onto "
+    "this agent platform; prepare an example of running it on Kubernetes.",
+    "Worth applying — your RAG and vector search experience covers the core "
+    "requirements; be ready to talk about production LLM monitoring.",
 ]
 FIT: list[tuple[list[str], str]] = [
     (["Python", "FastAPI", "LangGraph"], "Kubernetes"),

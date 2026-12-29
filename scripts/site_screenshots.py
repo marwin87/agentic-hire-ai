@@ -61,7 +61,6 @@ def steps(browser: Browser) -> None:
     screenshots.shot(page, "search")
 
     page.get_by_role("button", name="Find my next job").click()
-    expect(page.get_by_text("Round 2 of 5")).to_be_visible(timeout=60000)
     validator = page.get_by_role("listitem", name="Validator")
     expect(validator).to_contain_text("Working", timeout=60000)
     frame(page)

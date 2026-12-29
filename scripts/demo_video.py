@@ -128,7 +128,9 @@ def film(page: Page) -> None:
     scroll_to(page, "#workspace form", 76)
     wait(page, 0.8)
 
-    caption(page, "Scout searches, Validator drops expired offers, and retries", 0.5)
+    caption(
+        page, "Scout searches three job boards, Validator drops expired offers", 0.5
+    )
     click(page, page.get_by_role("button", name="Find my next job"))
     scroll_to(page, "#workspace")
     orchestrator = page.get_by_role("listitem", name="Orchestrator")
