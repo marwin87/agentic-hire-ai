@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, cast
 from uuid import UUID, uuid4
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,17 @@ from src.db import User, JobRepository, SearchSessionRepository, Job
 from src.schema.state import AgenticHireState
 
 router = APIRouter(prefix="/api", tags=["search"])
+
+
+@router.get("/search/status")
+async def search_status(user: User = Depends(get_current_user)) -> dict[str, bool]:
+    """Tell the dashboard whether the search service (OrioSearch) answers at all."""
+    try:
+        async with httpx.AsyncClient(timeout=3) as client:
+            await client.get(config.oriosearch_base_url)
+    except httpx.HTTPError:
+        return {"reachable": False}
+    return {"reachable": True}
 
 
 @router.post("/scout")

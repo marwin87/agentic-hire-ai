@@ -20,6 +20,7 @@ export default function DashboardPage() {
   const [criteria, setCriteria] = useState("");
   const [percent, setPercent] = useState(60);
   const [hail, setHail] = useState(false);
+  const [searchDown, setSearchDown] = useState(false);
   const report = useRef<HTMLElement>(null);
   const ran = useRef(false);
   const cvWas = useRef(cv.type);
@@ -27,6 +28,18 @@ export default function DashboardPage() {
   useEffect(() => {
     register({ isStreaming: state.isStreaming, abort: abortWorkflow });
   }, [state.isStreaming, abortWorkflow, register]);
+
+  // Warn while the search service is off; the check repeats so the warning clears itself
+  useEffect(() => {
+    const check = () =>
+      fetch("/api/search/status", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => setSearchDown(data.reachable === false))
+        .catch(() => {});
+    check();
+    const timer = setInterval(check, 15000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Last orders, restored after mount so server and client render agree
   useEffect(() => {
@@ -86,6 +99,12 @@ export default function DashboardPage() {
   return (
     <div className="mc">
       <Sky focus={AGENTS.findIndex((a) => a.node === state.active)} />
+      {searchDown && (
+        <p className="warning" role="alert">
+          <b>⚠ Job search is offline.</b> OrioSearch is not responding, so results will be
+          very limited and may be unreliable. Start it and this message will disappear.
+        </p>
+      )}
       <h1>
         Let&apos;s find your <b>next job.</b>
       </h1>
