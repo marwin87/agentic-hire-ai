@@ -1,4 +1,4 @@
-"""Regenerates the README screenshots into data/preview/ (same file names the README uses).
+"""Regenerates the README screenshots into assets/preview/ (same file names the README uses).
 
 Run (once before: `uv run playwright install chromium`, `cd frontend && npm ci`):
 
@@ -29,7 +29,7 @@ from playwright.sync_api import Page, Route, expect, sync_playwright
 from playwright.sync_api._generated import SetCookieParam
 
 ROOT: Path = Path(__file__).resolve().parent.parent
-OUT_DIR: Path = Path(os.environ.get("SHOTS_OUT", ROOT / "data" / "preview"))
+OUT_DIR: Path = Path(os.environ.get("SHOTS_OUT", ROOT / "assets" / "preview"))
 WIDTH: int = 1440
 HEIGHT: int = 1000
 EMAIL: str = "demo@demo.com"

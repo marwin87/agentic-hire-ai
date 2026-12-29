@@ -46,7 +46,8 @@ uv run python main.py             # CLI mode
 - **Coverage:** No explicit threshold enforced; test coverage for graph edges (rescout logic, validation filters) and tool error cases.
 - **Run:** `uv run pytest tests/test_graph.py -v` to run a single file.
 
-## Commit & Deployment
+## Commit Guidelines & Deployment
 
-- **Commits:** Lowercase imperative (e.g., `fix mypy errors`, `add scout rescout logic`). See recent `git log`.
+Conventional Commits format required: `type(scope): subject` — e.g. `fix(pre-commit): restore project-specific hooks`. Allowed types: `feat`, `fix`, `chore`, `docs`, `refactor`. One-line subject under 72 characters. Reference the PRD FR number in the body when implementing a functional requirement (e.g. `Implements FR-009`).
 - **Config:** All secrets in `.env` (required keys: `AGENTIC_HIRE_OPENROUTER_API_KEY`, `AGENTIC_HIRE_ORIOSEARCH_BASE_URL`). OrioSearch runs locally on port 8000. Full env list at @CLAUDE.md.
+

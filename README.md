@@ -2,7 +2,7 @@
 
 **[Project page: demo video, screenshots and how it is built →](https://marwin87.github.io/agentic-hire-ai/)**
 
-<img src="data/banner.jpg" width="900" height="297"/>
+<img src="assets/banner.jpg" width="900" height="297"/>
 
 An AI-powered agent system that autonomously searches, validates, evaluates, and tailors job applications using a multi-agent LangGraph architecture combined with RAG and Vision-based CV understanding.
 
@@ -11,11 +11,11 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 <table>
   <tr>
     <td align="center">
-      <img src="data/preview/prev_main.jpg" width="420" alt="The search screen — four agents waiting for a CV and a job description" /><br/>
+      <img src="assets/preview/prev_main.jpg" width="420" alt="The search screen — four agents waiting for a CV and a job description" /><br/>
       <em>Add your CV, say what you are looking for, start the search</em>
     </td>
     <td align="center">
-      <img src="data/preview/prev_mission.jpg" width="420" alt="A search in progress — the Validator checking offers in the second search round" /><br/>
+      <img src="assets/preview/prev_mission.jpg" width="420" alt="A search in progress — the Validator checking offers in the second search round" /><br/>
       <em>A search in progress — see which agent is working and on what</em>
     </td>
   </tr>
@@ -23,9 +23,9 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 <table>
   <tr>
     <td align="center">
-      <img src="data/preview/prev_results_light.jpg" width="260" alt="Finished search with job board, report and agent log — Light theme" />
-      <img src="data/preview/prev_results_dark.jpg" width="260" alt="Finished search with job board, report and agent log — Dark theme" />
-      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Finished search with job board, report and agent log — Cyber theme" />
+      <img src="assets/preview/prev_results_light.jpg" width="260" alt="Finished search with job board, report and agent log — Light theme" />
+      <img src="assets/preview/prev_results_dark.jpg" width="260" alt="Finished search with job board, report and agent log — Dark theme" />
+      <img src="assets/preview/prev_results_cyber.jpg" width="260" alt="Finished search with job board, report and agent log — Cyber theme" />
     </td>
   </tr>
   <tr>
@@ -35,7 +35,7 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
   </tr>
 </table>
 <p align="center">
-  <img src="data/preview/prev_my_jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
+  <img src="assets/preview/prev_my_jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
   <em>My Jobs — match scores and per-job actions</em>
 </p>
 

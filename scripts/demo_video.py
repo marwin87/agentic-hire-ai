@@ -1,4 +1,4 @@
-"""Records a short captioned demo video into data/preview/demo.mp4 (silent, 1280x800).
+"""Records a short captioned demo video into assets/demo.mp4 (silent, 1280x800).
 
     uv run --with imageio-ffmpeg python scripts/demo_video.py
 
@@ -19,7 +19,7 @@ from playwright.sync_api._generated import FilePayload
 
 import screenshots as s
 
-OUT: Path = s.ROOT / "data" / "preview" / "demo.mp4"
+OUT: Path = s.ROOT / "assets" / "demo.mp4"
 WORK_DIR: Path = s.ROOT / "build" / "demo"
 EVENT_DELAY_MS: int = 400
 

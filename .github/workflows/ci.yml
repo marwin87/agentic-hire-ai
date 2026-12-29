@@ -174,10 +174,6 @@ jobs:
     name: Publish project page
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    needs:
-      - python
-      - frontend
-      - integration
     permissions:
       contents: read
       pages: write
@@ -193,7 +189,6 @@ jobs:
         run: |
           cp -r site _site
           cp -r assets _site/assets
-          cp data/preview/demo.mp4 _site/assets/demo.mp4
 
       - uses: actions/configure-pages@v5
 
