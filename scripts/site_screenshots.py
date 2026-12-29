@@ -24,8 +24,21 @@ def login(page: Page) -> None:
     page.get_by_label("Email").fill(screenshots.EMAIL)
     page.get_by_label("Password", exact=True).fill(stack.PASSWORD)
     page.get_by_role("button", name="Sign In").click()
-    expect(page.get_by_role("heading", name="do the searching")).to_be_visible(
+    expect(page.get_by_role("heading", name="Your next job")).to_be_visible(
         timeout=30000
+    )
+
+
+def top(page: Page) -> None:
+    page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+
+
+def frame(page: Page) -> None:
+    """Put the workspace right under the nav, so no sliver of the hero shows."""
+    page.locator("#workspace").evaluate(
+        "element => { document.body.style.paddingBottom = '400px';"  # room to scroll
+        " window.scrollTo({behavior: 'instant',"
+        " top: element.getBoundingClientRect().top + scrollY - 62}); }"
     )
 
 
@@ -39,29 +52,34 @@ def steps(browser: Browser) -> None:
     page = context.new_page()
     login(page)
 
-    expect(page.get_by_text("CV ready")).to_be_visible()
-    page.get_by_label("Job criteria").fill(screenshots.CRITERIA)
+    expect(page.get_by_text("Your CV has been uploaded")).to_be_visible()
+    page.get_by_role("button", name="Continue to preferences").click()
+    page.get_by_label("Job title").fill("Python AI Developer")
+    page.get_by_label("Location").fill("Warsaw, Poland")
+    page.get_by_role("button", name="Continue to search settings").click()
+    top(page)
     screenshots.shot(page, "search")
 
-    page.get_by_role("button", name="Find jobs").click()
-    expect(page.get_by_text("Round 2/5")).to_be_visible(timeout=60000)
-    expect(page.locator(".agent.working")).to_contain_text("Checking", timeout=60000)
-    page.locator(".stage").evaluate("element => element.scrollIntoView()")
-    page.wait_for_timeout(1000)  # let the light and the screen fade in
+    page.get_by_role("button", name="Find my next job").click()
+    expect(page.get_by_text("Round 2 of 5")).to_be_visible(timeout=60000)
+    validator = page.get_by_role("listitem", name="Validator")
+    expect(validator).to_contain_text("Working", timeout=60000)
+    frame(page)
     page.screenshot(path=screenshots.OUT_DIR / "agents.jpg", quality=90)
 
-    expect(page.get_by_role("button", name="Search again")).to_be_visible(timeout=60000)
-    page.wait_for_timeout(1500)  # the page scrolls to the report by itself
+    expect(page.get_by_text("Your AI team found")).to_be_visible(timeout=60000)
+    expect(page.get_by_text("Your results are ready")).to_be_hidden(timeout=15000)
+    frame(page)
     screenshots.shot(page, "results")
 
-    page.evaluate("window.scrollTo(0, 0)")
-    for theme in ("Light", "Dark", "Cyber"):
-        page.get_by_role("button", name=theme, exact=True).click()
-        screenshots.shot(page, f"theme_{theme.lower()}")
-
-    page.get_by_role("button", name="Light", exact=True).click()
+    top(page)
+    screenshots.shot(page, "theme_light")
+    page.get_by_role("button", name="Dark mode").click()
+    screenshots.shot(page, "theme_dark")
+    page.get_by_role("button", name="Light mode").click()
     page.goto("/dashboard/jobs")
     expect(page.get_by_text(f"{len(screenshots.JOBS)} positions total")).to_be_visible()
+    page.mouse.move(0, HEIGHT - 1)  # no hover state in the picture
     screenshots.shot(page, "jobs")
     context.close()
 

@@ -2,9 +2,10 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
-export type Theme = "light" | "dark" | "cyber";
+export type Theme = "light" | "dark";
 
-const STORAGE_KEY = "theme";
+// renamed with the redesign: choices saved by the old dark-by-default UI are dropped
+const STORAGE_KEY = "ui-theme";
 
 type ContextValue = {
   theme: Theme;
@@ -12,16 +13,16 @@ type ContextValue = {
 };
 
 const ThemeContext = createContext<ContextValue>({
-  theme: "dark",
+  theme: "light",
   setTheme: () => {},
 });
 
 function isTheme(value: string | null): value is Theme {
-  return value === "light" || value === "dark" || value === "cyber";
+  return value === "light" || value === "dark";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
 
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");

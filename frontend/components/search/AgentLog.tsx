@@ -36,7 +36,7 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
   const shown = filter < 0 ? log : log.filter((line) => line.node === SOURCES[filter].node);
 
   return (
-    <details className="glass log" open>
+    <details className="card log">
       <summary>Activity log</summary>
       <div className="tools" role="group" aria-label="Filter log">
         <button type="button" aria-pressed={filter < 0} onClick={() => setFilter(-1)}>
@@ -58,6 +58,7 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
         </button>
       </div>
       <ol ref={list}>
+        {log.length === 0 && <li className="empty">Nothing yet. Upload a CV or start a search.</li>}
         {shown.map((line, index) => {
           const agentIndex = AGENTS.findIndex((agent) => agent.node === line.node);
           return (

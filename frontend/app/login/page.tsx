@@ -40,9 +40,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md p-10">
-        <h1 className="text-3xl font-bold text-center text-foreground mb-2">AgenticHire AI</h1>
+    <div className="min-h-screen flex items-center justify-center px-4 py-8">
+      <div className="card w-full max-w-md p-10">
+        <h1 className="text-3xl font-bold text-center uppercase mb-2">
+          Agentic Hire <span className="text-accent">AI</span>
+        </h1>
         <p className="text-center text-muted mb-8 text-sm">Sign in to your account</p>
 
         {error && (
@@ -62,7 +64,7 @@ export default function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
-              className="w-full rounded-lg border border-border-strong px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
           <div>
@@ -77,11 +79,7 @@ export default function LoginPage() {
               required
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-accent py-2.5 text-sm font-semibold text-accent-contrast transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" disabled={loading} className="btn primary w-full">
             {loading ? "Signing in…" : "Sign In"}
           </button>
         </form>

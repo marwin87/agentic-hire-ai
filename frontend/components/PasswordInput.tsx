@@ -16,7 +16,7 @@ export default function PasswordInput({ name, ...inputProps }: PasswordInputProp
         {...inputProps}
         name={name}
         type={visible ? "text" : "password"}
-        className="w-full rounded-lg border border-border-strong py-2.5 pl-4 pr-11 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring"
+        className="w-full rounded-lg border border-border-strong bg-surface-alt py-2.5 pl-4 pr-11 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring"
       />
       <button
         type="button"

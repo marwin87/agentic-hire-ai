@@ -30,6 +30,12 @@ export function upsertJob(jobs: BoardJob[], next: BoardJob): BoardJob[] {
   return copy;
 }
 
+// Whoever was speaking when the run broke, also between two steps
+export function lastSpeaker(state: WorkflowState): NodeName | null {
+  const spoken = state.log.at(-1)?.node;
+  return state.active ?? (spoken && spoken !== "cv" ? spoken : null);
+}
+
 export function applyEvent(
   state: WorkflowState,
   event: StreamEvent,
@@ -40,7 +46,13 @@ export function applyEvent(
 
   if (event.status === "error") {
     const message = typeof data.message === "string" ? data.message : "Unknown error";
-    return { ...state, error: message, active: null, isStreaming: false };
+    return {
+      ...state,
+      error: message,
+      failedNode: lastSpeaker(state),
+      active: null,
+      isStreaming: false,
+    };
   }
   if (!node) return state;
 

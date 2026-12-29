@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { scoreBadgeClasses } from "@/lib/score-badge";
+import { useToast } from "@/components/Toasts";
 
 interface JobItem {
   id: string;
@@ -19,19 +19,8 @@ interface JobsResponse {
   jobs: JobItem[];
 }
 
-function ScoreBadge({ score }: { score: number | null }) {
-  if (score === null) {
-    return <span className="text-xs px-2.5 py-1 rounded-full bg-surface-alt text-muted">—</span>;
-  }
-  const pct = Math.round(score * 100);
-  return (
-    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${scoreBadgeClasses(pct)}`}>
-      {pct}%
-    </span>
-  );
-}
-
 export default function JobsPage() {
+  const toast = useToast();
   const [data, setData] = useState<JobsResponse | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -72,14 +61,17 @@ export default function JobsPage() {
       if (response.ok || response.status === 204) {
         // Re-fetch current page; if it becomes empty go back one page
         const newPage = data && data.jobs.length === 1 && page > 1 ? page - 1 : page;
+        toast("Removed from My Jobs.");
         setPage(newPage);
         await load(newPage);
       } else {
         const failure = await response.json().catch(() => ({ error: "delete_failed" }));
         setError(failure.error ?? "Failed to delete job");
+        toast("Could not remove the job.", true);
       }
     } catch {
       setError("Could not reach the server");
+      toast("Could not remove the job.", true);
     } finally {
       setDeletingId(null);
     }
@@ -91,6 +83,7 @@ export default function JobsPage() {
     try {
       const response = await fetch("/api/jobs", { method: "DELETE" });
       if (response.ok) {
+        toast("My Jobs cleared.");
         setPage(1);
         await load(1);
       } else {
@@ -108,131 +101,118 @@ export default function JobsPage() {
   const hasJobs = data && data.total_count > 0;
 
   return (
-    <div className="max-w-[1180px] mx-auto space-y-5">
-      <div className="flex items-start justify-between gap-4">
+    <div className="wrap history">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Discovered Jobs</h1>
-          <p className="text-sm text-muted mt-0.5">
-            All positions found during your search sessions, sorted by discovery date.
-          </p>
+          <h2>My Jobs</h2>
+          <p className="lead">Every offer your AI team has found, newest first.</p>
         </div>
 
         {hasJobs &&
           !loading &&
           (confirmClear ? (
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-muted">Are you sure?</span>
+              <span className="muted">Are you sure?</span>
               <button
+                type="button"
+                className="btn primary"
                 onClick={clearAllJobs}
                 disabled={clearingAll}
-                className="rounded-lg bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger/90 transition disabled:opacity-60"
               >
                 {clearingAll ? "Clearing…" : "Yes, clear all"}
               </button>
-              <button
-                onClick={() => setConfirmClear(false)}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-alt transition"
-              >
+              <button type="button" className="btn" onClick={() => setConfirmClear(false)}>
                 Cancel
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => setConfirmClear(true)}
-              className="shrink-0 rounded-lg border border-danger px-3 py-1.5 text-xs text-danger hover:bg-danger-soft transition"
-            >
+            <button type="button" className="btn" onClick={() => setConfirmClear(true)}>
               Clear all
             </button>
           ))}
       </div>
 
       {error && (
-        <div className="rounded-xl bg-danger-soft border border-danger px-4 py-3 text-sm text-danger">
+        <div className="hint bad mb-4" role="alert">
           {error}
         </div>
       )}
 
       {loading && (
-        <div className="flex items-center gap-2 text-sm text-muted py-10 justify-center animate-[fadeSlideIn_0.2s_ease-out_0.3s_both]">
-          <span className="w-4 h-4 rounded-full border-2 border-border border-t-accent animate-spin" />
-          Loading…
+        <div>
+          <span className="sr-only" role="status">
+            Loading…
+          </span>
+          {[1, 2].map((row) => (
+            <div key={row} className="skeleton" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+          ))}
         </div>
       )}
 
       {!loading && !error && data && data.jobs.length === 0 && (
-        <div className="rounded-xl border border-border bg-surface px-6 py-10 text-center space-y-2">
-          <p className="text-sm font-medium text-muted-strong">No jobs yet</p>
-          <p className="text-xs text-muted">
-            Run a search on the{" "}
-            <Link href="/dashboard" className="text-accent hover:underline">
-              dashboard
-            </Link>{" "}
-            to discover positions.
-          </p>
+        <div className="card step">
+          <h2>No jobs yet</h2>
+          <p className="lead">Run your first search and every offer lands here.</p>
+          <Link href="/dashboard" className="btn primary">
+            Go to search
+          </Link>
         </div>
       )}
 
       {!loading && data && data.jobs.length > 0 && (
         <>
-          <p className="text-xs text-muted">
+          <p className="muted mb-3">
             {data.total_count} position{data.total_count !== 1 ? "s" : ""} total
           </p>
 
-          <div className="space-y-3 animate-[fadeSlideIn_0.25s_ease-out_both]">
-            {data.jobs.map((job) => (
-              <div
-                key={job.id}
-                className="rounded-xl border border-border bg-surface p-4 flex items-start justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground text-sm leading-tight truncate">
-                    {job.title}
-                  </p>
-                  <p className="text-xs text-muted mt-0.5">{job.company}</p>
-                  <a
-                    href={job.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-accent hover:underline mt-1.5 inline-flex items-center gap-1"
-                  >
-                    View posting <span aria-hidden>→</span>
-                  </a>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <ScoreBadge score={job.match_score} />
-                  <button
-                    onClick={() => deleteJob(job.id)}
-                    disabled={deletingId === job.id}
-                    title="Remove this job"
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-danger hover:bg-danger-soft transition disabled:opacity-40"
-                  >
-                    {deletingId === job.id ? (
-                      <span className="w-3.5 h-3.5 rounded-full border-2 border-border border-t-danger animate-spin" />
-                    ) : (
-                      <span className="text-base leading-none">×</span>
-                    )}
-                  </button>
-                </div>
+          {data.jobs.map((job) => (
+            <article key={job.id} className="card job">
+              <div>
+                <h4>{job.title}</h4>
+                <span className="muted">{job.company}</span>
               </div>
-            ))}
-          </div>
+              <div className="score">
+                {job.match_score === null ? "—" : `${Math.round(job.match_score * 100)}%`}
+              </div>
+              {/^https?:\/\//i.test(job.url) && (
+                <a className="btn" href={job.url} target="_blank" rel="noopener noreferrer">
+                  Open ↗
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn"
+                aria-label={`Remove ${job.title}`}
+                disabled={deletingId === job.id}
+                onClick={() => deleteJob(job.id)}
+              >
+                ✕
+              </button>
+            </article>
+          ))}
 
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
+                type="button"
+                className="btn"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page === 1}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-alt disabled:opacity-40 disabled:cursor-not-allowed transition"
               >
                 ← Prev
               </button>
-              <span className="text-xs text-muted">
+              <span className="muted">
                 Page {page} of {totalPages}
               </span>
               <button
+                type="button"
+                className="btn"
                 onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page === totalPages}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-alt disabled:opacity-40 disabled:cursor-not-allowed transition"
               >
                 Next →
               </button>

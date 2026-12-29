@@ -1,0 +1,10 @@
+import { Page } from "@playwright/test";
+
+// The proxy only checks that the cookie exists; the layout reads the email from it
+export async function signIn(page: Page, baseURL: string): Promise<void> {
+  await page
+    .context()
+    .addCookies([
+      { name: "access_token", value: "x.eyJlbWFpbCI6InVpQHRlc3QuZGV2In0.x", url: baseURL },
+    ]);
+}

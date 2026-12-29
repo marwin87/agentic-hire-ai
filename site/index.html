@@ -15,367 +15,154 @@
       property="og:description"
       content="Four LangGraph agents search, verify, score and judge job offers against your CV."
     />
-    <meta property="og:image" content="https://marwin87.github.io/agentic-hire-ai/assets/results.jpg" />
+    <meta property="og:image" content="https://marwin87.github.io/agentic-hire-ai/assets/banner.jpg" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c2410c'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='16' font-weight='700' text-anchor='middle' fill='%23fff'%3EAH%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b7f96'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='16' font-weight='700' text-anchor='middle' fill='%23fff'%3EAH%3C/text%3E%3C/svg%3E"
     />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap" />
     <style>
       :root {
-        --bg: #fff;
-        --ink: #1d1917;
-        --mut: #6b625c;
-        --line: #ece4de;
-        --card: #faf7f5;
-        --acc: #c2410c;
-        --shadow: 0 30px 70px -24px #7c2d1233;
+        --bg: #eef3f5;
+        --ink: #0f1c26;
+        --mut: #4c5f6f;
+        --line: #dbe4e9;
+        --card: #fff;
+        --alt: #f5f8fa;
+        --acc: #0b7f96;
+        --acc-hover: #08687c;
+        --soft: #e2f3f6;
+        --shadow: 0 1px 2px rgba(15, 40, 60, 0.06), 0 18px 44px -20px rgba(15, 40, 60, 0.28);
+        --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
       }
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-      html {
-        scroll-behavior: smooth;
-      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
       html[data-l="en"] [lang="pl"],
-      html[data-l="pl"] [lang="en"] {
-        display: none;
-      }
+      html[data-l="pl"] [lang="en"] { display: none; }
       body {
         background: var(--bg);
         color: var(--ink);
-        font: 17px/1.6 "Avenir Next", Avenir, -apple-system, "Segoe UI", sans-serif;
+        font: 17px/1.6 "Space Grotesk", -apple-system, "Segoe UI", sans-serif;
         overflow-wrap: break-word;
       }
-      nav,
-      section,
-      .hero,
-      .stats,
-      footer {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding-left: 24px;
-        padding-right: 24px;
-      }
+      section, footer { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
       nav {
         position: sticky;
         top: 0;
         z-index: 10;
-        max-width: none;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
         padding: 14px max(24px, calc((100% - 1072px) / 2));
-        background: #ffffffe6;
+        background: rgba(238, 243, 245, 0.86);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         border-bottom: 1px solid var(--line);
       }
-      .logo {
-        color: var(--ink);
-        text-decoration: none;
-        letter-spacing: 0.18em;
-        font-size: 15px;
-        white-space: nowrap;
-      }
-      .logo b {
-        color: var(--acc);
-      }
-      .nl {
-        display: flex;
-        gap: 26px;
-        align-items: center;
-      }
-      .nl a {
-        color: var(--mut);
-        text-decoration: none;
-        font-size: 15px;
-        white-space: nowrap;
-      }
+      .logo { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 15px; white-space: nowrap; }
+      .logo b, footer a { color: var(--acc); }
+      .nl { display: flex; gap: 26px; align-items: center; }
+      .nl a { color: var(--mut); text-decoration: none; font-size: 15px; white-space: nowrap; }
+      .nl a:hover { color: var(--acc); }
       button {
         font: inherit;
         font-size: 14px;
         cursor: pointer;
-        background: none;
+        background: var(--card);
         color: inherit;
         border: 1px solid var(--line);
         border-radius: 99px;
         padding: 5px 15px;
       }
-      h1,
-      h2,
-      h3 {
-        line-height: 1.1;
-        letter-spacing: -0.02em;
-        text-wrap: balance;
+      :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+      h1, h2, h3 { line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+      h1 { font-size: clamp(40px, 6vw, 68px); margin-bottom: 20px; }
+      h1 em { display: block; font-style: normal; color: var(--acc); }
+      h2 { font-size: clamp(28px, 4vw, 40px); margin-bottom: 34px; }
+      h3 { font-size: clamp(21px, 2.4vw, 26px); margin-bottom: 10px; }
+      h4 { line-height: 1.3; margin-bottom: 8px; font-size: 18px; }
+      .hero {
+        background:
+          linear-gradient(90deg, var(--bg) 30%, rgba(238, 243, 245, 0.7) 40%, rgba(238, 243, 245, 0) 54%),
+          url(assets/hero.jpg) right bottom / cover;
+        border-bottom: 1px solid var(--line);
       }
-      h1 {
-        font-size: clamp(38px, 6.4vw, 70px);
-      }
-      h1 em {
-        font-style: normal;
-        color: var(--acc);
-      }
-      h2 {
-        font-size: clamp(28px, 4vw, 42px);
-        margin-bottom: 34px;
-      }
-      h3 {
-        font-size: clamp(21px, 2.4vw, 26px);
-        margin-bottom: 10px;
-      }
-      h4 {
-        line-height: 1.3;
-        margin-bottom: 8px;
-        font-size: 18px;
-      }
-      .lead {
-        font-size: 19px;
-        color: var(--mut);
-        max-width: 34em;
-      }
-      .cta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 28px;
-      }
+      .hero > div { max-width: 1120px; margin: 0 auto; padding: 72px 24px; min-height: max(520px, 30vw); display: flex; flex-direction: column; justify-content: center; }
+      /* both languages share one cell, so switching never changes the height */
+      .hero h1, .hero .lead { display: grid; }
+      .hero h1 > span, .hero .lead > span { grid-area: 1 / 1; }
+      html[data-l="en"] .hero [lang="pl"], html[data-l="pl"] .hero [lang="en"] { visibility: hidden; }
+      .hero h1 > span, .hero .lead > span { display: block !important; }
+      .lead { font-size: 19px; color: var(--mut); max-width: 20.5em; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
       .btn {
-        padding: 12px 24px;
+        padding: 13px 26px;
         border-radius: 99px;
         border: 1px solid var(--line);
         color: var(--ink);
         background: var(--card);
         text-decoration: none;
-        font-weight: 600;
-        font-size: 15px;
-      }
-      .btn.pri {
-        background: var(--acc);
-        border-color: var(--acc);
-        color: #fff;
-      }
-      .hero {
-        display: grid;
-        grid-template-columns: 3fr 2fr;
-        gap: 40px;
-        align-items: end;
-        padding-top: 72px;
-      }
-      .win {
-        border-radius: 14px;
-        overflow: hidden;
-        border: 1px solid var(--line);
-        background: var(--card);
-        box-shadow: var(--shadow);
-      }
-      .bar {
-        display: flex;
-        gap: 7px;
-        padding: 10px 13px;
-        border-bottom: 1px solid var(--line);
-      }
-      .bar i {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--line);
-      }
-      img,
-      video {
-        max-width: 100%;
-      }
-      .win img,
-      .player {
-        width: 100%;
-        height: auto;
-        display: block;
-      }
-      .player {
-        aspect-ratio: 16/10;
-        border-radius: 18px;
-        background: #000;
-        box-shadow: var(--shadow);
-      }
-      .note {
-        color: var(--mut);
-        font-size: 14px;
-        margin-top: 14px;
-      }
-      .stats {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        list-style: none;
-        margin-top: 90px;
-        text-align: center;
-        gap: 16px;
-      }
-      .stats li {
-        color: var(--mut);
-        font-size: 14px;
-      }
-      .stats b {
-        display: block;
-        font-size: 40px;
-        color: var(--ink);
-      }
-      section {
-        padding-top: 96px;
-        scroll-margin-top: 60px;
-      }
-      .shot {
-        padding-top: 44px;
-      }
-      .cards {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-      }
-      .cards.four {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 14px;
-      }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 24px;
-      }
-      .card p {
-        color: var(--mut);
-        font-size: 15px;
-      }
-      .step {
-        border-top: 4px solid var(--c);
-      }
-      .kick {
-        color: var(--acc);
         font-weight: 700;
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        margin-bottom: 8px;
-      }
-      .card .kick {
-        color: var(--c, var(--acc));
-      }
-      .feat {
-        display: grid;
-        grid-template-columns: 2fr 3fr;
-        gap: 48px;
-        align-items: center;
-        margin-bottom: 64px;
-      }
-      .feat.rev {
-        grid-template-columns: 3fr 2fr;
-      }
-      .feat.rev > div {
-        order: 2;
-      }
-      .feat p:not(.kick) {
-        color: var(--mut);
-      }
-      .pick {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 20px;
-      }
-      .pick .on {
-        background: var(--acc);
-        border-color: var(--acc);
-        color: #fff;
-      }
-      .chips,
-      .flow {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: center;
-      }
-      .chips span {
-        border: 1px solid var(--line);
-        background: var(--card);
-        border-radius: 99px;
-        padding: 4px 14px;
-        font: 14px ui-monospace, Menlo, monospace;
-      }
-      .flow {
-        margin: 30px 0;
-      }
-      .flow span {
-        padding: 12px 17px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--card);
-        font-weight: 600;
         font-size: 15px;
       }
-      .flow b {
-        color: var(--acc);
-      }
-      footer {
-        margin-top: 100px;
-        padding-top: 28px;
-        padding-bottom: 48px;
-        border-top: 1px solid var(--line);
-        color: var(--mut);
-        font-size: 14px;
-      }
-      footer a {
-        color: var(--acc);
-      }
+      .btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
+      .btn.pri:hover { background: var(--acc-hover); }
+      .win { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); }
+      img, video { max-width: 100%; }
+      .win img, .player { width: 100%; height: auto; display: block; }
+      .player { aspect-ratio: 16/10; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+      .note { color: var(--mut); font-size: 14px; margin-top: 14px; }
+      section { padding-top: 96px; scroll-margin-top: 60px; }
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+      .cards.four { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+      .card p { color: var(--mut); font-size: 15px; }
+      .step { padding: 0; overflow: hidden; }
+      .step figure { height: 250px; padding-top: 16px; background: linear-gradient(var(--alt), var(--soft)); display: flex; justify-content: center; align-items: flex-end; }
+      .step figure img { height: 100%; width: 100%; object-fit: contain; object-position: bottom; }
+      .step > div { padding: 20px 22px 24px; }
+      .kick { color: var(--acc); font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+      .feat { display: grid; grid-template-columns: 2fr 3fr; gap: 48px; align-items: center; margin-bottom: 64px; }
+      .feat.rev { grid-template-columns: 3fr 2fr; }
+      .feat.rev > div { order: 2; }
+      .feat p:not(.kick) { color: var(--mut); }
+      .pick { display: flex; gap: 10px; margin-bottom: 20px; }
+      .pick .on { background: var(--acc); border-color: var(--acc); color: #fff; }
+      .chips, .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .chips span { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 4px 14px; font: 500 13px var(--mono); }
+      .flow { margin: 30px 0; }
+      .flow span { padding: 12px 17px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 700; font-size: 15px; }
+      .flow b { color: var(--acc); }
+      footer { margin-top: 100px; padding-top: 28px; padding-bottom: 48px; border-top: 1px solid var(--line); color: var(--mut); font-size: 14px; }
       @media (max-width: 900px) {
-        .cards,
-        .cards.four {
-          grid-template-columns: 1fr 1fr;
-        }
+        .cards, .cards.four { grid-template-columns: 1fr 1fr; }
       }
       @media (max-width: 800px) {
-        .hero,
-        .feat,
-        .feat.rev,
-        .cards,
-        .cards.four {
-          grid-template-columns: 1fr;
-        }
-        .feat {
-          gap: 20px;
-        }
-        .feat.rev > div {
-          order: 0;
-        }
-        .stats {
-          grid-template-columns: 1fr 1fr;
-        }
-        section {
-          padding-top: 72px;
-        }
-        nav {
-          padding: 10px 14px;
-          flex-wrap: wrap;
-        }
-        .logo {
-          font-size: 11px;
-          letter-spacing: 0.06em;
-        }
-        .nl {
-          gap: 9px;
-        }
-        .nl a {
-          font-size: 12px;
-        }
-        .nl button {
-          padding: 4px 10px;
-        }
+        .feat, .feat.rev, .cards, .cards.four { grid-template-columns: 1fr; }
+        .feat { gap: 20px; }
+        .feat.rev > div { order: 0; }
+        section { padding-top: 72px; }
+        nav { padding: 10px 14px; flex-wrap: wrap; }
+        .logo { font-size: 12px; }
+        .nl { gap: 9px; }
+        .nl a { font-size: 12px; }
+        .nl button { padding: 4px 10px; }
+      }
+      @media (max-width: 1100px) {
+        /* narrow screens: the photo moves under the text, cropped to the crew */
+        .hero { background: var(--bg); }
+        .hero > div { min-height: 0; padding-top: 40px; padding-bottom: 24px; }
+        .hero::after { content: ""; display: block; aspect-ratio: 920 / 430; background: url(assets/hero.jpg) right bottom / auto 137.7%; -webkit-mask-image: linear-gradient(transparent, #000 18%); mask-image: linear-gradient(transparent, #000 18%); }
       }
     </style>
   </head>
   <body>
     <nav>
       <a class="logo" href="#" aria-label="AgenticHire AI"
-        ><span>AGENTIC<b>HIRE</b> AI</span></a
+        ><span>AGENTIC HIRE <b>AI</b></span></a
       >
       <div class="nl">
         <a href="#features"><span lang="en">Features</span><span lang="pl">Funkcje</span></a
@@ -386,11 +173,11 @@
     </nav>
 
     <header class="hero">
-      <h1>
-        <span lang="en">A team of agents <em>that job-hunts</em> for you.</span
-        ><span lang="pl">Zespół agentów, który <em>szuka pracy</em> za Ciebie.</span>
-      </h1>
       <div>
+        <h1>
+          <span lang="en">Your next job. <em>Found by AI.</em></span
+          ><span lang="pl">Nowa praca. <em>Znajdzie ją AI.</em></span>
+        </h1>
         <p class="lead">
           <span lang="en"
             >Add your CV and say what you want. Four AI agents search for offers, drop the expired ones, score the
@@ -407,47 +194,52 @@
       </div>
     </header>
 
-    <section class="shot">
-      <figure class="win">
-        <div class="bar"><i></i><i></i><i></i></div>
-        <img src="assets/agents.jpg" width="1208" height="1000" alt="Search in progress: the Validator agent checking offers on a live board" />
-      </figure>
-    </section>
-
     <section id="features">
       <h2><span lang="en">Four agents, one after another</span><span lang="pl">Czterech agentów, jeden po drugim</span></h2>
       <div class="cards four">
-        <div class="card step" style="--c: #c2410c">
+        <div class="card step">
+          <figure><img loading="lazy" src="assets/agent_scout.webp" alt="Scout" /></figure>
+          <div>
           <p class="kick"><span lang="en">Step 1</span><span lang="pl">Krok 1</span></p>
           <h3>Scout</h3>
           <p>
             <span lang="en">Searches job boards and reads each posting, rendering JavaScript pages in a headless browser.</span
             ><span lang="pl">Przeszukuje portale i czyta ogłoszenia, a strony z JavaScriptem otwiera w przeglądarce bez okna.</span>
           </p>
+          </div>
         </div>
-        <div class="card step" style="--c: #15803d">
+        <div class="card step">
+          <figure><img loading="lazy" src="assets/agent_cpu.webp" alt="Validator robot" /></figure>
+          <div>
           <p class="kick"><span lang="en">Step 2</span><span lang="pl">Krok 2</span></p>
           <h3>Validator</h3>
           <p>
             <span lang="en">Checks that the link works and the offer has not expired. Too few left? The Scout goes again.</span
             ><span lang="pl">Sprawdza, czy link działa, a oferta nie wygasła. Zostało za mało? Scout rusza ponownie.</span>
           </p>
+          </div>
         </div>
-        <div class="card step" style="--c: #0e7490">
+        <div class="card step">
+          <figure><img loading="lazy" src="assets/agent_orch.webp" alt="Orchestrator" /></figure>
+          <div>
           <p class="kick"><span lang="en">Step 3</span><span lang="pl">Krok 3</span></p>
           <h3>Orchestrator</h3>
           <p>
             <span lang="en">Scores every offer against the relevant parts of your CV.</span
             ><span lang="pl">Ocenia każdą ofertę względem pasujących fragmentów Twojego CV.</span>
           </p>
+          </div>
         </div>
-        <div class="card step" style="--c: #a16207">
+        <div class="card step">
+          <figure><img loading="lazy" src="assets/agent_tailor.webp" alt="Tailor" /></figure>
+          <div>
           <p class="kick"><span lang="en">Step 4</span><span lang="pl">Krok 4</span></p>
           <h3>Tailor</h3>
           <p>
             <span lang="en">Writes a short verdict for each match: is it worth applying, and why.</span
             ><span lang="pl">Do każdej dobrej oferty pisze krótki werdykt: czy warto aplikować i dlaczego.</span>
           </p>
+          </div>
         </div>
       </div>
     </section>
@@ -462,18 +254,30 @@
     </section>
 
     <section>
-      <h2><span lang="en">What you get</span><span lang="pl">Co dostajesz</span></h2>
+      <h2><span lang="en">Your job search, under control</span><span lang="pl">Twoje poszukiwania pod kontrolą</span></h2>
+      <article class="feat rev">
+        <div>
+          <p class="kick"><span lang="en">Search</span><span lang="pl">Wyszukiwanie</span></p>
+          <h3><span lang="en">Three steps, nothing to guess</span><span lang="pl">Trzy kroki, bez zgadywania</span></h3>
+          <p>
+            <span lang="en">Add your CV, pick your preferences, choose how selective the team should be. A live panel shows which agent is working.</span
+            ><span lang="pl">Dodajesz CV, wybierasz preferencje i określasz, jak wybredny ma być zespół. Panel na żywo pokazuje, który agent pracuje.</span>
+          </p>
+        </div>
+        <figure class="win">
+          <img loading="lazy" src="assets/search.jpg" width="1208" height="1000" alt="The guided search: how selective the AI team should be" />
+        </figure>
+      </article>
       <article class="feat">
         <div>
           <p class="kick"><span lang="en">Results</span><span lang="pl">Wyniki</span></p>
           <h3><span lang="en">A verdict, not just a list</span><span lang="pl">Werdykt, nie sama lista</span></h3>
           <p>
-            <span lang="en">Match score, what your CV covers, the most important gap, and a short take on whether to apply. You set the score threshold.</span
-            ><span lang="pl">Ocena dopasowania, to, co masz w CV, najważniejszy brak i krótka opinia, czy aplikować. Próg oceny ustawiasz samodzielnie.</span>
+            <span lang="en">Every offer shows how well you match it, which requirements your CV covers, the biggest gap and whether it is worth applying. You set the minimum score.</span
+            ><span lang="pl">Przy każdej ofercie widzisz, w ilu procentach do niej pasujesz, które wymagania spełniasz, czego Ci najbardziej brakuje i czy warto aplikować. Minimalny próg dopasowania ustawiasz samodzielnie.</span>
           </p>
         </div>
         <figure class="win">
-          <div class="bar"><i></i><i></i><i></i></div>
           <img loading="lazy" src="assets/results.jpg" width="1208" height="1000" alt="Results with match scores, matching skills, gaps and a verdict" />
         </figure>
       </article>
@@ -487,27 +291,17 @@
           </p>
         </div>
         <figure class="win">
-          <div class="bar"><i></i><i></i><i></i></div>
           <img loading="lazy" src="assets/jobs.jpg" width="1208" height="1000" alt="Job history with match scores" />
         </figure>
       </article>
     </section>
 
-    <ul class="stats">
-      <li><b>4</b><span lang="en">AI agents</span><span lang="pl">agentów AI</span></li>
-      <li><b>360+</b><span lang="en">Python tests</span><span lang="pl">testów w Pythonie</span></li>
-      <li><b>80%+</b><span lang="en">coverage required by CI</span><span lang="pl">pokrycia wymaga CI</span></li>
-      <li><b>3</b><span lang="en">themes</span><span lang="pl">motywy</span></li>
-    </ul>
-
     <section id="themes">
-      <h2><span lang="en">Multiple themes</span><span lang="pl">Różne motywy</span></h2>
+      <h2><span lang="en">Light and dark</span><span lang="pl">Styl pracy</span></h2>
       <div class="pick">
-        <button data-t="light" class="on">Light</button><button data-t="dark">Dark</button
-        ><button data-t="cyber">Cyber</button>
+        <button data-t="light" class="on">Light</button><button data-t="dark">Dark</button>
       </div>
       <figure class="win">
-        <div class="bar"><i></i><i></i><i></i></div>
         <img id="themed" loading="lazy" src="assets/theme_light.jpg" width="1208" height="1000" alt="Search screen in the selected theme" />
       </figure>
     </section>

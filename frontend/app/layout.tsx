@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
-import Sky from "@/components/mission/Sky";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/context/theme";
 import "./globals.css";
+import "./ui.css";
 
-const geist = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin", "latin-ext"] });
+const plex = IBM_Plex_Mono({
+  variable: "--font-plex",
+  subsets: ["latin", "latin-ext"],
+  weight: ["500"],
 });
 
 export const metadata: Metadata = {
@@ -17,13 +19,10 @@ export const metadata: Metadata = {
 const themeBootstrapScript = `
 (function() {
   try {
-    var theme = localStorage.getItem("theme");
-    if (theme !== "light" && theme !== "dark" && theme !== "cyber") {
-      theme = "dark";
-    }
-    document.documentElement.setAttribute("data-theme", theme);
+    var theme = localStorage.getItem("ui-theme");
+    document.documentElement.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
   } catch {
-    document.documentElement.setAttribute("data-theme", "dark");
+    document.documentElement.setAttribute("data-theme", "light");
   }
 })();
 `;
@@ -34,12 +33,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geist.variable} h-full`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${grotesk.variable} ${plex.variable} h-full`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body className="min-h-full">
-        <Sky />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

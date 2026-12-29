@@ -52,6 +52,7 @@ export interface WorkflowState {
   round: { run: number; max: number } | null;
   finalResult: OrchestrateResponse | null;
   error: string | null;
+  failedNode: NodeName | null;
   isStreaming: boolean;
 }
 
@@ -66,6 +67,7 @@ export function makeInitialState(): WorkflowState {
     round: null,
     finalResult: null,
     error: null,
+    failedNode: null,
     isStreaming: false,
   };
 }

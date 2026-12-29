@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { applyEvent } from "@/lib/workflow-events";
+import { applyEvent, lastSpeaker } from "@/lib/workflow-events";
 import {
   makeInitialState,
   OrchestrateResponse,
@@ -58,7 +58,13 @@ export function useWorkflowStream() {
 
     setState({ ...makeInitialState(), isStreaming: true });
     const fail = (error: string) =>
-      setState((previous) => ({ ...previous, error, active: null, isStreaming: false }));
+      setState((previous) => ({
+        ...previous,
+        error,
+        failedNode: lastSpeaker(previous),
+        active: null,
+        isStreaming: false,
+      }));
 
     try {
       const response = await fetch("/api/workflow/stream", {

@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
-import LogoutButton from "@/components/LogoutButton";
+import UserMenu from "@/components/UserMenu";
 import NavLinks from "@/components/NavLinks";
 import ThemeToggle from "@/components/ThemeToggle";
+import { ToastProvider } from "@/components/Toasts";
 import { WorkflowStateProvider } from "@/context/workflow-state";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/api";
 
@@ -29,23 +30,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <WorkflowStateProvider>
-      <div className="min-h-screen flex flex-col overflow-x-clip">
-        <nav className="px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-6">
-            <span className="uppercase tracking-[0.28em] font-light">
-              Agentic<b className="text-accent">Hire</b> AI
+      <ToastProvider>
+        <header className="top">
+          <nav className="wrap" aria-label="Main">
+            <span className="logo">
+              Agentic Hire <b>AI</b>
             </span>
-            <NavLinks />
-          </div>
-          <div className="flex items-center gap-4">
+            <NavLinks className="desk" />
+            <span className="spacer" />
             <ThemeToggle />
-            <LogoutButton email={email} />
-          </div>
+            <UserMenu email={email} />
+          </nav>
+        </header>
+        <ViewTransition>{children}</ViewTransition>
+        <nav className="tabbar" aria-label="Main, mobile">
+          <NavLinks />
         </nav>
-        <main className="max-w-[1320px] mx-auto px-6 pt-2 pb-16 w-full">
-          <ViewTransition>{children}</ViewTransition>
-        </main>
-      </div>
+      </ToastProvider>
     </WorkflowStateProvider>
   );
 }

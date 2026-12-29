@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useWorkflowState } from "@/context/workflow-state";
 
-export default function NavLinks() {
+export default function NavLinks({ className = "" }: { className?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const { registration } = useWorkflowState();
@@ -24,17 +24,22 @@ export default function NavLinks() {
     setPendingHref(null);
   }
 
-  const linkClass = (href: string) =>
-    `text-sm transition ${
-      pathname === href ? "text-accent font-medium" : "text-muted hover:text-accent"
-    }`;
-
   return (
     <>
-      <button onClick={() => navigate("/dashboard")} className={linkClass("/dashboard")}>
+      <button
+        type="button"
+        onClick={() => navigate("/dashboard")}
+        className={`tab ${className}`}
+        aria-current={pathname === "/dashboard" ? "page" : undefined}
+      >
         Search
       </button>
-      <button onClick={() => navigate("/dashboard/jobs")} className={linkClass("/dashboard/jobs")}>
+      <button
+        type="button"
+        onClick={() => navigate("/dashboard/jobs")}
+        className={`tab ${className}`}
+        aria-current={pathname === "/dashboard/jobs" ? "page" : undefined}
+      >
         My Jobs
       </button>
 
@@ -63,7 +68,7 @@ export default function NavLinks() {
               </button>
               <button
                 onClick={confirmLeave}
-                className="rounded-xl px-4 py-2 text-sm bg-danger text-white hover:bg-danger/90 transition font-medium"
+                className="rounded-xl px-4 py-2 text-sm bg-danger text-background hover:bg-danger/90 transition font-medium"
               >
                 Stop &amp; leave
               </button>

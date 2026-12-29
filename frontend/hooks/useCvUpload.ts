@@ -91,15 +91,21 @@ export function useCvUpload() {
   }, []);
 
   async function upload(file: File) {
+    const current = status;
+    const reject = (message: string) =>
+      setStatus(
+        current.type === "success"
+          ? { ...current, warning: `${message} Still using this CV.` }
+          : { type: "error", message },
+      );
     if (!ALLOWED_CV_MIME_TYPES.includes(file.type)) {
-      setStatus({ type: "error", message: CV_TYPE_ERROR_MESSAGE });
+      reject(CV_TYPE_ERROR_MESSAGE);
       return;
     }
     if (file.size > MAX_CV_BYTES) {
-      setStatus({
-        type: "error",
-        message: `File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${MAX_CV_MEGABYTES} MB.`,
-      });
+      reject(
+        `File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${MAX_CV_MEGABYTES} MB.`,
+      );
       return;
     }
     setStatus({ type: "uploading" });
@@ -111,14 +117,14 @@ export function useCvUpload() {
       const response = await fetch("/api/cv/upload", { method: "POST", body: formData });
       const data = await response.json();
       if (!response.ok) {
-        setStatus({ type: "error", message: data.detail ?? "Upload failed." });
+        reject(data.detail ?? "Upload failed.");
         return;
       }
       // 202 — file saved, ingestion running in background
       setStatus({ type: "processing", filename: file.name });
       startPolling(file.name);
     } catch {
-      setStatus({ type: "error", message: "Upload failed. Please try again." });
+      reject("Upload failed. Please try again.");
     }
   }
 

@@ -25,12 +25,11 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
     <td align="center">
       <img src="assets/theme_light.jpg" width="260" alt="Search screen after a finished run — Light theme" />
       <img src="assets/theme_dark.jpg" width="260" alt="Search screen after a finished run — Dark theme" />
-      <img src="assets/theme_cyber.jpg" width="260" alt="Search screen after a finished run — Cyber theme" />
     </td>
   </tr>
   <tr>
     <td align="center">
-      <em>Light, Dark and Cyber themes</em>
+      <em>Light and dark themes</em>
     </td>
   </tr>
 </table>
@@ -95,14 +94,13 @@ Generates a concise final evaluation per shortlisted job using orchestrator reas
 Full-featured web interface with:
 - JWT-based authentication (sign up, login, sign out)
 - CV upload (PDF or DOCX) with persistence across sessions
-- Search screen: three simple steps, the four agents on stage (the one at work lights up), and a live job board — Discovered → Verified → Scored → Your matches
-- Results with a match score, matching and missing skills, and the Tailor's verdict for each shortlisted job
+- Search screen: a three-step guided form (CV, preferences, selectivity) with a Live AI Team panel showing which agent is working
+- Results grouped by match, with matching and missing skills and the Tailor's explanation for each recommendation
 - Activity log with per-agent filtering and copy; results restored on navigation and reload
 - CV upload, search criteria, and score threshold lock while a workflow is running; a run can be stopped
-- Light, Dark, and Cyber themes, switchable from the nav bar and persisted per session
+- Light and dark themes, switchable from the nav bar and persisted per session
 - Configurable score threshold per search
 - Job history page showing match scores from DB, with per-job delete and clear-all
-- Clear button to reset the search conversation (active only when no workflow is running)
 
 ---
 
@@ -221,9 +219,9 @@ agentic-hire-ai/
 │   │   ├── login/              # Auth pages
 │   │   ├── signup/
 │   │   └── api/                # Proxy route handlers
-│   ├── context/                # ThemeProvider (Light/Dark/Cyber), WorkflowStateProvider
-│   ├── lib/                    # agent-config, workflow-types, workflow-events, score-badge, api helpers
-│   ├── components/             # UI components (mission/ dashboard, NavLinks, ThemeToggle, LogoutButton)
+│   ├── context/                # ThemeProvider (Light/Dark), WorkflowStateProvider
+│   ├── lib/                    # agent-config, workflow-types, workflow-events, criteria, api helpers
+│   ├── components/             # UI components (search/ page, NavLinks, ThemeToggle, UserMenu)
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
 │   └── Dockerfile
 ├── scripts/                    # Screenshots, demo video, demo stack
