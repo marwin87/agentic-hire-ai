@@ -153,7 +153,7 @@ header.top .wrap {
   border-bottom: 1px solid var(--line);
   background:
     var(--hero-shade),
-    url(/images/background.webp) right 40% / cover;
+    url(/images/hero.jpg) center bottom / cover;
 }
 .hero .wrap {
   display: grid;
@@ -191,23 +191,6 @@ header.top .wrap {
 .hero .copy {
   padding: 26px 0;
 }
-.crew-art {
-  align-self: end;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 310px;
-  min-width: 0;
-}
-.crew-art img {
-  height: 100%;
-  min-width: 0;
-  object-fit: contain;
-  object-position: bottom;
-  margin: 0 -10px;
-  filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.25));
-}
-
 /* main two columns */
 .layout {
   display: grid;
@@ -962,14 +945,6 @@ h2[tabindex]:focus {
     font-size: 12.5px;
     white-space: nowrap;
   }
-  .hero {
-    background:
-      linear-gradient(
-        color-mix(in srgb, var(--bg) 82%, transparent),
-        color-mix(in srgb, var(--bg) 70%, transparent)
-      ),
-      url(/images/background.webp) center / cover;
-  }
   .hero .wrap {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
@@ -984,10 +959,6 @@ h2[tabindex]:focus {
   }
   .benefits {
     margin-bottom: 14px;
-  }
-  .crew-art {
-    height: 130px;
-    margin-top: 10px;
   }
   .step,
   .results-head {
@@ -1295,27 +1266,29 @@ label.btn:focus-within {
   transform: scaleX(-1);
 }
 
-/* the Tailor turns towards the rest of the crew */
-.crew-art img[src*="tailor"] {
-  transform: scaleX(-1);
-}
-
-/* room for the crew: full height figures with floor under their feet */
+/* hero: one photo of the whole team; the height follows the width so no head is cut off */
 .hero .wrap {
-  min-height: 390px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  min-height: max(440px, 32vw);
 }
-.crew-art {
-  margin-bottom: 18px;
-}
-.crew-art img {
-  min-height: 0;
-}
-@media (max-width: 640px) {
+/* narrow screens: the photo moves under the text, cropped to the team */
+@media (max-width: 1100px) {
+  .hero {
+    background: var(--bg);
+  }
   .hero .wrap {
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
-  .crew-art {
-    margin-bottom: 14px;
+  .hero::after {
+    content: "";
+    display: block;
+    aspect-ratio: 590 / 400;
+    max-height: 420px;
+    width: 100%;
+    background: url(/images/hero.jpg) 74% 93% / 228% auto;
+    -webkit-mask-image: linear-gradient(transparent, #000 16%);
+    mask-image: linear-gradient(transparent, #000 16%);
   }
 }
 
@@ -1341,55 +1314,6 @@ label.btn:focus-within {
 .log li.empty {
   display: block;
   color: var(--muted);
-}
-
-/* hero: the photo's floor in view, each figure in its own space */
-.hero {
-  background-position:
-    center,
-    center bottom;
-}
-.crew-art {
-  height: min(300px, 23.5vw);
-  gap: 10px;
-}
-.figure {
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  height: 100%;
-}
-.figure:nth-child(2) {
-  height: 62%;
-}
-.figure:nth-child(3) {
-  height: 90%;
-}
-.crew-art .figure img {
-  filter: none;
-}
-.crew-art .figure img {
-  display: block;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  margin: 0;
-}
-@media (min-width: 641px) {
-  .hero .wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  }
-}
-@media (max-width: 640px) {
-  .hero {
-    background-position:
-      center,
-      center bottom;
-  }
-  .crew-art {
-    height: 130px;
-    gap: 4px;
-  }
 }
 
 /* team panel: two lines are always kept for the report, so the panel never jumps */

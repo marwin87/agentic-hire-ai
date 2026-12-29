@@ -1,35 +1,40 @@
 import { test, expect } from "@playwright/test";
 import { openDashboard } from "./stub";
 
+// where the team stands in public/images/hero.jpg
+const PHOTO = { width: 1344, height: 756, headTop: 345 };
+
 test.beforeEach(async ({ page, baseURL }) => {
   await openDashboard(page, baseURL!);
   await page.getByRole("heading", { name: /let agents do the searching/i }).waitFor();
 });
 
-for (const width of [1920, 1344, 1000, 390]) {
-  test(`at ${width}px the crew do not stand in each other`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    const boxes = [];
-    for (const figure of await page.locator(".crew-art img").all()) {
-      boxes.push((await figure.boundingBox())!);
-    }
-    for (let index = 1; index < boxes.length; index++) {
-      const left = boxes[index - 1];
-      expect(boxes[index].x).toBeGreaterThanOrEqual(left.x + left.width - 0.5);
-    }
-    const art = (await page.locator(".crew-art").boundingBox())!;
-    expect(boxes[0].x).toBeGreaterThanOrEqual(art.x - 0.5);
-    expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(art.x + art.width + 0.5);
+test("the team is one photo, with no figures laid over it", async ({ page }) => {
+  await expect(page.locator(".hero")).toHaveCSS("background-image", /images\/hero\.jpg/);
+  await expect(page.locator(".hero img")).toHaveCount(0);
+});
+
+for (const width of [1101, 1344, 1920, 2560]) {
+  test(`at ${width}px nobody's head is cut off`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const hero = (await page.locator(".hero").boundingBox())!;
+    const scale = Math.max(hero.width / PHOTO.width, hero.height / PHOTO.height);
+    const cutFromTop = PHOTO.height * scale - hero.height;
+
+    expect(PHOTO.headTop * scale).toBeGreaterThanOrEqual(cutFromTop);
   });
 }
 
-test("the photo shows its floor", async ({ page }) => {
-  await expect(page.locator(".hero")).toHaveCSS("background-position", /50% 100%$/);
-});
+test("on a phone the team is shown under the text", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const under = await page.locator(".hero").evaluate((node) => {
+    const style = getComputedStyle(node, "::after");
+    return { image: style.backgroundImage, height: parseFloat(style.height) };
+  });
 
-test("the crew stand without shadows", async ({ page }) => {
-  await expect(page.locator(".crew-art .figure i")).toHaveCount(0);
-  for (const image of await page.locator(".crew-art img").all()) {
-    await expect(image).toHaveCSS("filter", "none");
-  }
+  expect(under.image).toContain("images/hero.jpg");
+  expect(under.height).toBeGreaterThan(200);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 });

@@ -95,24 +95,6 @@ test("in the team tile the Scout faces the same way as the others", async ({ pag
   await expect(scout).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
 });
 
-test("in the hero the Tailor is mirrored", async ({ page }) => {
-  await expect(page.locator('.crew-art img[src*="tailor"]')).toHaveCSS(
-    "transform",
-    "matrix(-1, 0, 0, 1, 0, 0)",
-  );
-});
-
-for (const width of [1344, 390]) {
-  test(`at ${width}px there is floor under the crew's feet`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    const hero = (await page.locator(".hero").boundingBox())!;
-    for (const figure of await page.locator(".crew-art img").all()) {
-      const box = (await figure.boundingBox())!;
-      expect(hero.y + hero.height - (box.y + box.height)).toBeGreaterThanOrEqual(12);
-    }
-  });
-}
-
 test("several options can be chosen, No preference stands alone", async ({ page }) => {
   await page.getByRole("button", { name: /continue to preferences/i }).click();
   await page.getByLabel("Job title").fill("Developer");

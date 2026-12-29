@@ -58,7 +58,9 @@ def agents() -> str:
 def main() -> None:
     with tempfile.TemporaryDirectory() as temp_dir, sync_playwright() as playwright:
         card = Path(temp_dir) / "banner.html"
-        style = STYLE.replace("PHOTO", (IMAGES / "background.webp").as_uri())
+        style = STYLE.replace(
+            "PHOTO", (ROOT / "assets" / "originals" / "background.jpeg").as_uri()
+        )
         card.write_text(style + TEXT + agents(), encoding="utf-8")
         browser = playwright.chromium.launch()
         page = browser.new_page(
