@@ -7,7 +7,6 @@ __pycache__
 .mypy_cache
 .idea
 data/cv
-data/chroma_db
 tests/
 *.pyc
 *.pyo

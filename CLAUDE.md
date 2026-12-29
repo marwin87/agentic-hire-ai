@@ -80,9 +80,9 @@ uv run pytest tests/test_graph.py::test_should_rescout_max_runs_reached -v
 ```
 
 ### Test Structure
-- `tests/test_graph.py`: LangGraph node logic (conditional edges, job validation)
-- `tests/test_utils.py`: Utility functions
-- `tests/tools/`: Tool-specific tests
+- `tests/test_graph*.py`: LangGraph node logic (conditional edges, job validation)
+- `tests/{agents,api,auth,config,db,tools,utils}/`: mirror `src/`
+- `tests/integration/`: tests needing a real PostgreSQL
 
 Tests use mocking heavily (`unittest.mock`) to avoid actual API calls.
 
@@ -168,7 +168,7 @@ Logic: rescout if valid_jobs < max_offers AND scout_runs < max_scout_runs AND fo
 
 **src/config/logging.py**: loguru setup. Debug mode adds file/function/line info; production is compact.
 
-**src/utils.py**: 
+**src/tools/job_parser.py**: 
 - `JobParser`: LLM-based extraction of raw search results into JobOffer Pydantic models
 - `JobOfferList`: Container for structured output
 

@@ -13,7 +13,7 @@ from langchain_core.messages import (
 from src.schema.state import AgenticHireState, JobOffer
 from src.tools.search import job_search_tool
 from src.tools.scrape import scrape_webpage_tool, JOB_LINKS_PREFIX, JOB_POSTING_PREFIX
-from src.utils import JobParser
+from src.tools.job_parser import JobParser
 from src.utils.progress import emit, emit_job
 from src.config.settings import config
 from loguru import logger

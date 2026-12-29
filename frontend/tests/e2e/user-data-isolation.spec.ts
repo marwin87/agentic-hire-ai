@@ -3,7 +3,7 @@
  * Scope: rendered UI — User B's authenticated session must not display
  * User A's jobs list or CV status, even when User A has real DB rows.
  *
- * Seed: frontend/seed.spec.ts
+ * Seed: frontend/tests/e2e/seed.spec.ts
  * Rules: frontend/tests/e2e/e2e-rules.md
  *
  * Auth pattern: beforeAll creates storageState for User B, each test loads

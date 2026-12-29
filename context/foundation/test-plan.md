@@ -139,7 +139,7 @@ TBD — see §3 Phase 3 (disconnect simulation pattern established there).
 
 ### 6.5 Adding a security / response-inspection test
 
-Pattern established in Phase 4 (`tests/unit/test_security_gate.py`).
+Pattern established in Phase 4 (`tests/api/test_security_gate.py`).
 
 **Key elements:**
 - Use `app.dependency_overrides[get_current_user]` and `app.dependency_overrides[get_db]` to bypass auth/DB.

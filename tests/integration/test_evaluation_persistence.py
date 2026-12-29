@@ -50,13 +50,12 @@ async def test_sync_workflow_persists_match_score_to_db(
 
     with (
         patch("src.api.routes.workflows.AgentFactory") as mock_factory_cls,
-        patch(
-            "src.api.routes.workflows.get_cv_context_async", new_callable=AsyncMock
-        ) as mock_cv,
         patch("src.api.routes.workflows.get_graph") as mock_get_graph,
     ):
         mock_factory_cls.return_value = MagicMock()
-        mock_cv.return_value = ""
+        mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+            return_value=""
+        )
 
         mock_graph = MagicMock()
         mock_graph.ainvoke = AsyncMock(return_value=_graph_result(job))
@@ -112,13 +111,12 @@ async def test_streaming_workflow_persists_match_score_to_db(
 
     with (
         patch("src.api.routes.workflows.AgentFactory") as mock_factory_cls,
-        patch(
-            "src.api.routes.workflows.get_cv_context_async", new_callable=AsyncMock
-        ) as mock_cv,
         patch("src.api.routes.workflows.get_graph") as mock_get_graph,
     ):
         mock_factory_cls.return_value = MagicMock()
-        mock_cv.return_value = ""
+        mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+            return_value=""
+        )
 
         mock_graph = MagicMock()
         mock_graph.astream = fake_astream

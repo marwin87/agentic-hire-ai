@@ -1,7 +1,8 @@
 import pytest
 from pydantic import SecretStr
 from unittest.mock import MagicMock, patch, ANY
-from src.utils import JobParser, JobOfferList, JobOffer
+from src.schema.state import JobOffer
+from src.tools.job_parser import JobOfferList, JobParser
 from typing import Generator, Tuple, Any
 from unittest.mock import MagicMock as MagicMockType
 
@@ -9,7 +10,7 @@ from unittest.mock import MagicMock as MagicMockType
 # Fixture to mock the config module
 @pytest.fixture
 def mock_config() -> Generator[MagicMock, None, None]:
-    with patch("src.utils.config") as mock_cfg:
+    with patch("src.tools.job_parser.config") as mock_cfg:
         mock_cfg.openrouter_base_url = "http://mock-openrouter.com"
         mock_cfg.openrouter_api_key = SecretStr("mock-key")
         yield mock_cfg
@@ -18,7 +19,7 @@ def mock_config() -> Generator[MagicMock, None, None]:
 # Fixture to mock ChatOpenAI
 @pytest.fixture
 def mock_chat_openai() -> Generator[Tuple[MagicMock, MagicMock], None, None]:
-    with patch("src.utils.ChatOpenAI") as mock_llm_class:
+    with patch("src.tools.job_parser.ChatOpenAI") as mock_llm_class:
         mock_llm_instance = MagicMock()
         mock_llm_class.return_value = mock_llm_instance
         yield mock_llm_class, mock_llm_instance

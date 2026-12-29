@@ -45,11 +45,13 @@ async def test_workflow_error_does_not_leak_exception_in_response() -> None:
         with (
             patch("src.api.main.init_db", new_callable=AsyncMock),
             patch("src.api.main.get_agent_factory", return_value=MagicMock()),
-            patch("src.api.routes.workflows.AgentFactory"),
             patch(
-                "src.api.routes.workflows.get_cv_context_async",
-                new_callable=AsyncMock,
-                return_value="",
+                "src.api.routes.workflows.AgentFactory",
+                **{
+                    "return_value.vector_manager.get_context_async": AsyncMock(
+                        return_value=""
+                    )
+                },
             ),
             patch("src.api.routes.workflows.get_graph") as mock_get_graph,
         ):
@@ -79,11 +81,13 @@ async def test_streaming_error_does_not_leak_exception_in_sse() -> None:
         yield  # makes this an async generator so astream() returns an iterable
 
     with (
-        patch("src.api.routes.workflows.AgentFactory"),
         patch(
-            "src.api.routes.workflows.get_cv_context_async",
-            new_callable=AsyncMock,
-            return_value="",
+            "src.api.routes.workflows.AgentFactory",
+            **{
+                "return_value.vector_manager.get_context_async": AsyncMock(
+                    return_value=""
+                )
+            },
         ),
         patch("src.api.routes.workflows.get_graph") as mock_get_graph,
     ):

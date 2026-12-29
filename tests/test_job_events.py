@@ -141,12 +141,13 @@ async def test_stream_forwards_job_events_and_fit_fields() -> None:
         yield {"orchestrator": {"shortlisted_jobs": [scored]}}
 
     graph = MagicMock()
+    factory = MagicMock()
+    factory.vector_manager.get_context_async = AsyncMock(return_value="cv")
     graph.astream = astream
     routes = "src.api.routes.workflows"
     with (
         patch(f"{routes}.get_graph", return_value=graph),
-        patch(f"{routes}.AgentFactory"),
-        patch(f"{routes}.get_cv_context_async", AsyncMock(return_value="cv")),
+        patch(f"{routes}.AgentFactory", return_value=factory),
         patch(f"{routes}.JobRepository", AsyncMock()),
         patch(f"{routes}.EvaluationRepository", AsyncMock()),
     ):

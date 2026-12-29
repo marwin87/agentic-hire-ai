@@ -12,7 +12,7 @@
  * browser-level contract: DOCX is accepted end-to-end through to
  * "processing", not silently rejected by a client-side PDF-only check.
  *
- * Seed: frontend/seed.spec.ts
+ * Seed: frontend/tests/e2e/seed.spec.ts
  * Rules: frontend/tests/e2e/e2e-rules.md
  *
  * Auth pattern: signup via API, cookie set directly (mirrors

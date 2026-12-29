@@ -82,11 +82,9 @@ def _graph_result(shortlisted: list[JobOffer]) -> dict:
 )
 @patch("src.api.routes.workflows.EvaluationRepository.upsert", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.get_graph")
-@patch("src.api.routes.workflows.get_cv_context_async", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.AgentFactory")
 async def test_workflow_persists_evaluations_for_shortlisted_jobs(
     mock_factory_cls: MagicMock,
-    mock_cv_context: AsyncMock,
     mock_get_graph: MagicMock,
     mock_upsert: AsyncMock,
     mock_create_or_update: AsyncMock,
@@ -95,7 +93,9 @@ async def test_workflow_persists_evaluations_for_shortlisted_jobs(
     two_shortlisted_jobs: list[JobOffer],
 ) -> None:
     """EvaluationRepository.upsert called once per shortlisted job; session committed once."""
-    mock_cv_context.return_value = "CV context text"
+    mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+        return_value="CV context text"
+    )
     mock_graph = MagicMock()
     mock_graph.ainvoke = AsyncMock(return_value=_graph_result(two_shortlisted_jobs))
     mock_get_graph.return_value = mock_graph
@@ -120,11 +120,9 @@ async def test_workflow_persists_evaluations_for_shortlisted_jobs(
 )
 @patch("src.api.routes.workflows.EvaluationRepository.upsert", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.get_graph")
-@patch("src.api.routes.workflows.get_cv_context_async", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.AgentFactory")
 async def test_workflow_returns_response_on_persistence_failure(
     mock_factory_cls: MagicMock,
-    mock_cv_context: AsyncMock,
     mock_get_graph: MagicMock,
     mock_upsert: AsyncMock,
     mock_create_or_update: AsyncMock,
@@ -133,7 +131,9 @@ async def test_workflow_returns_response_on_persistence_failure(
     two_shortlisted_jobs: list[JobOffer],
 ) -> None:
     """DB commit failure must not block the workflow response."""
-    mock_cv_context.return_value = "CV context text"
+    mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+        return_value="CV context text"
+    )
     mock_graph = MagicMock()
     mock_graph.ainvoke = AsyncMock(return_value=_graph_result(two_shortlisted_jobs))
     mock_get_graph.return_value = mock_graph
@@ -157,11 +157,9 @@ async def test_workflow_returns_response_on_persistence_failure(
 )
 @patch("src.api.routes.workflows.EvaluationRepository.upsert", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.get_graph")
-@patch("src.api.routes.workflows.get_cv_context_async", new_callable=AsyncMock)
 @patch("src.api.routes.workflows.AgentFactory")
 async def test_stream_endpoint_persists_evaluations_for_shortlisted_jobs(
     mock_factory_cls: MagicMock,
-    mock_cv_context: AsyncMock,
     mock_get_graph: MagicMock,
     mock_upsert: AsyncMock,
     mock_create_or_update: AsyncMock,
@@ -170,7 +168,9 @@ async def test_stream_endpoint_persists_evaluations_for_shortlisted_jobs(
     two_shortlisted_jobs: list[JobOffer],
 ) -> None:
     """Streaming endpoint: EvaluationRepository.upsert called per shortlisted job."""
-    mock_cv_context.return_value = "CV context text"
+    mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+        return_value="CV context text"
+    )
 
     applications = {
         job.id: {"found_job_offer": f"Summary for {job.id}"}

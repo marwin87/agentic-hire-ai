@@ -18,7 +18,6 @@ from src.api.schemas import (
     OrchestrateResponse,
     WorkflowStreamEvent,
 )
-from src.api.vectordb_async import get_cv_context_async
 from src.db import EvaluationRepository, Job, JobRepository, User
 from src.graph import get_graph
 from src.schema.state import AgenticHireState
@@ -78,7 +77,7 @@ async def search_jobs_workflow(
         try:
             logger.debug(f"Retrieving CV context for user {user.id}")
             query = request.criteria if request.criteria else "job requirements"
-            cv_context = await get_cv_context_async(factory.vector_manager, query)
+            cv_context = await factory.vector_manager.get_context_async(query)
             logger.debug(f"CV context retrieved: {len(cv_context)} characters")
         except KeyError:
             logger.warning(f"CV not found for user {user.id}")
@@ -335,7 +334,7 @@ async def search_jobs_stream(
     cv_context = ""
     try:
         query = request.criteria if request.criteria else "job requirements"
-        cv_context = await get_cv_context_async(factory.vector_manager, query)
+        cv_context = await factory.vector_manager.get_context_async(query)
         logger.debug(f"CV context retrieved: {len(cv_context)} characters")
     except KeyError:
         logger.warning(

@@ -56,7 +56,7 @@ COPY docker-entrypoint.sh ./
 RUN chmod +x /app/docker-entrypoint.sh
 
 # Create data directories (cv will be mounted as a volume at runtime)
-RUN mkdir -p /app/data/cv /app/data/chroma_db
+RUN mkdir -p /app/data/cv
 
 # Add .venv to PATH so `python` and `streamlit` resolve to the virtualenv binaries
 ENV PATH="/app/.venv/bin:$PATH" \

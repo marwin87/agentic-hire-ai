@@ -24,17 +24,16 @@ def test_health_endpoint(client: TestClient) -> None:
 
 
 @patch("src.api.routes.search.AgentFactory")
-@patch("src.api.routes.search.get_cv_context_async")
 @patch("src.api.routes.search.JobRepository.create_or_update")
 @patch("src.api.routes.search.SearchSessionRepository.create")
 def test_scout_endpoint_authenticated(
     mock_create_session: AsyncMock,
     mock_create_job: AsyncMock,
-    mock_get_cv_context: AsyncMock,
     mock_agent_factory: MagicMock,
     client: TestClient,
 ) -> None:
     """Test POST /scout with valid JWT, found jobs, and database persistence."""
+    mock_get_cv_context = AsyncMock()
     from uuid import uuid4
     from src.api.dependencies import get_current_user, get_db
 
@@ -88,7 +87,7 @@ def test_scout_endpoint_authenticated(
                 "status": "Search complete",
             }
         )
-        mock_factory.vector_manager = MagicMock()
+        mock_factory.vector_manager.get_context_async = mock_get_cv_context
 
         response = client.post(
             "/api/scout",
@@ -119,17 +118,16 @@ def test_scout_endpoint_authenticated(
 
 
 @patch("src.api.routes.search.AgentFactory")
-@patch("src.api.routes.search.get_cv_context_async")
 @patch("src.api.routes.search.JobRepository.create_or_update")
 @patch("src.api.routes.search.SearchSessionRepository.create")
 def test_scout_endpoint_missing_cv(
     mock_create_session: AsyncMock,
     mock_create_job: AsyncMock,
-    mock_get_cv_context: AsyncMock,
     mock_agent_factory: MagicMock,
     client: TestClient,
 ) -> None:
     """Test POST /scout without CV uploaded - should warn but still search."""
+    mock_get_cv_context = AsyncMock()
     from uuid import uuid4
     from src.api.dependencies import get_current_user, get_db
 
@@ -175,7 +173,7 @@ def test_scout_endpoint_missing_cv(
                 "status": "Search complete",
             }
         )
-        mock_factory.vector_manager = MagicMock()
+        mock_factory.vector_manager.get_context_async = mock_get_cv_context
 
         response = client.post(
             "/api/scout",
@@ -195,13 +193,12 @@ def test_scout_endpoint_missing_cv(
 
 
 @patch("src.api.routes.search.AgentFactory")
-@patch("src.api.routes.search.get_cv_context_async")
 def test_scout_endpoint_scout_fails(
-    mock_get_cv_context: AsyncMock,
     mock_agent_factory: MagicMock,
     client: TestClient,
 ) -> None:
     """Test error handling when Scout agent raises exception."""
+    mock_get_cv_context = AsyncMock()
     from uuid import uuid4
     from src.api.dependencies import get_current_user, get_db
 
@@ -232,7 +229,7 @@ def test_scout_endpoint_scout_fails(
         mock_factory = MagicMock()
         mock_agent_factory.return_value = mock_factory
         mock_factory.scout = AsyncMock(side_effect=Exception("OpenRouter API timeout"))
-        mock_factory.vector_manager = MagicMock()
+        mock_factory.vector_manager.get_context_async = mock_get_cv_context
 
         response = client.post(
             "/api/scout",
@@ -265,17 +262,16 @@ def test_scout_endpoint_unauthenticated(client: TestClient) -> None:
 
 
 @patch("src.api.routes.search.AgentFactory")
-@patch("src.api.routes.search.get_cv_context_async")
 @patch("src.api.routes.search.JobRepository.create_or_update")
 @patch("src.api.routes.search.SearchSessionRepository.create")
 def test_scout_endpoint_cv_context_retrieval_fails(
     mock_create_session: AsyncMock,
     mock_create_job: AsyncMock,
-    mock_get_cv_context: AsyncMock,
     mock_agent_factory: MagicMock,
     client: TestClient,
 ) -> None:
     """Test graceful handling when CV context retrieval fails."""
+    mock_get_cv_context = AsyncMock()
     from uuid import uuid4
     from src.api.dependencies import get_current_user, get_db
 
@@ -321,7 +317,7 @@ def test_scout_endpoint_cv_context_retrieval_fails(
                 "status": "Search complete",
             }
         )
-        mock_factory.vector_manager = MagicMock()
+        mock_factory.vector_manager.get_context_async = mock_get_cv_context
 
         response = client.post(
             "/api/scout",
@@ -341,17 +337,16 @@ def test_scout_endpoint_cv_context_retrieval_fails(
 
 
 @patch("src.api.routes.search.AgentFactory")
-@patch("src.api.routes.search.get_cv_context_async")
 @patch("src.api.routes.search.JobRepository.create_or_update")
 @patch("src.api.routes.search.SearchSessionRepository.create")
 def test_scout_endpoint_response_format(
     mock_create_session: AsyncMock,
     mock_create_job: AsyncMock,
-    mock_get_cv_context: AsyncMock,
     mock_agent_factory: MagicMock,
     client: TestClient,
 ) -> None:
     """Test that response includes all required fields in correct format."""
+    mock_get_cv_context = AsyncMock()
     from uuid import uuid4
     from src.api.dependencies import get_current_user, get_db
 
@@ -396,7 +391,7 @@ def test_scout_endpoint_response_format(
                 "status": "Search complete",
             }
         )
-        mock_factory.vector_manager = MagicMock()
+        mock_factory.vector_manager.get_context_async = mock_get_cv_context
 
         response = client.post(
             "/api/scout",

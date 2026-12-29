@@ -171,13 +171,13 @@ agentic-hire-ai/
 │   │   ├── search.py           # job_search_tool (OrioSearch)
 │   │   ├── scrape.py           # scrape_webpage_tool (Playwright + JSON-LD)
 │   │   ├── job_validator.py    # HTTP + LLM expiration check
-│   │   └── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
+│   │   ├── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
+│   │   └── job_parser.py       # Search results → JobOffer (LLM)
 │   ├── api/
 │   │   ├── main.py             # FastAPI app, CORS, lifespan
 │   │   ├── schemas.py          # Request/response Pydantic schemas
 │   │   ├── dependencies.py     # FastAPI dependency injection
 │   │   ├── middleware.py       # Request middleware
-│   │   ├── vectordb_async.py   # Async pgvector helpers
 │   │   └── routes/
 │   │       ├── auth.py         # /signup, /login, /logout
 │   │       ├── cv.py           # /api/cv/upload, /api/cv/status
@@ -201,6 +201,7 @@ agentic-hire-ai/
 │   │   ├── settings.py         # AppConfig via pydantic-settings
 │   │   └── logging.py          # loguru setup
 │   ├── utils/
+│   │   ├── cv_log.py           # CV logging helpers
 │   │   └── progress.py         # Progress tracking utilities
 │   └── graph.py                # LangGraph definition + conditional logic
 ├── frontend/                   # Next.js 16 App Router
@@ -215,6 +216,11 @@ agentic-hire-ai/
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
 │   ├── Dockerfile
 │   └── docker-entrypoint.sh
+├── tests/                      # pytest; mirrors src/, plus integration/
+├── scripts/                    # Seeding, screenshots, demo video
+├── site/                       # GitHub Pages project page
+├── assets/                     # Images and demo video (README + site)
+├── context/                    # Planning docs and change history
 ├── alembic/                    # Database migrations
 ├── alembic.ini
 ├── main.py                     # CLI entry point

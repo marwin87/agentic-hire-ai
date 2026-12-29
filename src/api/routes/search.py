@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.agents.agents import AgentFactory
 from src.api.dependencies import get_current_user, get_db
 from src.api.schemas import SearchJobsRequest
-from src.api.vectordb_async import get_cv_context_async
 from src.config.settings import config
 from src.db import User, JobRepository, SearchSessionRepository, Job
 from src.schema.state import AgenticHireState
@@ -72,8 +71,8 @@ async def scout_search(
         cv_warning = ""
         try:
             logger.debug(f"[SCOUT] Retrieving CV context for user {user.id}")
-            cv_context = await get_cv_context_async(
-                factory.vector_manager, request.criteria
+            cv_context = await factory.vector_manager.get_context_async(
+                request.criteria
             )
             logger.debug(f"[SCOUT] CV context retrieved: {len(cv_context)} characters")
             if not cv_context:
