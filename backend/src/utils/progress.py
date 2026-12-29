@@ -21,24 +21,24 @@ _queue_var: ContextVar[asyncio.Queue[Any] | None] = ContextVar(
 
 
 async def emit(node: str, message: str, **extra: object) -> None:
-    q = _queue_var.get()
-    if q is not None:
+    progress_queue = _queue_var.get()
+    if progress_queue is not None:
         data = {"message": message} | extra
-        await q.put({"type": "log", "node": node, "data": data})
+        await progress_queue.put({"type": "log", "node": node, "data": data})
 
 
 async def emit_job(node: str, job: JobOffer, stage: JobStage, **extra: object) -> None:
     """Report one offer reaching a stage, for the dashboard job board."""
-    q = _queue_var.get()
-    if q is not None:
+    progress_queue = _queue_var.get()
+    if progress_queue is not None:
         data = job.model_dump(include={"id", "title", "company", "url"})
-        await q.put(
+        await progress_queue.put(
             {"type": "job", "node": node, "data": data | {"stage": stage} | extra}
         )
 
 
-def set_progress_queue(q: asyncio.Queue[Any]) -> None:
+def set_progress_queue(progress_queue: asyncio.Queue[Any]) -> None:
     # Call BEFORE asyncio.create_task() so the spawned task inherits this value
     # in its context snapshot. Direct await-chains inherit it automatically.
     # Does NOT propagate across thread boundaries (run_in_executor etc.).
-    _queue_var.set(q)
+    _queue_var.set(progress_queue)

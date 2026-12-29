@@ -23,7 +23,7 @@ function Match({ job, best }: { job: OrchestrateJobResult; best: boolean }) {
   const url = webUrl(job.url);
   return (
     <article className={`match glass${best ? " best" : ""}`}>
-      <div className="dial" style={{ "--p": pct } as CSSProperties}>
+      <div className="dial" style={{ "--match-percent": pct } as CSSProperties}>
         <span role="img" aria-label={`${pct}% match`} />
         <small>match</small>
       </div>
@@ -36,12 +36,12 @@ function Match({ job, best }: { job: OrchestrateJobResult; best: boolean }) {
         </p>
         {((job.strengths?.length ?? 0) > 0 || (job.gaps?.length ?? 0) > 0) && (
           <ul className="fit">
-            {job.strengths?.map((s) => (
-              <li key={s}>✓ {s}</li>
+            {job.strengths?.map((strength) => (
+              <li key={strength}>✓ {strength}</li>
             ))}
-            {job.gaps?.map((g) => (
-              <li key={g} className="gap">
-                ! {g}
+            {job.gaps?.map((gap) => (
+              <li key={gap} className="gap">
+                ! {gap}
               </li>
             ))}
           </ul>
@@ -76,7 +76,9 @@ export default function MissionReport({
   jobs: BoardJob[];
   ref: Ref<HTMLElement>;
 }) {
-  const matches = [...result.shortlisted_jobs].sort((a, b) => b.match_score - a.match_score);
+  const matches = [...result.shortlisted_jobs].sort(
+    (first, second) => second.match_score - first.match_score,
+  );
 
   return (
     <section className="results" ref={ref}>
@@ -91,7 +93,7 @@ export default function MissionReport({
           </div>
           <div>
             <dt>expired</dt>
-            <dd>{jobs.filter((j) => j.stage === "expired").length}</dd>
+            <dd>{jobs.filter((job) => job.stage === "expired").length}</dd>
           </div>
           <div>
             <dt>worth applying</dt>
@@ -105,8 +107,8 @@ export default function MissionReport({
         </p>
       ) : (
         <div className={`matches${matches.length === 1 ? " single" : ""}`}>
-          {matches.map((job, i) => (
-            <Match key={job.id + job.url} job={job} best={i === 0} />
+          {matches.map((job, index) => (
+            <Match key={job.id + job.url} job={job} best={index === 0} />
           ))}
         </div>
       )}

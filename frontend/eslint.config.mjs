@@ -7,6 +7,10 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
   prettier, // last: formatting belongs to Prettier
+  {
+    // names must say what they hold
+    rules: { "id-length": ["error", { min: 2, exceptions: ["_"], properties: "never" }] },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

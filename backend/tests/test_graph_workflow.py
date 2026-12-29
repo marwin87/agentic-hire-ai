@@ -190,7 +190,9 @@ async def test_validate_and_limit_enforces_limit(
     mock_factory.job_validator.is_job_valid = AsyncMock(return_value=True)
     mock_get_factory.return_value = mock_factory
 
-    jobs = [mock_job_offer.model_copy(update={"id": f"job{i}"}) for i in range(10)]
+    jobs = [
+        mock_job_offer.model_copy(update={"id": f"job{index}"}) for index in range(10)
+    ]
     state = cast(
         AgenticHireState, {**initial_state, "found_jobs": jobs, "max_offers": 3}
     )

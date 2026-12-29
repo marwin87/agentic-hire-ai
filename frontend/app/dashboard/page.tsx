@@ -33,7 +33,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const check = () =>
       fetch("/api/search/status", { cache: "no-store" })
-        .then((r) => r.json())
+        .then((response) => response.json())
         .then((data) => setSearchDown(data.reachable === false))
         .catch(() => {});
     check();
@@ -86,7 +86,7 @@ export default function DashboardPage() {
 
   const fullLog = useMemo(() => [...cvLog, ...state.log], [cvLog, state.log]);
   const last = (cv.type === "processing" ? cvLog : state.log).at(-1);
-  const speaker = AGENTS.find((a) => a.node === last?.node)?.label;
+  const speaker = AGENTS.find((agent) => agent.node === last?.node)?.label;
   const readingCv = cv.type === "processing";
   const tag = state.error
     ? "Alert"
@@ -100,7 +100,7 @@ export default function DashboardPage() {
 
   return (
     <div className="mc">
-      <Sky focus={AGENTS.findIndex((a) => a.node === state.active)} />
+      <Sky focus={AGENTS.findIndex((agent) => agent.node === state.active)} />
       {searchDown && (
         <p className="warning" role="alert">
           <b>⚠ Job search is offline.</b> OrioSearch is not responding, so results will be very

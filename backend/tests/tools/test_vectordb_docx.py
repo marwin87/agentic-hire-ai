@@ -23,20 +23,20 @@ def manager(tmp_path: Path) -> CVVectorManager:
 
 
 def _build_docx(path: Path) -> None:
-    doc = DocxDocument()
-    doc.add_heading("John Doe", level=0)  # Title
-    doc.add_heading("Experience", level=1)  # Heading 1
-    doc.add_heading("Acme Corp", level=2)  # Heading 2
-    doc.add_heading("Details", level=3)  # Heading 3
-    doc.add_paragraph("Built things and shipped code.")
-    doc.add_paragraph("Wrote Python", style="List Bullet")
-    doc.add_paragraph("   ")  # whitespace-only, should be skipped
-    table = doc.add_table(rows=2, cols=2)
+    document = DocxDocument()
+    document.add_heading("John Doe", level=0)  # Title
+    document.add_heading("Experience", level=1)  # Heading 1
+    document.add_heading("Acme Corp", level=2)  # Heading 2
+    document.add_heading("Details", level=3)  # Heading 3
+    document.add_paragraph("Built things and shipped code.")
+    document.add_paragraph("Wrote Python", style="List Bullet")
+    document.add_paragraph("   ")  # whitespace-only, should be skipped
+    table = document.add_table(rows=2, cols=2)
     table.rows[0].cells[0].text = "Skill"
     table.rows[0].cells[1].text = "Level"
     table.rows[1].cells[0].text = "Python"
     table.rows[1].cells[1].text = "Expert"
-    doc.save(str(path))
+    document.save(str(path))
 
 
 # ===== _docx_to_markdown =====
@@ -70,11 +70,11 @@ def test_docx_to_markdown_flattens_tables_to_pipe_separated_lines(
 
 def test_docx_to_markdown_skips_empty_paragraphs(tmp_path: Path) -> None:
     docx_path = tmp_path / "cv.docx"
-    doc = DocxDocument()
-    doc.add_paragraph("")
-    doc.add_paragraph("   ")
-    doc.add_paragraph("Real content.")
-    doc.save(str(docx_path))
+    document = DocxDocument()
+    document.add_paragraph("")
+    document.add_paragraph("   ")
+    document.add_paragraph("Real content.")
+    document.save(str(docx_path))
 
     result = CVVectorManager._docx_to_markdown(str(docx_path))
 
@@ -161,9 +161,9 @@ async def test_ingest_cv_async_docx_guard_rejects_sparse_text(
     manager: CVVectorManager, tmp_path: Path
 ) -> None:
     docx_path = tmp_path / "sparse.docx"
-    doc = DocxDocument()
-    doc.add_paragraph("short")
-    doc.save(str(docx_path))
+    document = DocxDocument()
+    document.add_paragraph("short")
+    document.save(str(docx_path))
 
     assert len("short") < MIN_DOCX_TEXT_LENGTH
 

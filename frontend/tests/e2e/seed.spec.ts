@@ -25,10 +25,10 @@ test.describe("user data isolation — authentication boundary", () => {
   test.beforeEach(async ({ request }) => {
     // Timestamp + random hex: prevents collisions between parallel workers
     testEmail = `seed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
-    const res = await request.post(`${BACKEND_URL}/api/signup`, {
+    const response = await request.post(`${BACKEND_URL}/api/signup`, {
       data: { email: testEmail, password: PASSWORD, password_confirm: PASSWORD },
     });
-    expect(res.status()).toBe(200);
+    expect(response.status()).toBe(200);
   });
 
   test.afterEach(async ({ request }) => {

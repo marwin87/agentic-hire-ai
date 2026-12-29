@@ -21,8 +21,8 @@ const INSTRUMENTS = [
   </svg>,
   // score bars
   <svg key="2" viewBox="0 0 160 52" stroke="none">
-    {[30, 54, 78, 102].map((x, i) => (
-      <rect key={x} className={`rise d${i}`} x={x} y="4" width="14" height="46" rx="3" />
+    {[30, 54, 78, 102].map((barX, index) => (
+      <rect key={barX} className={`rise d${index}`} x={barX} y="4" width="14" height="46" rx="3" />
     ))}
   </svg>,
   // writing
@@ -41,14 +41,14 @@ function Effects() {
       <i className="wave" />
       <i className="arc" />
       <i className="arc in" />
-      {Array.from({ length: 14 }, (_, i) => (
+      {Array.from({ length: 14 }, (_, index) => (
         <i
-          key={i}
+          key={index}
           className="spark"
           style={{
-            left: `${((i * 89) % 260) - 130}px`,
-            animationDuration: `${2.2 + (i % 5) * 0.45}s`,
-            animationDelay: `-${((i * 53) % 300) / 100}s`,
+            left: `${((index * 89) % 260) - 130}px`,
+            animationDuration: `${2.2 + (index % 5) * 0.45}s`,
+            animationDelay: `-${((index * 53) % 300) / 100}s`,
           }}
         />
       ))}
@@ -62,7 +62,7 @@ function useHandover(active: NodeName | null): [number, number] | null {
   const [wire, setWire] = useState<[number, number] | null>(null);
 
   useEffect(() => {
-    const next = AGENTS.findIndex((a) => a.node === active);
+    const next = AGENTS.findIndex((agent) => agent.node === active);
     if (next < 0) return;
     const from = previous.current;
     previous.current = next;
@@ -87,7 +87,7 @@ export default function CrewStage({
   hail: boolean;
 }) {
   const wire = useHandover(active);
-  const focus = AGENTS.findIndex((a) => a.node === active);
+  const focus = AGENTS.findIndex((agent) => agent.node === active);
 
   return (
     <section
@@ -96,24 +96,24 @@ export default function CrewStage({
     >
       <div
         className={`beam${focus >= 0 ? " on" : ""}`}
-        data-a={Math.max(focus, 0)}
-        style={{ "--i": Math.max(focus, 0) } as CSSProperties}
+        data-agent={Math.max(focus, 0)}
+        style={{ "--focus-index": Math.max(focus, 0) } as CSSProperties}
         aria-hidden="true"
       />
-      {AGENTS.map((agent, i) => {
+      {AGENTS.map((agent, index) => {
         const working = agent.node === active;
         const finished = done.includes(agent.node);
-        const lines = log.filter((l) => l.node === agent.node).slice(-3);
-        const live = wire !== null && i >= wire[0] && i < wire[1];
+        const lines = log.filter((line) => line.node === agent.node).slice(-3);
+        const live = wire !== null && index >= wire[0] && index < wire[1];
         return (
           <div
             key={agent.node}
-            data-a={i}
+            data-agent={index}
             className={`agent${working ? " working" : finished ? " done" : ""}`}
           >
             <Effects />
             <div className="disc" />
-            {i < AGENTS.length - 1 && (
+            {index < AGENTS.length - 1 && (
               <span className={`wire${live ? " live" : ""}`} aria-hidden="true" />
             )}
             <Image
@@ -126,10 +126,10 @@ export default function CrewStage({
               unoptimized // already sized WebP: resizing on request stalls in the container
             />
             <div className="holo" aria-hidden={!working}>
-              {INSTRUMENTS[i]}
+              {INSTRUMENTS[index]}
               <div>
-                {lines.map((line, n) => (
-                  <p key={`${line.at}-${n}-${line.message}`}>{line.message}</p>
+                {lines.map((line, lineIndex) => (
+                  <p key={`${line.at}-${lineIndex}-${line.message}`}>{line.message}</p>
                 ))}
               </div>
             </div>

@@ -96,11 +96,11 @@ async def test_pgvector_bulk_insert() -> None:
         CVEmbedding(
             id=uuid4(),
             user_id=user_id,
-            chunk_text=f"Chunk {i}",
-            embedding=[0.1 + i * 0.01] * 1536,
+            chunk_text=f"Chunk {index}",
+            embedding=[0.1 + index * 0.01] * 1536,
             created_at=datetime.now(UTC),
         )
-        for i in range(3)
+        for index in range(3)
     ]
 
     # Test bulk insert

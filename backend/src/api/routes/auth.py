@@ -48,13 +48,13 @@ def _issue_tokens(user_id: str, email: str) -> dict[str, Any]:
 
 @router.post("/signup", response_model=TokenResponse)
 async def signup(
-    request: SignupRequest, db: AsyncSession = Depends(get_db)
+    request: SignupRequest, session: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
     """Sign up a new user with email and password.
 
     Args:
         request: SignupRequest with email, password, password_confirm
-        db: Database session (injected via FastAPI dependency)
+        session: Database session (injected via FastAPI dependency)
 
     Returns:
         TokenResponse with access_token, refresh_token, token_type, expires_in
@@ -81,7 +81,7 @@ async def signup(
 
     # Check if user already exists
     try:
-        result = await db.execute(select(User).where(User.email == request.email))
+        result = await session.execute(select(User).where(User.email == request.email))
         existing_user = result.scalar_one_or_none()
         if existing_user:
             logger.warning("Signup attempt with duplicate email")
@@ -91,40 +91,42 @@ async def signup(
             )
     except HTTPException:
         raise
-    except Exception as e:
-        logger.opt(exception=e).error(f"Database error checking existing user: {e}")
-        raise HTTPException(status_code=500, detail="Database error") from e
+    except Exception as error:
+        logger.opt(exception=error).error(
+            f"Database error checking existing user: {error}"
+        )
+        raise HTTPException(status_code=500, detail="Database error") from error
 
     # Hash password and create user
     password_hash = hash_password(request.password)
     new_user = User(email=request.email, password_hash=password_hash)
 
     try:
-        db.add(new_user)
-        await db.flush()
-        await db.commit()
+        session.add(new_user)
+        await session.flush()
+        await session.commit()
         logger.info(f"User registered: {new_user.id}")
-    except Exception as e:
-        await db.rollback()
-        logger.opt(exception=e).error(f"Error creating user: {e}")
-        if "unique" in str(e).lower():
+    except Exception as error:
+        await session.rollback()
+        logger.opt(exception=error).error(f"Error creating user: {error}")
+        if "unique" in str(error).lower():
             raise HTTPException(
                 status_code=409, detail="Email already registered"
-            ) from e
-        raise HTTPException(status_code=500, detail="Error creating user") from e
+            ) from error
+        raise HTTPException(status_code=500, detail="Error creating user") from error
 
     return _issue_tokens(str(new_user.id), str(new_user.email))
 
 
 @router.post("/login", response_model=TokenResponse)
 async def login(
-    request: LoginRequest, db: AsyncSession = Depends(get_db)
+    request: LoginRequest, session: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
     """Log in a user with email and password.
 
     Args:
         request: LoginRequest with email and password
-        db: Database session (injected via FastAPI dependency)
+        session: Database session (injected via FastAPI dependency)
 
     Returns:
         TokenResponse with access_token, refresh_token, token_type, expires_in
@@ -134,11 +136,11 @@ async def login(
     """
     # Query user by email
     try:
-        result = await db.execute(select(User).where(User.email == request.email))
+        result = await session.execute(select(User).where(User.email == request.email))
         user = result.scalar_one_or_none()
-    except Exception as e:
-        logger.opt(exception=e).error(f"Database error querying user: {e}")
-        raise HTTPException(status_code=500, detail="Database error") from e
+    except Exception as error:
+        logger.opt(exception=error).error(f"Database error querying user: {error}")
+        raise HTTPException(status_code=500, detail="Database error") from error
 
     # Check if user exists and verify password (use generic message to prevent email enumeration)
     if not user or not verify_password(request.password, str(user.password_hash)):
@@ -152,13 +154,13 @@ async def login(
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh(
-    request: RefreshRequest, db: AsyncSession = Depends(get_db)
+    request: RefreshRequest, session: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
     """Refresh an access token using a refresh token.
 
     Args:
         request: RefreshRequest with refresh_token
-        db: Database session (injected via FastAPI dependency)
+        session: Database session (injected via FastAPI dependency)
 
     Returns:
         TokenResponse with new access_token
@@ -190,7 +192,7 @@ async def refresh(
 
     # Verify user still exists in the database — tokens outlive account deletion otherwise
     try:
-        result = await db.execute(select(User).where(User.id == user_id))
+        result = await session.execute(select(User).where(User.id == user_id))
         if result.scalar_one_or_none() is None:
             logger.warning(f"Refresh attempt for deleted user: {user_id}")
             raise HTTPException(
@@ -198,9 +200,11 @@ async def refresh(
             )
     except HTTPException:
         raise
-    except Exception as e:
-        logger.opt(exception=e).error(f"Database error during token refresh: {e}")
-        raise HTTPException(status_code=500, detail="Database error") from e
+    except Exception as error:
+        logger.opt(exception=error).error(
+            f"Database error during token refresh: {error}"
+        )
+        raise HTTPException(status_code=500, detail="Database error") from error
 
     logger.info(f"Token refreshed for user: {email}")
 

@@ -16,12 +16,12 @@ export const metadata: Metadata = {
 const themeBootstrapScript = `
 (function() {
   try {
-    var t = localStorage.getItem("theme");
-    if (t !== "light" && t !== "dark" && t !== "cyber") {
-      t = "dark";
+    var theme = localStorage.getItem("theme");
+    if (theme !== "light" && theme !== "dark" && theme !== "cyber") {
+      theme = "dark";
     }
-    document.documentElement.setAttribute("data-theme", t);
-  } catch (e) {
+    document.documentElement.setAttribute("data-theme", theme);
+  } catch {
     document.documentElement.setAttribute("data-theme", "dark");
   }
 })();

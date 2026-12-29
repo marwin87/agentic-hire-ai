@@ -128,7 +128,9 @@ async def test_500_handler_hides_exception_in_production_mode() -> None:
 async def test_startup_log_does_not_contain_database_password() -> None:
     """Startup log must not include the database password from the DSN."""
     log_messages: list[str] = []
-    sink_id = logger.add(lambda msg: log_messages.append(str(msg)), format="{message}")
+    sink_id = logger.add(
+        lambda message: log_messages.append(str(message)), format="{message}"
+    )
 
     try:
         with (

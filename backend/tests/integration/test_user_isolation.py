@@ -69,7 +69,7 @@ async def test_job_list_scoped_to_authenticated_user(
 
     # User A must see their own job (sanity check that the seed succeeded).
     data_a = await _get_jobs(user_a, real_session)
-    ids_a = [j["id"] for j in data_a["jobs"]]
+    ids_a = [job["id"] for job in data_a["jobs"]]
     assert job_id in ids_a, "User A cannot see their own seeded job"
 
 

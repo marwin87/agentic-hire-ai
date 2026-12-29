@@ -21,7 +21,7 @@ async def test_get_db_returns_session() -> None:
     mock_factory = MagicMock(return_value=mock_ctx)
 
     with patch("src.db.database.get_session_factory", return_value=mock_factory):
-        sessions = [s async for s in get_db()]
+        sessions = [session async for session in get_db()]
 
     assert len(sessions) == 1
     assert sessions[0] is mock_session
@@ -51,9 +51,9 @@ def _make_session_factory(user: object) -> MagicMock:
 @pytest.mark.asyncio
 async def test_get_current_user_invalid_token_raises_401() -> None:
     creds = _make_credentials("not.a.valid.jwt")
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(HTTPException) as raised:
         await get_current_user(credentials=creds)
-    assert exc.value.status_code == 401
+    assert raised.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -68,11 +68,11 @@ async def test_get_current_user_missing_user_id_raises_401() -> None:
     mock_factory = _make_session_factory(None)
     with (
         patch("src.api.dependencies.get_session_factory", return_value=mock_factory),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
         await get_current_user(credentials=creds)
 
-    assert exc.value.status_code == 401
+    assert raised.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -87,12 +87,12 @@ async def test_get_current_user_user_not_in_db_raises_401() -> None:
     mock_factory = _make_session_factory(None)  # no user in DB
     with (
         patch("src.api.dependencies.get_session_factory", return_value=mock_factory),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
         await get_current_user(credentials=creds)
 
-    assert exc.value.status_code == 401
-    assert "not found" in exc.value.detail.lower()
+    assert raised.value.status_code == 401
+    assert "not found" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio

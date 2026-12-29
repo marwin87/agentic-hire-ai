@@ -75,7 +75,7 @@ def demo_events() -> list[dict[str, Any]]:
         events.append({"node": node, "status": "log", "data": data})
 
     def offer(node: str, index: int, stage: str, **extra: Any) -> None:
-        data = {k: v for k, v in job(index).items() if k != "match_score"}
+        data = {key: value for key, value in job(index).items() if key != "match_score"}
         data |= {"stage": stage, **extra}
         events.append({"node": node, "status": "job", "data": data})
 
@@ -122,14 +122,14 @@ def demo_events() -> list[dict[str, Any]]:
 
     shortlisted = [
         {
-            **job(i),
+            **job(index),
             "analysis": None,
             "strengths": strengths,
             "gaps": [gap],
-            "evaluation": f"example.com -> https://example.com/jobs/{i}\n\n{text}",
+            "evaluation": f"example.com -> https://example.com/jobs/{index}\n\n{text}",
             "error": None,
         }
-        for i, text, (strengths, gap) in zip((1, 2), EVALUATIONS, FIT, strict=True)
+        for index, text, (strengths, gap) in zip((1, 2), EVALUATIONS, FIT, strict=True)
     ]
     result = {
         "all_jobs": shortlisted,
@@ -146,14 +146,14 @@ def replay_stream(delay_ms: int) -> str:
     """page.route() can only answer at once, so stream the run from inside the page."""
     return """(() => {
       const events = %s, realFetch = window.fetch;
-      window.fetch = (url, opts) => {
-        if (url !== '/api/workflow/stream') return realFetch(url, opts);
-        return Promise.resolve(new Response(new ReadableStream({ async start(c) {
-          for (const e of events) {
-            await new Promise(r => setTimeout(r, %d * (e.status === 'log' ? 2 : 1)));
-            c.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(e) + '\\n\\n'));
+      window.fetch = (url, options) => {
+        if (url !== '/api/workflow/stream') return realFetch(url, options);
+        return Promise.resolve(new Response(new ReadableStream({ async start(controller) {
+          for (const event of events) {
+            await new Promise(resolve => setTimeout(resolve, %d * (event.status === 'log' ? 2 : 1)));
+            controller.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(event) + '\\n\\n'));
           }
-          c.close();
+          controller.close();
         }})));
       };
     })();""" % (json.dumps(demo_events()), delay_ms)  # noqa: UP031
@@ -166,11 +166,11 @@ def mock_api(page: Page, state: dict[str, bool]) -> None:
             body |= {"ingestion_status": "completed", "filename": CV_NAME}
         route.fulfill(json=body)
 
-    jobs = [job(i) for i in range(len(JOBS))]
+    jobs = [job(index) for index in range(len(JOBS))]
     page.route("**/api/cv/status", cv_status)
     page.route(
         "**/api/jobs?*",
-        lambda r: r.fulfill(
+        lambda route: route.fulfill(
             json={"page": 1, "page_size": 10, "total_count": len(jobs), "jobs": jobs}
         ),
     )
@@ -179,9 +179,9 @@ def mock_api(page: Page, state: dict[str, bool]) -> None:
 def shot(page: Page, name: str, full: bool = False, still: bool = True) -> None:
     # wait for pictures and for one-off transitions; looping animations never end
     page.wait_for_function(
-        "() => [...document.images].every(i => i.complete && i.naturalWidth)"
-        " && document.getAnimations().every(a => a.playState !== 'running'"
-        " || a.effect.getComputedTiming().iterations === Infinity)"
+        "() => [...document.images].every(image => image.complete && image.naturalWidth)"
+        " && document.getAnimations().every(animation => animation.playState !== 'running'"
+        " || animation.effect.getComputedTiming().iterations === Infinity)"
     )
     page.screenshot(
         path=OUT_DIR / f"{name}.jpg",

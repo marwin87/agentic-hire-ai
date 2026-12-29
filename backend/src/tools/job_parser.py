@@ -46,6 +46,6 @@ class JobParser:
             if isinstance(response, JobOfferList):
                 return response.offers
             return []
-        except Exception as e:
-            logger.error(f"Error during job parsing: {e}")
+        except Exception as error:
+            logger.error(f"Error during job parsing: {error}")
             return []

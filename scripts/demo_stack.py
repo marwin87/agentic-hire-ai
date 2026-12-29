@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-import screenshots as s
+import screenshots
 
 PROJECT: str = "agentic-hire-ai-demo"
 WEB_URL: str = "http://localhost:3310"
@@ -34,7 +34,7 @@ services:
     ports: !override ["5462:5432"]
   api:
     container_name: {PROJECT}-api
-    env_file: {s.ROOT / ".env.example"}
+    env_file: {screenshots.ROOT / ".env.example"}
     ports: !override ["8310:8000"]
     environment:
       AGENTIC_HIRE_ORIOSEARCH_BASE_URL: http://localhost:8000
@@ -50,13 +50,13 @@ volumes:
 
 
 def compose(*args: str, stdin: str | None = None) -> None:
-    with tempfile.TemporaryDirectory() as tmp:
-        override = Path(tmp) / "override.yml"
+    with tempfile.TemporaryDirectory() as temp_dir:
+        override = Path(temp_dir) / "override.yml"
         override.write_text(OVERRIDE)
         subprocess.run(
             ["docker", "compose", "-p", PROJECT, "--env-file", ".env.example"]
             + ["-f", "docker-compose.yml", "-f", str(override), *args],
-            cwd=s.ROOT,
+            cwd=screenshots.ROOT,
             input=stdin,
             text=True,
             check=True,
@@ -64,7 +64,11 @@ def compose(*args: str, stdin: str | None = None) -> None:
 
 
 def signup() -> None:
-    body = {"email": s.EMAIL, "password": PASSWORD, "password_confirm": PASSWORD}
+    body = {
+        "email": screenshots.EMAIL,
+        "password": PASSWORD,
+        "password_confirm": PASSWORD,
+    }
     request = urllib.request.Request(
         f"{API_URL}/api/signup",
         json.dumps(body).encode(),
@@ -79,8 +83,8 @@ def signup() -> None:
 
 def seed() -> None:
     signup()
-    script = (s.ROOT / "backend" / "scripts" / "demo_seed.py").read_text()
-    data = json.dumps({"email": s.EMAIL, "jobs": s.JOBS})
+    script = (screenshots.ROOT / "backend" / "scripts" / "demo_seed.py").read_text()
+    data = json.dumps({"email": screenshots.EMAIL, "jobs": screenshots.JOBS})
     compose("exec", "-T", "api", "python", "-", data, stdin=script)
 
 
@@ -89,7 +93,7 @@ def main() -> None:
     if command == "up":
         compose("up", "-d", "--build", "--wait")
         seed()
-        print(f"{WEB_URL}  {s.EMAIL} / {PASSWORD}")
+        print(f"{WEB_URL}  {screenshots.EMAIL} / {PASSWORD}")
     elif command == "down":
         compose("down", "-v")
     else:

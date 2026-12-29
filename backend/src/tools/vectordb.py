@@ -69,11 +69,11 @@ class CVVectorManager:
         images = convert_from_path(file_path, dpi=150)
         base64_images = []
 
-        for img in images:
+        for image in images:
             buffered = BytesIO()
-            img.save(buffered, format="JPEG", quality=85)
-            img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
-            base64_images.append(img_str)
+            image.save(buffered, format="JPEG", quality=85)
+            encoded_image = base64.b64encode(buffered.getvalue()).decode("utf-8")
+            base64_images.append(encoded_image)
 
         return base64_images
 
@@ -159,8 +159,8 @@ class CVVectorManager:
             raise ValueError(result.reason)
 
     def _process_single_page(self, page_data: tuple) -> str:
-        i, b64_img, total = page_data
-        logger.debug(f"[VECTOR_DB] Processing page {i + 1}/{total}")
+        index, b64_img, total = page_data
+        logger.debug(f"[VECTOR_DB] Processing page {index + 1}/{total}")
 
         system_msg = SystemMessage(
             content="You are an expert recruitment assistant specializing in CV transcription."
@@ -186,7 +186,7 @@ class CVVectorManager:
             ]
         )
         response = self.vision_model.invoke([system_msg, human_msg])
-        cv_log.add(self.user_id, f"Page {i + 1}/{total} transcribed")
+        cv_log.add(self.user_id, f"Page {index + 1}/{total} transcribed")
         content = response.content
         if isinstance(content, str):
             return content

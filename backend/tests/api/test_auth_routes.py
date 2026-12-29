@@ -15,13 +15,13 @@ def _mock_db(existing_user: object = None) -> AsyncMock:
     mock_result = MagicMock()
     mock_result.scalar_one_or_none.return_value = existing_user
 
-    db = AsyncMock()
-    db.execute = AsyncMock(return_value=mock_result)
-    db.flush = AsyncMock()
-    db.commit = AsyncMock()
-    db.rollback = AsyncMock()
-    db.add = MagicMock()
-    return db
+    session = AsyncMock()
+    session.execute = AsyncMock(return_value=mock_result)
+    session.flush = AsyncMock()
+    session.commit = AsyncMock()
+    session.rollback = AsyncMock()
+    session.add = MagicMock()
+    return session
 
 
 # ===== signup =====
@@ -32,10 +32,10 @@ async def test_signup_password_mismatch_raises_400() -> None:
     request = SignupRequest(
         email="a@example.com", password="Test123!", password_confirm="Wrong!"
     )
-    with pytest.raises(HTTPException) as exc:
-        await signup(request, db=_mock_db())
-    assert exc.value.status_code == 400
-    assert "match" in exc.value.detail.lower()
+    with pytest.raises(HTTPException) as raised:
+        await signup(request, session=_mock_db())
+    assert raised.value.status_code == 400
+    assert "match" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio
@@ -43,9 +43,9 @@ async def test_signup_weak_password_raises_400() -> None:
     request = SignupRequest(
         email="a@example.com", password="short", password_confirm="short"
     )
-    with pytest.raises(HTTPException) as exc:
-        await signup(request, db=_mock_db())
-    assert exc.value.status_code == 400
+    with pytest.raises(HTTPException) as raised:
+        await signup(request, session=_mock_db())
+    assert raised.value.status_code == 400
 
 
 @pytest.mark.asyncio
@@ -55,36 +55,36 @@ async def test_signup_duplicate_email_raises_409() -> None:
     request = SignupRequest(
         email="a@example.com", password="Test123!", password_confirm="Test123!"
     )
-    with pytest.raises(HTTPException) as exc:
-        await signup(request, db=_mock_db(existing_user=existing))
-    assert exc.value.status_code == 409
+    with pytest.raises(HTTPException) as raised:
+        await signup(request, session=_mock_db(existing_user=existing))
+    assert raised.value.status_code == 409
 
 
 @pytest.mark.asyncio
 async def test_signup_db_error_during_email_check_raises_500() -> None:
-    db = AsyncMock()
-    db.execute = AsyncMock(side_effect=Exception("connection lost"))
+    session = AsyncMock()
+    session.execute = AsyncMock(side_effect=Exception("connection lost"))
     request = SignupRequest(
         email="a@example.com", password="Secure123!", password_confirm="Secure123!"
     )
-    with pytest.raises(HTTPException) as exc:
-        await signup(request, db=db)
-    assert exc.value.status_code == 500
+    with pytest.raises(HTTPException) as raised:
+        await signup(request, session=session)
+    assert raised.value.status_code == 500
 
 
 @pytest.mark.asyncio
 async def test_signup_unique_constraint_on_commit_raises_409() -> None:
-    db = _mock_db()
-    db.commit = AsyncMock(side_effect=Exception("unique constraint violated"))
+    session = _mock_db()
+    session.commit = AsyncMock(side_effect=Exception("unique constraint violated"))
     request = SignupRequest(
         email="a@example.com", password="Secure123!", password_confirm="Secure123!"
     )
     with (
         patch("src.api.routes.auth.hash_password", return_value="h"),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
-        await signup(request, db=db)
-    assert exc.value.status_code == 409
+        await signup(request, session=session)
+    assert raised.value.status_code == 409
 
 
 @pytest.mark.asyncio
@@ -97,7 +97,7 @@ async def test_signup_success_returns_tokens() -> None:
         patch("src.api.routes.auth.hash_password", return_value="hashed_pw"),
         patch("src.api.routes.auth.encode_token", return_value="tok"),
     ):
-        result = await signup(request, db=_mock_db())
+        result = await signup(request, session=_mock_db())
 
     assert result["access_token"] == "tok"
     assert result["token_type"] == "bearer"
@@ -109,15 +109,15 @@ async def test_signup_db_insert_error_raises_500() -> None:
     request = SignupRequest(
         email="new@example.com", password="Secure123!", password_confirm="Secure123!"
     )
-    db = _mock_db()
-    db.commit = AsyncMock(side_effect=Exception("DB write failed"))
+    session = _mock_db()
+    session.commit = AsyncMock(side_effect=Exception("DB write failed"))
 
     with (
         patch("src.api.routes.auth.hash_password", return_value="hashed_pw"),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
-        await signup(request, db=db)
-    assert exc.value.status_code in (500, 409)
+        await signup(request, session=session)
+    assert raised.value.status_code in (500, 409)
 
 
 # ===== login =====
@@ -126,9 +126,9 @@ async def test_signup_db_insert_error_raises_500() -> None:
 @pytest.mark.asyncio
 async def test_login_user_not_found_raises_401() -> None:
     request = LoginRequest(email="ghost@example.com", password="Pass123!")
-    with pytest.raises(HTTPException) as exc:
-        await login(request, db=_mock_db(existing_user=None))
-    assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as raised:
+        await login(request, session=_mock_db(existing_user=None))
+    assert raised.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -139,10 +139,10 @@ async def test_login_wrong_password_raises_401() -> None:
     request = LoginRequest(email="a@example.com", password="WrongPass!")
     with (
         patch("src.api.routes.auth.verify_password", return_value=False),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
-        await login(request, db=_mock_db(existing_user=mock_user))
-    assert exc.value.status_code == 401
+        await login(request, session=_mock_db(existing_user=mock_user))
+    assert raised.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -158,7 +158,7 @@ async def test_login_success_returns_tokens() -> None:
         patch("src.api.routes.auth.verify_password", return_value=True),
         patch("src.api.routes.auth.encode_token", return_value="mytoken"),
     ):
-        result = await login(request, db=_mock_db(existing_user=mock_user))
+        result = await login(request, session=_mock_db(existing_user=mock_user))
 
     assert result["access_token"] == "mytoken"
     assert result["token_type"] == "bearer"
@@ -166,13 +166,13 @@ async def test_login_success_returns_tokens() -> None:
 
 @pytest.mark.asyncio
 async def test_login_db_error_raises_500() -> None:
-    db = AsyncMock()
-    db.execute = AsyncMock(side_effect=Exception("DB down"))
+    session = AsyncMock()
+    session.execute = AsyncMock(side_effect=Exception("DB down"))
 
     request = LoginRequest(email="a@example.com", password="Secure123!")
-    with pytest.raises(HTTPException) as exc:
-        await login(request, db=db)
-    assert exc.value.status_code == 500
+    with pytest.raises(HTTPException) as raised:
+        await login(request, session=session)
+    assert raised.value.status_code == 500
 
 
 # ===== refresh =====
@@ -181,9 +181,9 @@ async def test_login_db_error_raises_500() -> None:
 @pytest.mark.asyncio
 async def test_refresh_invalid_token_raises_401() -> None:
     request = RefreshRequest(refresh_token="not.a.valid.token")
-    with pytest.raises(HTTPException) as exc:
-        await refresh(request, db=_mock_db())
-    assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as raised:
+        await refresh(request, session=_mock_db())
+    assert raised.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -194,10 +194,10 @@ async def test_refresh_wrong_token_type_raises_401() -> None:
         token_type="access",
     )
     request = RefreshRequest(refresh_token=access_token)
-    with pytest.raises(HTTPException) as exc:
-        await refresh(request, db=_mock_db())
-    assert exc.value.status_code == 401
-    assert "not a refresh" in exc.value.detail.lower()
+    with pytest.raises(HTTPException) as raised:
+        await refresh(request, session=_mock_db())
+    assert raised.value.status_code == 401
+    assert "not a refresh" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio
@@ -210,7 +210,7 @@ async def test_refresh_success_returns_new_access_token() -> None:
     )
     request = RefreshRequest(refresh_token=token)
     with patch("src.api.routes.auth.encode_token", return_value="new_access"):
-        result = await refresh(request, db=_mock_db(existing_user=MagicMock()))
+        result = await refresh(request, session=_mock_db(existing_user=MagicMock()))
 
     assert result["access_token"] == "new_access"
     assert result["refresh_token"] == token
@@ -225,9 +225,9 @@ async def test_refresh_missing_user_id_raises_401() -> None:
         token_type="refresh",
     )
     request = RefreshRequest(refresh_token=token)
-    with pytest.raises(HTTPException) as exc:
-        await refresh(request, db=_mock_db())
-    assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as raised:
+        await refresh(request, session=_mock_db())
+    assert raised.value.status_code == 401
 
 
 # ===== logout =====

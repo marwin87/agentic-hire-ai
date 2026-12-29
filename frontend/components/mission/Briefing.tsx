@@ -95,8 +95,8 @@ export default function Briefing({
   return (
     <form
       className="brief glass"
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         if (hasCv && hasCriteria && !running) onLaunch();
       }}
     >
@@ -106,15 +106,15 @@ export default function Briefing({
         </h2>
         <label
           className={`drop${dragging ? " over" : ""}${busy ? " loading" : ""}`}
-          onDragOver={(e) => {
-            e.preventDefault();
+          onDragOver={(event) => {
+            event.preventDefault();
             if (!running) setDragging(true);
           }}
           onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
+          onDrop={(event) => {
+            event.preventDefault();
             setDragging(false);
-            const file = e.dataTransfer.files[0];
+            const file = event.dataTransfer.files[0];
             if (file && !running) upload(file);
           }}
         >
@@ -123,10 +123,10 @@ export default function Briefing({
             className="sr-only"
             accept={ALLOWED_CV_ACCEPT}
             disabled={running}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
+            onChange={(event) => {
+              const file = event.target.files?.[0];
               if (file) upload(file);
-              e.target.value = "";
+              event.target.value = "";
             }}
           />
           <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -154,7 +154,7 @@ export default function Briefing({
           rows={3}
           value={criteria}
           disabled={running}
-          onChange={(e) => onCriteria(e.target.value)}
+          onChange={(event) => onCriteria(event.target.value)}
           placeholder="e.g. Python developer, remote or Warsaw"
         />
         <div className="chips" role="group" aria-label="Quick filters">
@@ -174,7 +174,7 @@ export default function Briefing({
             value={percent}
             aria-describedby="threshold-hint"
             disabled={running}
-            onChange={(e) => onPercent(Number(e.target.value))}
+            onChange={(event) => onPercent(Number(event.target.value))}
           />
           <output>{percent}%</output>
         </label>

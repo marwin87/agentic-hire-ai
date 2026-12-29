@@ -37,9 +37,9 @@ function Lane({
 }
 
 export default function JobBoard({ jobs }: { jobs: BoardJob[] }) {
-  const verified = jobs.filter((j) => j.stage !== "found");
-  const scored = jobs.filter((j) => j.stage === "scored" || j.stage === "ready");
-  const matches = jobs.filter((j) => j.stage === "ready");
+  const verified = jobs.filter((job) => job.stage !== "found");
+  const scored = jobs.filter((job) => job.stage === "scored" || job.stage === "ready");
+  const matches = jobs.filter((job) => job.stage === "ready");
 
   return (
     <section className="board" aria-label="Job board">
@@ -47,7 +47,7 @@ export default function JobBoard({ jobs }: { jobs: BoardJob[] }) {
       <Lane
         title="Verified"
         jobs={verified}
-        count={verified.filter((j) => j.stage !== "expired").length}
+        count={verified.filter((job) => job.stage !== "expired").length}
       />
       <Lane title="Scored" jobs={scored} count={scored.length} scored />
       <Lane title="Your matches" jobs={matches} count={matches.length} win scored />

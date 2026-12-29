@@ -40,17 +40,17 @@ export default function JobsPage() {
   const [clearingAll, setClearingAll] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const load = useCallback(async (p: number) => {
+  const load = useCallback(async (pageNumber: number) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/jobs?page=${p}&page_size=10`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Failed to load" }));
-        setError(err.error ?? "Failed to load jobs");
+      const response = await fetch(`/api/jobs?page=${pageNumber}&page_size=10`);
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({ error: "Failed to load" }));
+        setError(failure.error ?? "Failed to load jobs");
         return;
       }
-      const json: JobsResponse = await res.json();
+      const json: JobsResponse = await response.json();
       setData(json);
     } catch {
       setError("Could not reach the server");
@@ -68,15 +68,15 @@ export default function JobsPage() {
   async function deleteJob(jobId: string) {
     setDeletingId(jobId);
     try {
-      const res = await fetch(`/api/jobs/${jobId}`, { method: "DELETE" });
-      if (res.ok || res.status === 204) {
+      const response = await fetch(`/api/jobs/${jobId}`, { method: "DELETE" });
+      if (response.ok || response.status === 204) {
         // Re-fetch current page; if it becomes empty go back one page
         const newPage = data && data.jobs.length === 1 && page > 1 ? page - 1 : page;
         setPage(newPage);
         await load(newPage);
       } else {
-        const err = await res.json().catch(() => ({ error: "delete_failed" }));
-        setError(err.error ?? "Failed to delete job");
+        const failure = await response.json().catch(() => ({ error: "delete_failed" }));
+        setError(failure.error ?? "Failed to delete job");
       }
     } catch {
       setError("Could not reach the server");
@@ -89,13 +89,13 @@ export default function JobsPage() {
     setClearingAll(true);
     setConfirmClear(false);
     try {
-      const res = await fetch("/api/jobs", { method: "DELETE" });
-      if (res.ok) {
+      const response = await fetch("/api/jobs", { method: "DELETE" });
+      if (response.ok) {
         setPage(1);
         await load(1);
       } else {
-        const err = await res.json().catch(() => ({ error: "clear_failed" }));
-        setError(err.error ?? "Failed to clear jobs");
+        const failure = await response.json().catch(() => ({ error: "clear_failed" }));
+        setError(failure.error ?? "Failed to clear jobs");
       }
     } catch {
       setError("Could not reach the server");
@@ -220,7 +220,7 @@ export default function JobsPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page === 1}
                 className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-alt disabled:opacity-40 disabled:cursor-not-allowed transition"
               >
@@ -230,7 +230,7 @@ export default function JobsPage() {
                 Page {page} of {totalPages}
               </span>
               <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page === totalPages}
                 className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-alt disabled:opacity-40 disabled:cursor-not-allowed transition"
               >

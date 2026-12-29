@@ -19,18 +19,18 @@ from src.utils.progress import emit_job, set_progress_queue
 JOB = JobOffer(id="j1", title="AI Dev", company="Acme", url="http://x.test/1")
 
 
-def drain(q: "asyncio.Queue[Any]") -> list[dict[str, Any]]:
-    return [q.get_nowait() for _ in range(q.qsize())]
+def drain(progress_queue: "asyncio.Queue[Any]") -> list[dict[str, Any]]:
+    return [progress_queue.get_nowait() for _ in range(progress_queue.qsize())]
 
 
 def listen() -> "asyncio.Queue[Any]":
-    q: asyncio.Queue[Any] = asyncio.Queue()
-    set_progress_queue(q)
-    return q
+    progress_queue: asyncio.Queue[Any] = asyncio.Queue()
+    set_progress_queue(progress_queue)
+    return progress_queue
 
 
-def job_data(q: "asyncio.Queue[Any]") -> list[dict[str, Any]]:
-    return [e["data"] for e in drain(q) if e["type"] == "job"]
+def job_data(progress_queue: "asyncio.Queue[Any]") -> list[dict[str, Any]]:
+    return [event["data"] for event in drain(progress_queue) if event["type"] == "job"]
 
 
 def state(**values: object) -> AgenticHireState:
@@ -48,9 +48,9 @@ def orchestrator_for(rating: MatchRating) -> OrchestratorAgent:
 
 @pytest.mark.asyncio
 async def test_emit_job_shape() -> None:
-    q = listen()
+    progress_queue = listen()
     await emit_job("scout", JOB, "found")
-    assert drain(q) == [
+    assert drain(progress_queue) == [
         {
             "type": "job",
             "node": "scout",
@@ -73,13 +73,13 @@ async def test_emit_job_without_queue_is_noop() -> None:
 
 @pytest.mark.asyncio
 async def test_validation_reports_active_and_expired() -> None:
-    q = listen()
+    progress_queue = listen()
     factory = MagicMock()
     factory.job_validator.is_job_valid = AsyncMock(side_effect=[True, False])
     other = JOB.model_copy(update={"id": "j2", "url": "http://x.test/2"})
     with patch("src.graph.get_agent_factory", return_value=factory):
         await validate_and_limit_jobs_node(state(found_jobs=[JOB, other], max_offers=5))
-    assert [(d["id"], d["stage"]) for d in job_data(q)] == [
+    assert [(data["id"], data["stage"]) for data in job_data(progress_queue)] == [
         ("j1", "active"),
         ("j2", "expired"),
     ]
@@ -88,10 +88,10 @@ async def test_validation_reports_active_and_expired() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("score, shortlisted", [(0.85, True), (0.2, False)])
 async def test_orchestrator_reports_score(score: float, shortlisted: bool) -> None:
-    q = listen()
+    progress_queue = listen()
     agent = orchestrator_for(MatchRating(score=score, reasoning="r"))
     await agent(state(valid_jobs=[JOB]))
-    [data] = job_data(q)
+    [data] = job_data(progress_queue)
     assert (data["stage"], data["score"], data["shortlisted"]) == (
         "scored",
         score,
@@ -101,11 +101,11 @@ async def test_orchestrator_reports_score(score: float, shortlisted: bool) -> No
 
 @pytest.mark.asyncio
 async def test_tailor_reports_ready() -> None:
-    q = listen()
+    progress_queue = listen()
     llm = MagicMock()
     llm.ainvoke = AsyncMock(return_value=MagicMock(content="Worth applying."))
     await TailorAgent(llm=llm)(state(shortlisted_jobs=[JOB], resume_context=""))
-    assert [d["stage"] for d in job_data(q)] == ["ready"]
+    assert [data["stage"] for data in job_data(progress_queue)] == ["ready"]
 
 
 @pytest.mark.asyncio
@@ -161,6 +161,8 @@ async def test_stream_forwards_job_events_and_fit_fields() -> None:
             async for chunk in response.body_iterator
         ]
 
-    assert [e["data"]["stage"] for e in events if e["status"] == "job"] == ["found"]
+    assert [event["data"]["stage"] for event in events if event["status"] == "job"] == [
+        "found"
+    ]
     [match] = events[-1]["data"]["shortlisted_jobs"]
     assert (match["strengths"], match["gaps"]) == (["Python"], ["K8s"])

@@ -36,7 +36,7 @@ export function useWorkflowStream() {
   useEffect(() => {
     // Browser-only value: reading it during render would break hydration
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState((prev) => ({ ...prev, ...loadSession() }));
+    setState((previous) => ({ ...previous, ...loadSession() }));
   }, []);
 
   // Keep what has arrived, once a run is over
@@ -58,23 +58,23 @@ export function useWorkflowStream() {
 
     setState({ ...makeInitialState(), isStreaming: true });
     const fail = (error: string) =>
-      setState((prev) => ({ ...prev, error, active: null, isStreaming: false }));
+      setState((previous) => ({ ...previous, error, active: null, isStreaming: false }));
 
     try {
-      const res = await fetch("/api/workflow/stream", {
+      const response = await fetch("/api/workflow/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ criteria, score_threshold: scoreThreshold }),
         signal: controller.signal,
       });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "stream_error" }));
-        return fail(err.error ?? "Failed to start workflow");
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({ error: "stream_error" }));
+        return fail(failure.error ?? "Failed to start workflow");
       }
-      if (!res.body) return fail("No response body");
+      if (!response.body) return fail("No response body");
 
-      const reader = res.body.getReader();
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let finished = false;
@@ -98,8 +98,8 @@ export function useWorkflowStream() {
 
           if (event.node === "workflow" && event.status === "complete") {
             finished = true;
-            setState((prev) => ({
-              ...prev,
+            setState((previous) => ({
+              ...previous,
               finalResult: event.data as unknown as OrchestrateResponse,
               active: null,
               isStreaming: false,
@@ -107,21 +107,21 @@ export function useWorkflowStream() {
             continue;
           }
           if (event.status === "error") finished = true;
-          const at = Math.floor((Date.now() - started) / 1000);
-          setState((prev) => applyEvent(prev, event, at));
+          const elapsedSeconds = Math.floor((Date.now() - started) / 1000);
+          setState((previous) => applyEvent(previous, event, elapsedSeconds));
         }
       }
 
       if (!finished) fail(DROPPED);
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return;
-      fail((err as Error).message || "Stream error");
+    } catch (error) {
+      if ((error as Error).name === "AbortError") return;
+      fail((error as Error).message || "Stream error");
     }
   }, []);
 
   const abortWorkflow = useCallback(() => {
     abortRef.current?.abort();
-    setState((prev) => ({ ...prev, active: null, isStreaming: false }));
+    setState((previous) => ({ ...previous, active: null, isStreaming: false }));
   }, []);
 
   const clearResults = useCallback(() => {

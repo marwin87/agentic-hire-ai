@@ -90,8 +90,8 @@ class TailorAgent:
             if job.url:
                 try:
                     portal = urlparse(job.url).netloc.replace("www.", "")
-                except Exception as e:
-                    logger.debug(f"Failed to parse URL {job.url}: {e}")
+                except Exception as error:
+                    logger.debug(f"Failed to parse URL {job.url}: {error}")
 
             found_job_offer = f"{portal} -> {job.url}\n\n{response.content}"
 

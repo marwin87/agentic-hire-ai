@@ -48,7 +48,9 @@ def state(**extra: Any) -> AgenticHireState:
 
 def tool_outputs(agent: ScoutAgent) -> list[str]:
     messages: list[BaseMessage] = agent.llm.ainvoke.call_args.args[0]
-    return [str(m.content) for m in messages if isinstance(m, ToolMessage)]
+    return [
+        str(message.content) for message in messages if isinstance(message, ToolMessage)
+    ]
 
 
 async def test_runs_requested_tools_and_skips_already_seen_offers(

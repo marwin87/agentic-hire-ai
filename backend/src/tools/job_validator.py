@@ -44,8 +44,8 @@ class JobValidator:
         entry = self._cache.get(url)
         if entry is None:
             return None
-        result, ts = entry
-        if time.monotonic() - ts > config.validator_cache_ttl_s:
+        result, cached_at = entry
+        if time.monotonic() - cached_at > config.validator_cache_ttl_s:
             del self._cache[url]
             return None
         return result
@@ -157,8 +157,10 @@ class JobValidator:
         try:
             result = await self.validate_job_with_reason(job)
             return result.is_valid
-        except Exception as e:
-            logger.error(f"[JOB_VALIDATOR] Validation error for {job.url}: {str(e)}")
+        except Exception as error:
+            logger.error(
+                f"[JOB_VALIDATOR] Validation error for {job.url}: {str(error)}"
+            )
             return False
 
     async def _invoke_llm_with_retry(
@@ -174,16 +176,16 @@ class JobValidator:
                 )
                 result: ExpirationCheck = await self.checker.ainvoke(prompt)
                 return result
-            except Exception as e:
+            except Exception as error:
                 if attempt < config.validator_max_retries - 1:
                     backoff = 2**attempt
                     logger.warning(
-                        f"[JOB_VALIDATOR] LLM call failed, retrying in {backoff}s: {str(e)}"
+                        f"[JOB_VALIDATOR] LLM call failed, retrying in {backoff}s: {str(error)}"
                     )
                     await asyncio.sleep(backoff)
                 else:
                     logger.error(
-                        f"[JOB_VALIDATOR] LLM call failed after {config.validator_max_retries} attempts: {str(e)}"
+                        f"[JOB_VALIDATOR] LLM call failed after {config.validator_max_retries} attempts: {str(error)}"
                     )
                     return None
         return None

@@ -24,14 +24,14 @@ def test_ingestion_reports_each_stage_without_cv_text(tmp_path: Path) -> None:
     manager = CVVectorManager(MagicMock(), embeddings, user_id, str(tmp_path))
     factory = MagicMock()
     factory.return_value.__aenter__.return_value = AsyncMock()
-    repo = "src.tools.vectordb.CVEmbeddingRepository"
+    repository_path = "src.tools.vectordb.CVEmbeddingRepository"
 
     with (
         patch.object(CVVectorManager, "_docx_to_markdown", return_value=CV_TEXT),
         patch.object(CVVectorManager, "_detect_if_cv_from_text"),
         patch("src.tools.vectordb.get_session_factory", return_value=factory),
-        patch(f"{repo}.delete_by_user", AsyncMock()),
-        patch(f"{repo}.bulk_insert", AsyncMock()),
+        patch(f"{repository_path}.delete_by_user", AsyncMock()),
+        patch(f"{repository_path}.bulk_insert", AsyncMock()),
     ):
         cv_log.start(user_id, "Received")
         asyncio.run(manager.ingest_cv_async(str(path)))

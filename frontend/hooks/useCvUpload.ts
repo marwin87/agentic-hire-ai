@@ -49,9 +49,9 @@ export function useCvUpload() {
     stopPolling();
     pollRef.current = setInterval(async () => {
       try {
-        const res = await fetch("/api/cv/status", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
+        const response = await fetch("/api/cv/status", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
         setLog(cvLines(data));
         if (data.ingestion_status === "completed") {
           stopPolling();
@@ -69,7 +69,7 @@ export function useCvUpload() {
   // Check on mount whether the user already has a CV (and its ingestion state)
   useEffect(() => {
     fetch("/api/cv/status")
-      .then((r) => r.json())
+      .then((response) => response.json())
       .then((data) => {
         setLog(cvLines(data));
         if (!data.has_cv) {
@@ -108,9 +108,9 @@ export function useCvUpload() {
     const formData = new FormData();
     formData.append("file", file);
     try {
-      const res = await fetch("/api/cv/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (!res.ok) {
+      const response = await fetch("/api/cv/upload", { method: "POST", body: formData });
+      const data = await response.json();
+      if (!response.ok) {
         setStatus({ type: "error", message: data.detail ?? "Upload failed." });
         return;
       }

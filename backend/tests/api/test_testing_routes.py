@@ -25,11 +25,11 @@ class TestEmailBody:
 def _mock_db(user: object = None) -> AsyncMock:
     mock_result = MagicMock()
     mock_result.scalar_one_or_none.return_value = user
-    db = AsyncMock()
-    db.execute = AsyncMock(return_value=mock_result)
-    db.commit = AsyncMock()
-    db.add = MagicMock()
-    return db
+    session = AsyncMock()
+    session.execute = AsyncMock(return_value=mock_result)
+    session.commit = AsyncMock()
+    session.add = MagicMock()
+    return session
 
 
 # ===== _require_debug =====
@@ -38,9 +38,9 @@ def _mock_db(user: object = None) -> AsyncMock:
 def test_require_debug_raises_404_when_debug_false() -> None:
     with patch("src.api.routes.testing.config") as mock_cfg:
         mock_cfg.debug_mode = False
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(HTTPException) as raised:
             _require_debug()
-    assert exc.value.status_code == 404
+    assert raised.value.status_code == 404
 
 
 def test_require_debug_passes_when_debug_true() -> None:
@@ -54,18 +54,18 @@ def test_require_debug_passes_when_debug_true() -> None:
 
 @pytest.mark.asyncio
 async def test_resolve_user_raises_404_when_not_found() -> None:
-    db = _mock_db(user=None)
-    with pytest.raises(HTTPException) as exc:
-        await _resolve_user("ghost@example.com", db)
-    assert exc.value.status_code == 404
+    session = _mock_db(user=None)
+    with pytest.raises(HTTPException) as raised:
+        await _resolve_user("ghost@example.com", session)
+    assert raised.value.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_resolve_user_returns_user_when_found() -> None:
     mock_user = MagicMock()
     mock_user.email = "found@example.com"
-    db = _mock_db(user=mock_user)
-    result = await _resolve_user("found@example.com", db)
+    session = _mock_db(user=mock_user)
+    result = await _resolve_user("found@example.com", session)
     assert result is mock_user
 
 
@@ -74,11 +74,11 @@ async def test_resolve_user_returns_user_when_found() -> None:
 
 @pytest.mark.asyncio
 async def test_delete_test_user_executes_delete_and_commits() -> None:
-    db = _mock_db()
+    session = _mock_db()
     body = TestEmailBody("user@example.com")
-    await delete_test_user(body=body, db=db, _=None)  # type: ignore[arg-type]
-    db.execute.assert_called_once()
-    db.commit.assert_called_once()
+    await delete_test_user(body=body, session=session, _=None)  # type: ignore[arg-type]
+    session.execute.assert_called_once()
+    session.commit.assert_called_once()
 
 
 # ===== seed_test_job =====
@@ -88,11 +88,11 @@ async def test_delete_test_user_executes_delete_and_commits() -> None:
 async def test_seed_test_job_adds_job_and_commits() -> None:
     mock_user = MagicMock()
     mock_user.id = uuid4()
-    db = _mock_db(user=mock_user)
+    session = _mock_db(user=mock_user)
     body = TestEmailBody("user@example.com")
-    await seed_test_job(body=body, db=db, _=None)  # type: ignore[arg-type]
-    db.add.assert_called_once()
-    db.commit.assert_called_once()
+    await seed_test_job(body=body, session=session, _=None)  # type: ignore[arg-type]
+    session.add.assert_called_once()
+    session.commit.assert_called_once()
 
 
 # ===== seed_test_cv_file =====
@@ -102,8 +102,8 @@ async def test_seed_test_job_adds_job_and_commits() -> None:
 async def test_seed_test_cv_file_adds_cv_and_commits() -> None:
     mock_user = MagicMock()
     mock_user.id = uuid4()
-    db = _mock_db(user=mock_user)
+    session = _mock_db(user=mock_user)
     body = TestEmailBody("user@example.com")
-    await seed_test_cv_file(body=body, db=db, _=None)  # type: ignore[arg-type]
-    db.add.assert_called_once()
-    db.commit.assert_called_once()
+    await seed_test_cv_file(body=body, session=session, _=None)  # type: ignore[arg-type]
+    session.add.assert_called_once()
+    session.commit.assert_called_once()

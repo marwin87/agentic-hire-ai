@@ -20,7 +20,7 @@ def _patch_all() -> list:
 
 def test_agent_factory_creates_all_agents() -> None:
     patches = _patch_all()
-    mocks = [p.start() for p in patches]
+    mocks = [patcher.start() for patcher in patches]
     try:
         factory = AgentFactory()
         assert factory.scout is mocks[3].return_value
@@ -28,44 +28,44 @@ def test_agent_factory_creates_all_agents() -> None:
         assert factory.tailor is mocks[5].return_value
         assert factory.job_validator is mocks[6].return_value
     finally:
-        for p in patches:
-            p.stop()
+        for patcher in patches:
+            patcher.stop()
 
 
 def test_agent_factory_uses_provided_user_id() -> None:
     user_id = uuid4()
     patches = _patch_all()
-    [p.start() for p in patches]
+    [patcher.start() for patcher in patches]
     try:
         factory = AgentFactory(user_id=user_id)
         assert factory.user_id == user_id
     finally:
-        for p in patches:
-            p.stop()
+        for patcher in patches:
+            patcher.stop()
 
 
 def test_agent_factory_generates_default_user_id_when_none() -> None:
     patches = _patch_all()
-    [p.start() for p in patches]
+    [patcher.start() for patcher in patches]
     try:
         factory = AgentFactory(user_id=None)
         assert factory.user_id is not None
     finally:
-        for p in patches:
-            p.stop()
+        for patcher in patches:
+            patcher.stop()
 
 
 def test_get_agent_factory_returns_cached_instance() -> None:
     get_agent_factory.cache_clear()
     patches = _patch_all()
-    [p.start() for p in patches]
+    [patcher.start() for patcher in patches]
     try:
-        f1 = get_agent_factory()
-        f2 = get_agent_factory()
-        assert f1 is f2
+        first_factory = get_agent_factory()
+        second_factory = get_agent_factory()
+        assert first_factory is second_factory
     finally:
-        for p in patches:
-            p.stop()
+        for patcher in patches:
+            patcher.stop()
         get_agent_factory.cache_clear()
 
 
@@ -73,12 +73,12 @@ def test_get_agent_factory_scopes_by_user_id() -> None:
     get_agent_factory.cache_clear()
     uid1, uid2 = uuid4(), uuid4()
     patches = _patch_all()
-    [p.start() for p in patches]
+    [patcher.start() for patcher in patches]
     try:
-        f1 = get_agent_factory(user_id=uid1)
-        f2 = get_agent_factory(user_id=uid2)
-        assert f1 is not f2
+        first_factory = get_agent_factory(user_id=uid1)
+        second_factory = get_agent_factory(user_id=uid2)
+        assert first_factory is not second_factory
     finally:
-        for p in patches:
-            p.stop()
+        for patcher in patches:
+            patcher.stop()
         get_agent_factory.cache_clear()

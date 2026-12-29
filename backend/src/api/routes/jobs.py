@@ -61,13 +61,13 @@ async def get_jobs(
         job_score_tuples = await JobRepository.get_jobs_with_scores(
             session, user_id, limit=page_size, offset=offset
         )
-    except Exception as e:
+    except Exception as error:
         logger.opt(exception=True).error(
-            f"Database error in GET /jobs: {type(e).__name__}: {repr(e)}"
+            f"Database error in GET /jobs: {type(error).__name__}: {repr(error)}"
         )
         raise HTTPException(
             status_code=503, detail="Job service temporarily unavailable"
-        ) from e
+        ) from error
 
     # Build response
     jobs_list: list[JobListItemResponse] = [

@@ -7,21 +7,21 @@ export default function Sky({ focus }: { focus: number }) {
       <div className="orbit" />
       <div className="orbit o2" />
       <div className="planet" />
-      {Array.from({ length: 60 }, (_, i) => {
+      {Array.from({ length: 60 }, (_, index) => {
         // fixed pseudo-random spread, identical on server and client
-        const t = 24 + ((i * 7) % 30);
-        const size = `${2 + (i % 3)}px`;
+        const duration = 24 + ((index * 7) % 30);
+        const size = `${2 + (index % 3)}px`;
         return (
           <i
-            key={i}
+            key={index}
             className="mote"
             style={{
-              left: `${((i * 618) % 1000) / 10}%`,
-              top: `${100 + (i % 5) * 2}%`,
+              left: `${((index * 618) % 1000) / 10}%`,
+              top: `${100 + (index % 5) * 2}%`,
               width: size,
               height: size,
-              animationDuration: `${t}s`,
-              animationDelay: `-${((i * 37) % (t * 10)) / 10}s`,
+              animationDuration: `${duration}s`,
+              animationDelay: `-${((index * 37) % (duration * 10)) / 10}s`,
             }}
           />
         );

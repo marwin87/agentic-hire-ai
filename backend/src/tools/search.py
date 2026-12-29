@@ -57,15 +57,15 @@ async def job_search_tool(query: str) -> str:
                 logger.debug(f"[ORIO] Results preview: {str(results)[:500]}")
                 return str(results)
 
-        except httpx.HTTPError as e:
-            logger.error(f"[ORIO] HTTP Error on attempt {attempt + 1}: {str(e)}")
+        except httpx.HTTPError as error:
+            logger.error(f"[ORIO] HTTP Error on attempt {attempt + 1}: {str(error)}")
             if attempt == max_retries - 1:
-                return f"Error connecting to OrioSearch: {str(e)}"
-        except Exception as e:
+                return f"Error connecting to OrioSearch: {str(error)}"
+        except Exception as error:
             logger.opt(exception=True).error(
-                f"[ORIO] Unexpected error on attempt {attempt + 1}: {str(e)}"
+                f"[ORIO] Unexpected error on attempt {attempt + 1}: {str(error)}"
             )
             if attempt == max_retries - 1:
-                return f"Error in job search: {str(e)}"
+                return f"Error in job search: {str(error)}"
 
     return "Failed to connect to OrioSearch after multiple attempts."

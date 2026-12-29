@@ -169,8 +169,14 @@ async def test_job_repository_delete_by_id_not_found() -> None:
 async def test_job_repository_delete_all_by_user() -> None:
     uid = uuid4()
     jobs = [
-        Job(id=f"j{i}", user_id=uid, title=f"Job {i}", company="C", url="http://x.com")
-        for i in range(3)
+        Job(
+            id=f"j{index}",
+            user_id=uid,
+            title=f"Job {index}",
+            company="C",
+            url="http://x.com",
+        )
+        for index in range(3)
     ]
     session = _session(scalars_list=jobs)
     count = await JobRepository.delete_all_by_user(session, uid)

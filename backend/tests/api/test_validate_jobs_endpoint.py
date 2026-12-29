@@ -98,9 +98,9 @@ def test_validate_jobs_all_fail(mock_factory_fn: MagicMock, client: TestClient) 
     data = response.json()
     assert len(data["valid_jobs"]) == 0
     assert len(data["rejected_jobs"]) == 2
-    for rj in data["rejected_jobs"]:
-        assert rj["reason_code"] == "HTTP_ERROR"
-        assert rj["reason_text"] == "HTTP 404 error accessing job page"
+    for rejected in data["rejected_jobs"]:
+        assert rejected["reason_code"] == "HTTP_ERROR"
+        assert rejected["reason_text"] == "HTTP 404 error accessing job page"
 
 
 # ---------------------------------------------------------------------------
@@ -236,10 +236,10 @@ def test_validate_jobs_http_error_reason_code(
 
     assert response.status_code == 200
     data = response.json()
-    rj = data["rejected_jobs"][0]
-    assert rj["reason_code"] == "HTTP_ERROR"
-    assert "403" in rj["reason_text"]
-    assert rj["validation_duration_ms"] == 150
+    rejected = data["rejected_jobs"][0]
+    assert rejected["reason_code"] == "HTTP_ERROR"
+    assert "403" in rejected["reason_text"]
+    assert rejected["validation_duration_ms"] == 150
 
 
 # ---------------------------------------------------------------------------
@@ -288,13 +288,13 @@ def test_validate_jobs_rejected_job_has_all_fields(
     response = client.post("/api/validate_jobs", json={"jobs": [job]})
 
     assert response.status_code == 200
-    rj = response.json()["rejected_jobs"][0]
-    assert rj["id"] == "test-id"
-    assert rj["title"] == "Test Role"
-    assert rj["company"] == "ACME"
-    assert rj["reason_code"] == "JOB_EXPIRED"
-    assert rj["reason_text"] == "No longer accepting applications"
-    assert rj["validation_duration_ms"] == 420
+    rejected = response.json()["rejected_jobs"][0]
+    assert rejected["id"] == "test-id"
+    assert rejected["title"] == "Test Role"
+    assert rejected["company"] == "ACME"
+    assert rejected["reason_code"] == "JOB_EXPIRED"
+    assert rejected["reason_text"] == "No longer accepting applications"
+    assert rejected["validation_duration_ms"] == 420
 
 
 # ---------------------------------------------------------------------------

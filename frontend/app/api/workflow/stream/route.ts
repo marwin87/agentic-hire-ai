@@ -26,9 +26,9 @@ export async function POST(request: NextRequest) {
       },
       body: JSON.stringify(body),
     });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "backend_unreachable";
-    return NextResponse.json({ error: `Backend unreachable: ${msg}` }, { status: 503 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "backend_unreachable";
+    return NextResponse.json({ error: `Backend unreachable: ${message}` }, { status: 503 });
   }
 
   if (!upstream.ok) {

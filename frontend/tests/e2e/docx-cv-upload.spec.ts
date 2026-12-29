@@ -32,11 +32,11 @@ test.describe("docx cv upload — browser-level acceptance", () => {
   test.beforeEach(async ({ page, request }) => {
     // Timestamp + random hex: prevents collisions between parallel workers
     testEmail = `docx-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
-    const res = await request.post(`${BACKEND_URL}/api/signup`, {
+    const response = await request.post(`${BACKEND_URL}/api/signup`, {
       data: { email: testEmail, password: PASSWORD, password_confirm: PASSWORD },
     });
-    expect(res.status()).toBe(200);
-    const { access_token: accessToken } = (await res.json()) as {
+    expect(response.status()).toBe(200);
+    const { access_token: accessToken } = (await response.json()) as {
       access_token: string;
     };
 

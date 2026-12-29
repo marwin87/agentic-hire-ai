@@ -75,7 +75,7 @@ async def test_sync_workflow_persists_match_score_to_db(
     assert jobs_response.status_code == 200
 
     jobs_data = jobs_response.json()
-    found = next((j for j in jobs_data["jobs"] if j["id"] == job_id), None)
+    found = next((job for job in jobs_data["jobs"] if job["id"] == job_id), None)
     assert found is not None, f"Job {job_id} not returned by GET /api/jobs"
     assert found["match_score"] is not None, (
         "match_score is None — evaluation was not persisted to the DB"
@@ -149,7 +149,7 @@ async def test_streaming_workflow_persists_match_score_to_db(
     assert jobs_response.status_code == 200
 
     jobs_data = jobs_response.json()
-    found = next((j for j in jobs_data["jobs"] if j["id"] == job_id), None)
+    found = next((job for job in jobs_data["jobs"] if job["id"] == job_id), None)
     assert found is not None, f"Job {job_id} not returned by GET /api/jobs"
     assert found["match_score"] is not None, (
         "match_score is None — streaming persistence did not commit to the DB"

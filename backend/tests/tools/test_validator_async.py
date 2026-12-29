@@ -345,10 +345,13 @@ def test_cache_ttl_evicts_stale_entries(
     assert validator._cache_get(sample_job.url) is True
 
     # Age the entry beyond TTL by back-dating its timestamp
-    result, ts = validator._cache[sample_job.url]
+    result, cached_at = validator._cache[sample_job.url]
     from src.config.settings import config
 
-    validator._cache[sample_job.url] = (result, ts - config.validator_cache_ttl_s - 1)
+    validator._cache[sample_job.url] = (
+        result,
+        cached_at - config.validator_cache_ttl_s - 1,
+    )
 
     # Stale entry should be evicted and None returned
     assert validator._cache_get(sample_job.url) is None

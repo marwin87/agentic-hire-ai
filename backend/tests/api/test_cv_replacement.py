@@ -16,8 +16,8 @@ def files(tmp_path: Path, user_id: Any) -> tuple[Path, Path, Path, Path]:
     new = tmp_path / "resume_20260202_000000.pdf"
     old_text = tmp_path / f"cv_text_{user_id}_oldhash.md"
     new_text = tmp_path / f"cv_text_{user_id}_newhash.md"
-    for f in (old, new, old_text, new_text):
-        f.write_text("x")
+    for path in (old, new, old_text, new_text):
+        path.write_text("x")
     return old, new, old_text, new_text
 
 
@@ -69,7 +69,7 @@ def test_status_of_a_failed_upload_names_the_cv_still_in_use() -> None:
         patch(f"{REPO}.get_latest_by_user", AsyncMock(return_value=failed)),
         patch(f"{REPO}.get_latest_ingested", AsyncMock(return_value=previous)),
     ):
-        body = asyncio.run(cv_status(user=MagicMock(), db=AsyncMock()))
+        body = asyncio.run(cv_status(user=MagicMock(), session=AsyncMock()))
 
     assert body["ingestion_status"] == "failed"
     assert body["previous_filename"] == "old.docx"

@@ -140,7 +140,7 @@ async def test_sse_disconnect_leaves_no_orphan_evaluation(
     assert jobs_response.status_code == 200
 
     jobs_data = jobs_response.json()
-    found = next((j for j in jobs_data["jobs"] if j["id"] == job_id), None)
+    found = next((job for job in jobs_data["jobs"] if job["id"] == job_id), None)
     match_score_val = found["match_score"] if found else "N/A (job not in DB)"
     assert found is None or found["match_score"] is None, (
         f"Orphan evaluation detected for job {job_id!r}: "

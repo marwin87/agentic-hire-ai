@@ -34,10 +34,10 @@ h1{font-size:74px;line-height:1.06;font-weight:200;letter-spacing:-.02em;margin:
 .s{font-size:23px;color:#b6bbc3;line-height:1.5}
 .a{top:0;width:262px;height:592px;text-align:center}
 .a img{position:absolute;left:50%;translate:-50% 0;filter:drop-shadow(0 16px 16px #2b2d3144)}
-.disc{position:absolute;left:19px;bottom:31px;width:224px;height:224px;border-radius:50%;transform:perspective(700px) rotateX(74deg);background:radial-gradient(closest-side,#1a1d22 55%,color-mix(in srgb,var(--c) 40%,#1a1d22));box-shadow:0 0 0 4px var(--c),0 30px 50px -10px #2b2d3155}
+.disc{position:absolute;left:19px;bottom:31px;width:224px;height:224px;border-radius:50%;transform:perspective(700px) rotateX(74deg);background:radial-gradient(closest-side,#1a1d22 55%,color-mix(in srgb,var(--tone) 40%,#1a1d22));box-shadow:0 0 0 4px var(--tone),0 30px 50px -10px #2b2d3155}
 h3{position:absolute;bottom:46px;width:100%;font-size:19px;letter-spacing:.24em;text-transform:uppercase}
-.a p{position:absolute;bottom:20px;width:100%;font-size:17px;font-weight:600;color:var(--c)}
-.w{top:452px;width:40px;height:5px;border-radius:5px;background:var(--c)}
+.a p{position:absolute;bottom:20px;width:100%;font-size:17px;font-weight:600;color:var(--tone)}
+.w{top:452px;width:40px;height:5px;border-radius:5px;background:var(--tone)}
 </style>
 """
 
@@ -54,23 +54,25 @@ TEXT = """<div class="t"><p class="logo">Agentic<b>Hire</b> AI</p>
 
 def agents() -> str:
     html = ""
-    for i, (avatar, name, does, colour, height, bottom) in enumerate(CREW):
+    for index, (avatar, name, does, colour, height, bottom) in enumerate(CREW):
         image = (AVATARS / f"{avatar}_avatar.webp").as_uri()
         html += (
-            f'<div class="a" style="--c:{colour};left:{745 + i * 262}px">'
+            f'<div class="a" style="--tone:{colour};left:{745 + index * 262}px">'
             f'<div class="disc"></div><img src="{image}" '
             f'style="height:{height}px;bottom:{bottom}px"><h3>{name}</h3><p>{does}</p></div>'
         )
-        if i < len(CREW) - 1:
-            html += f'<i class="w" style="--c:{colour};left:{980 + i * 262}px"></i>'
+        if index < len(CREW) - 1:
+            html += (
+                f'<i class="w" style="--tone:{colour};left:{980 + index * 262}px"></i>'
+            )
     return html
 
 
 def main() -> None:
-    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
-        card = Path(tmp) / "banner.html"
+    with tempfile.TemporaryDirectory() as temp_dir, sync_playwright() as playwright:
+        card = Path(temp_dir) / "banner.html"
         card.write_text(STYLE + BACKDROP + TEXT + agents(), encoding="utf-8")
-        browser = p.chromium.launch()
+        browser = playwright.chromium.launch()
         page = browser.new_page(
             viewport={"width": 1808, "height": 592}, device_scale_factor=2
         )

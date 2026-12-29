@@ -63,6 +63,7 @@ Hooks defined in `.pre-commit-config.yaml`:
 - **Format:** `ruff format` (line length 88).
 - **Type hints:** Mandatory. Use `typing.Annotated` for LangGraph reducer operators (`operator.add`, custom reducers).
 - **Naming:** Lowercase snake_case for functions and variables; PascalCase for classes and Pydantic models. Tool names lowercase (e.g., `job_search_tool`).
+- **Descriptive names:** no single-letter names except `_`, no `exc`/`res`/`err`-style abbreviations (ESLint checks the length in `frontend/`).
 - **Imports:** Prefer `from typing import` and `from src.schema import` for consistent module structure.
 
 ## Testing Guidelines

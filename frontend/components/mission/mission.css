@@ -11,20 +11,20 @@
   --ok: var(--color-success);
   --bad: var(--color-danger);
 }
-.mc [data-a="0"] {
-  --c: var(--agent-1);
+.mc [data-agent="0"] {
+  --tone: var(--agent-1);
   --next: var(--agent-2);
 }
-.mc [data-a="1"] {
-  --c: var(--agent-2);
+.mc [data-agent="1"] {
+  --tone: var(--agent-2);
   --next: var(--agent-3);
 }
-.mc [data-a="2"] {
-  --c: var(--agent-3);
+.mc [data-agent="2"] {
+  --tone: var(--agent-3);
   --next: var(--agent-4);
 }
-.mc [data-a="3"] {
-  --c: var(--agent-4);
+.mc [data-agent="3"] {
+  --tone: var(--agent-4);
   --next: var(--agent-4);
 }
 .mc .glass {
@@ -322,7 +322,7 @@
   top: 30px;
   bottom: 106px;
   border-radius: 200px 200px 0 0;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--c) 16%, transparent));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--tone) 16%, transparent));
   opacity: 0.45;
   transition: 0.5s;
   z-index: -1;
@@ -341,10 +341,10 @@
   background: radial-gradient(
     closest-side,
     var(--card) 55%,
-    color-mix(in srgb, var(--c) 28%, var(--card)) 100%
+    color-mix(in srgb, var(--tone) 28%, var(--card)) 100%
   );
   box-shadow:
-    0 0 0 3px var(--c),
+    0 0 0 3px var(--tone),
     0 30px 50px -10px #2b2d3155;
 }
 .mc .disc::after {
@@ -353,10 +353,10 @@
   inset: -22px;
   border-radius: 50%;
   background: conic-gradient(
-    var(--c),
+    var(--tone),
     transparent 30%,
     transparent 50%,
-    var(--c) 50%,
+    var(--tone) 50%,
     transparent 80%
   );
   -webkit-mask: radial-gradient(closest-side, #0000 91%, #000 93%);
@@ -380,15 +380,15 @@
   filter: saturate(0.55) drop-shadow(0 14px 14px #2b2d3133);
   animation: mc-breathe 5s ease-in-out infinite;
 }
-.mc [data-a="1"] .figure {
+.mc [data-agent="1"] .figure {
   height: 247px;
   bottom: 78px;
   animation-delay: -1.3s;
 }
-.mc [data-a="2"] .figure {
+.mc [data-agent="2"] .figure {
   animation-delay: -2.6s;
 }
-.mc [data-a="3"] .figure {
+.mc [data-agent="3"] .figure {
   animation-delay: -3.7s;
 }
 .mc .plate {
@@ -424,8 +424,8 @@
 .mc .stage.hear .figure {
   opacity: 1;
   scale: 1.05;
-  filter: drop-shadow(0 0 2px var(--c))
-    drop-shadow(0 0 18px color-mix(in srgb, var(--c) 70%, transparent));
+  filter: drop-shadow(0 0 2px var(--tone))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--tone) 70%, transparent));
 }
 .mc .agent.working::before {
   opacity: 1;
@@ -436,7 +436,7 @@
 }
 .mc .agent.working .plate span,
 .mc .agent.done .plate span {
-  color: var(--c);
+  color: var(--tone);
 }
 .mc .holo {
   position: absolute;
@@ -446,20 +446,20 @@
   padding: 10px 12px;
   border-radius: 14px;
   background: var(--card);
-  border: 1.5px solid var(--c);
-  box-shadow: 0 0 30px -8px var(--c);
+  border: 1.5px solid var(--tone);
+  box-shadow: 0 0 30px -8px var(--tone);
   opacity: 0;
   scale: 0.7;
   transition: 0.35s;
   pointer-events: none;
   z-index: 3;
 }
-.mc [data-a="1"] .holo {
+.mc [data-agent="1"] .holo {
   left: 50%;
   margin-left: -102px;
   top: 40px;
 }
-.mc [data-a="3"] .holo {
+.mc [data-agent="3"] .holo {
   left: auto;
   right: 58%;
 }
@@ -471,8 +471,8 @@
   display: block;
   width: 100%;
   height: 52px;
-  fill: var(--c);
-  stroke: var(--c);
+  fill: var(--tone);
+  stroke: var(--tone);
 }
 .mc .holo p {
   font:
@@ -520,8 +520,8 @@
   bottom: 101px;
   height: 4px;
   border-radius: 4px;
-  background: var(--c);
-  color: var(--c);
+  background: var(--tone);
+  color: var(--tone);
   opacity: 0.5;
   animation: mc-hue 2.4s ease-in-out infinite alternate;
 }
@@ -561,7 +561,7 @@
   height: 340px;
   left: -170px;
   top: -170px;
-  border: 2px solid var(--c);
+  border: 2px solid var(--tone);
   opacity: 0;
   animation: mc-wave 3.6s ease-out infinite;
 }
@@ -578,10 +578,10 @@
   top: -190px;
   background: conic-gradient(
     transparent,
-    var(--c) 22%,
+    var(--tone) 22%,
     transparent 23%,
     transparent 50%,
-    var(--c) 72%,
+    var(--tone) 72%,
     transparent 73%
   );
   -webkit-mask: radial-gradient(closest-side, #0000 96%, #000 97%);
@@ -600,8 +600,8 @@
   width: 5px;
   height: 5px;
   top: 230px;
-  background: var(--c);
-  box-shadow: 0 0 10px 2px var(--c);
+  background: var(--tone);
+  box-shadow: 0 0 10px 2px var(--tone);
   animation: mc-spark 2.2s ease-in infinite;
 }
 /* light that glides behind whoever is working */
@@ -614,7 +614,7 @@
   z-index: -2;
   pointer-events: none;
   opacity: 0;
-  translate: calc(var(--i) * 100%) 0;
+  translate: calc(var(--focus-index) * 100%) 0;
   transition:
     translate 1.4s cubic-bezier(0.45, 0, 0.2, 1),
     opacity 1s;
@@ -630,7 +630,7 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--c) 40%, transparent),
+    color-mix(in srgb, var(--tone) 40%, transparent),
     transparent
   );
 }
@@ -707,7 +707,7 @@
 }
 
 /* ===== mission report ===== */
-@property --v {
+@property --shown-percent {
   syntax: "<integer>";
   inherits: true;
   initial-value: 0;
@@ -792,15 +792,15 @@
   place-items: center;
   font-size: 25px;
   font-weight: 800;
-  --v: var(--p);
-  counter-reset: v var(--v);
+  --shown-percent: var(--match-percent);
+  counter-reset: percent var(--shown-percent);
   animation: mc-fill 1.4s ease-out;
   background:
     radial-gradient(closest-side, var(--card) 78%, transparent 80%),
-    conic-gradient(var(--ok) calc(var(--v) * 1%), var(--line) 0);
+    conic-gradient(var(--ok) calc(var(--shown-percent) * 1%), var(--line) 0);
 }
 .mc .dial span::after {
-  content: counter(v) "%";
+  content: counter(percent) "%";
 }
 .mc .dial small {
   font-size: 11px;
@@ -925,11 +925,11 @@
   border-radius: 99px;
   padding: 3px 13px;
   font-size: 12.5px;
-  color: var(--c, var(--text));
+  color: var(--tone, var(--text));
 }
 .mc .tools button[aria-pressed="true"] {
   background: var(--card);
-  border-color: var(--c, var(--accent));
+  border-color: var(--tone, var(--accent));
   font-weight: 700;
 }
 .mc .tools .copy {
@@ -954,12 +954,12 @@
   grid-template-columns: 48px 116px 1fr;
   gap: 10px;
   padding: 3px 10px;
-  border-left: 3px solid var(--c, var(--line));
+  border-left: 3px solid var(--tone, var(--line));
   border-radius: 4px;
   margin-bottom: 2px;
 }
 .mc .log li:hover {
-  background: color-mix(in srgb, var(--c, var(--muted)) 10%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--muted)) 10%, transparent);
 }
 .mc .log li span {
   overflow-wrap: anywhere;
@@ -968,7 +968,7 @@
   color: var(--muted);
 }
 .mc .log li b {
-  color: var(--c, var(--muted));
+  color: var(--tone, var(--muted));
   text-transform: uppercase;
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -1122,8 +1122,8 @@
 }
 @keyframes mc-hue {
   from {
-    background-color: var(--c);
-    color: var(--c);
+    background-color: var(--tone);
+    color: var(--tone);
   }
   to {
     background-color: var(--next);
@@ -1167,7 +1167,7 @@
 }
 @keyframes mc-fill {
   from {
-    --v: 0;
+    --shown-percent: 0;
   }
 }
 @keyframes mc-drift {
@@ -1205,7 +1205,7 @@
   .mc .figure {
     height: 290px;
   }
-  .mc [data-a="1"] .figure {
+  .mc [data-agent="1"] .figure {
     height: 194px;
   }
   .mc .holo,

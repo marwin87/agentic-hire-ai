@@ -17,24 +17,27 @@ import imageio_ffmpeg  # type: ignore[import-not-found]
 from playwright.sync_api import Locator, Page, Route, expect, sync_playwright
 from playwright.sync_api._generated import FilePayload
 
-import screenshots as s
+import screenshots
 
-OUT: Path = s.ROOT / "assets" / "agentic-hire-ai-demo.mp4"
-WORK_DIR: Path = s.ROOT / "build" / "demo"
+OUT: Path = screenshots.ROOT / "assets" / "agentic-hire-ai-demo.mp4"
+WORK_DIR: Path = screenshots.ROOT / "build" / "demo"
 EVENT_DELAY_MS: int = 400
 
 # fake cursor + caption bar: a recording shows neither the mouse nor any explanation
 OVERLAY: str = """document.addEventListener('DOMContentLoaded', () => {
-  const st = document.createElement('style');
-  st.textContent = `nextjs-portal{display:none!important}
-   #cur{position:fixed;z-index:999999;width:18px;height:18px;margin:-9px;border-radius:50%;background:rgba(194,65,12,.6);border:2px solid #fff;box-shadow:0 0 6px #0008;pointer-events:none;left:-50px;top:-50px}
-   #cap{position:fixed;z-index:999999;left:50%;bottom:22px;transform:translateX(-50%);background:#111827ee;color:#fff;font:600 19px system-ui;padding:11px 22px;border-radius:999px;pointer-events:none;white-space:nowrap}
-   #cap:empty{display:none}`;
-  document.head.appendChild(st);
-  const cur = document.createElement('div'); cur.id = 'cur';
-  const cap = document.createElement('div'); cap.id = 'cap'; cap.textContent = sessionStorage.cap || '';
-  document.body.append(cur, cap);
-  addEventListener('mousemove', e => { cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px'; }, true);
+  const style = document.createElement('style');
+  style.textContent = `nextjs-portal{display:none!important}
+   #cursor{position:fixed;z-index:999999;width:18px;height:18px;margin:-9px;border-radius:50%;background:rgba(194,65,12,.6);border:2px solid #fff;box-shadow:0 0 6px #0008;pointer-events:none;left:-50px;top:-50px}
+   #caption{position:fixed;z-index:999999;left:50%;bottom:22px;transform:translateX(-50%);background:#111827ee;color:#fff;font:600 19px system-ui;padding:11px 22px;border-radius:999px;pointer-events:none;white-space:nowrap}
+   #caption:empty{display:none}`;
+  document.head.appendChild(style);
+  const cursor = document.createElement('div'); cursor.id = 'cursor';
+  const captionBar = document.createElement('div'); captionBar.id = 'caption';
+  captionBar.textContent = sessionStorage.caption || '';
+  document.body.append(cursor, captionBar);
+  addEventListener('mousemove', event => {
+    cursor.style.left = event.clientX + 'px'; cursor.style.top = event.clientY + 'px';
+  }, true);
 });"""
 
 
@@ -44,8 +47,9 @@ def wait(page: Page, sec: float) -> None:
 
 def caption(page: Page, text: str, sec: float = 1.5) -> None:
     page.evaluate(
-        "t => { sessionStorage.cap = t; const c = document.getElementById('cap');"
-        " if (c) c.textContent = t; }",
+        "text => { sessionStorage.caption = text;"
+        " const bar = document.getElementById('caption');"
+        " if (bar) bar.textContent = text; }",
         text,
     )
     wait(page, sec)
@@ -64,17 +68,17 @@ def click(page: Page, target: Locator) -> None:
 def scroll_to(page: Page, selector: str) -> None:
     """Move the camera: bring a part of the dashboard to the top of the window."""
     page.locator(selector).evaluate(
-        "el => window.scrollTo({top: el.getBoundingClientRect().top + scrollY - 12,"
+        "element => window.scrollTo({top: element.getBoundingClientRect().top + scrollY - 12,"
         " behavior: 'smooth'})"
     )
 
 
 def film(page: Page) -> None:
     state = {"has_cv": False}
-    s.mock_api(page, state)
+    screenshots.mock_api(page, state)
 
     def login(route: Route) -> None:
-        page.context.add_cookies([s.auth_cookie(page.url)])
+        page.context.add_cookies([screenshots.auth_cookie(page.url)])
         route.fulfill(json={"success": True})
 
     def upload(route: Route) -> None:
@@ -86,7 +90,7 @@ def film(page: Page) -> None:
 
     page.goto("/login")
     caption(page, "AgenticHire AI: a team of agents that searches jobs for you", 2)
-    for label, text in (("Email", s.EMAIL), ("Password", "demo-password")):
+    for label, text in (("Email", screenshots.EMAIL), ("Password", "demo-password")):
         field = page.get_by_label(label)
         click(page, field)
         field.press_sequentially(text, delay=60)
@@ -98,7 +102,7 @@ def film(page: Page) -> None:
     with page.expect_file_chooser() as chooser:
         click(page, page.get_by_text("Drop your CV here"))
     cv: FilePayload = {
-        "name": s.CV_NAME,
+        "name": screenshots.CV_NAME,
         "mimeType": "application/pdf",
         "buffer": b"%PDF",
     }
@@ -109,7 +113,7 @@ def film(page: Page) -> None:
     caption(page, "Say what job you are looking for")
     criteria = page.get_by_label("Job criteria")
     click(page, criteria)
-    criteria.press_sequentially(s.CRITERIA, delay=30)
+    criteria.press_sequentially(screenshots.CRITERIA, delay=30)
     wait(page, 0.5)
 
     caption(page, "Scout searches, Validator drops expired offers, and retries", 0.5)
@@ -132,7 +136,7 @@ def film(page: Page) -> None:
     page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
     wait(page, 1)
     click(page, page.get_by_role("navigation").get_by_role("button", name="My Jobs"))
-    expect(page.get_by_text(f"{len(s.JOBS)} positions total")).to_be_visible()
+    expect(page.get_by_text(f"{len(screenshots.JOBS)} positions total")).to_be_visible()
     caption(page, "Every discovered job is kept with its match score", 3)
 
     click(page, page.get_by_role("button", name="Search", exact=True))
@@ -170,11 +174,11 @@ def encode(source: Path) -> None:
 def main() -> None:
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     videos = Path(tempfile.mkdtemp())
-    with s.frontend() as url, sync_playwright() as p:
-        browser = p.chromium.launch()
+    with screenshots.frontend() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
         # compile every page first, so the film has no dev-server delays
         warm = browser.new_context(base_url=url)
-        warm.add_cookies([s.auth_cookie(url)])
+        warm.add_cookies([screenshots.auth_cookie(url)])
         page = warm.new_page()
         for path in ("/login", "/dashboard", "/dashboard/jobs"):
             page.goto(path)
@@ -189,7 +193,7 @@ def main() -> None:
             record_video_size={"width": 1280, "height": 800},
         )
         context.add_init_script(OVERLAY)
-        context.add_init_script(s.replay_stream(EVENT_DELAY_MS))
+        context.add_init_script(screenshots.replay_stream(EVENT_DELAY_MS))
         page = context.new_page()
         try:
             film(page)

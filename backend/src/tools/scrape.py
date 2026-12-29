@@ -36,17 +36,17 @@ _USER_AGENT = config.scraper_user_agent
 
 _JSON_LD_JS = """() => {
     const scripts = document.querySelectorAll('script[type="application/ld+json"]');
-    for (const s of scripts) {
+    for (const script of scripts) {
         try {
-            const d = JSON.parse(s.textContent || '');
-            if (Array.isArray(d)) {
-                for (const item of d) {
+            const data = JSON.parse(script.textContent || '');
+            if (Array.isArray(data)) {
+                for (const item of data) {
                     if (item && item['@type'] === 'JobPosting') return item;
                 }
-            } else if (d && d['@type'] === 'JobPosting') {
-                return d;
+            } else if (data && data['@type'] === 'JobPosting') {
+                return data;
             }
-        } catch (e) {}
+        } catch {}
     }
     return null;
 }"""
@@ -54,14 +54,15 @@ _JSON_LD_JS = """() => {
 _JOB_LINKS_JS = """(keywords) => {
     const seen = new Set();
     const links = [];
-    for (const a of document.querySelectorAll('a[href]')) {
-        const href = a.href;
+    for (const anchor of document.querySelectorAll('a[href]')) {
+        const href = anchor.href;
         if (!href || !href.startsWith('http')) continue;
         try {
             const path = new URL(href).pathname.replace(/\\/$/, '');
             const segments = path.split('/').filter(Boolean);
             const hasJobSignal = segments.length >= 2 &&
-                segments.some(seg => keywords.some(kw => seg.toLowerCase().includes(kw)));
+                segments.some(segment =>
+                    keywords.some(keyword => segment.toLowerCase().includes(keyword)));
             if (hasJobSignal) {
                 const clean = href.split('?')[0].split('#')[0];
                 if (!seen.has(clean)) {
@@ -69,7 +70,7 @@ _JOB_LINKS_JS = """(keywords) => {
                     links.push(clean);
                 }
             }
-        } catch (e) {}
+        } catch {}
     }
     return links;
 }"""
@@ -129,8 +130,8 @@ async def scrape_webpage_tool(url: str) -> str:
     """
     logger.debug(f"[SCRAPE] Rendering page: {url}")
     try:
-        async with _BROWSER_SEM, async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
+        async with _BROWSER_SEM, async_playwright() as playwright:
+            browser = await playwright.chromium.launch(headless=True)
             try:
                 page = await browser.new_page(user_agent=_USER_AGENT)
                 await page.goto(
@@ -169,11 +170,11 @@ async def scrape_webpage_tool(url: str) -> str:
     except PlaywrightTimeoutError:
         logger.warning(f"[SCRAPE] Timeout after {_PAGE_TIMEOUT_MS}ms at {url}")
         return f"Error: page timed out after {_PAGE_TIMEOUT_MS // 1000}s at {url}"
-    except PlaywrightError as e:
-        logger.warning(f"[SCRAPE] Playwright error at {url}: {e}")
-        return f"Error: {e} at {url}"
-    except Exception as e:
+    except PlaywrightError as error:
+        logger.warning(f"[SCRAPE] Playwright error at {url}: {error}")
+        return f"Error: {error} at {url}"
+    except Exception as error:
         logger.opt(exception=True).error(
-            f"[SCRAPE] Unexpected error at {url}: {type(e).__name__}: {e}"
+            f"[SCRAPE] Unexpected error at {url}: {type(error).__name__}: {error}"
         )
-        return f"Error: {type(e).__name__} at {url}"
+        return f"Error: {type(error).__name__} at {url}"

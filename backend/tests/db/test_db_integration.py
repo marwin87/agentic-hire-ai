@@ -122,8 +122,8 @@ async def test_user_isolation_principle_embeddings(
         assert emb.user_id == test_user_2.id
 
     # No overlap between users
-    all_user1_ids = {e.user_id for e in test_cv_embeddings}
-    all_user2_ids = {e.user_id for e in user2_embeddings}
+    all_user1_ids = {row.user_id for row in test_cv_embeddings}
+    all_user2_ids = {row.user_id for row in user2_embeddings}
     assert not (all_user1_ids & all_user2_ids)
 
 
@@ -146,12 +146,12 @@ async def test_cv_file_latest_by_user_pattern(test_user: User) -> None:
     This models the get_latest_by_user repository method.
     """
     files: list = []
-    for i in range(3):
+    for index in range(3):
         cv_file = CVFile(
             id=uuid4(),
             user_id=test_user.id,
-            file_path=f"/data/cv/{test_user.id}_v{i}.pdf",
-            file_hash=f"hash_v{i}",
+            file_path=f"/data/cv/{test_user.id}_v{index}.pdf",
+            file_hash=f"hash_v{index}",
             ingested_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )
@@ -159,7 +159,7 @@ async def test_cv_file_latest_by_user_pattern(test_user: User) -> None:
 
     # In a real query, we'd order by updated_at DESC and take the first
     # Verify all files have the same user_id for isolation
-    assert all(f.user_id == test_user.id for f in files)
+    assert all(cv_file.user_id == test_user.id for cv_file in files)
 
 
 @pytest.mark.asyncio
@@ -169,13 +169,13 @@ async def test_job_count_by_user_pattern(test_user: User) -> None:
     This models the count_by_user repository method.
     """
     jobs = []
-    for i in range(5):
+    for index in range(5):
         job = Job(
-            id=f"job-{i}",
+            id=f"job-{index}",
             user_id=test_user.id,
-            title=f"Job {i}",
+            title=f"Job {index}",
             company="Test Corp",
-            url=f"https://example.com/job-{i}",
+            url=f"https://example.com/job-{index}",
             discovered_at=datetime.now(UTC),
             created_at=datetime.now(UTC),
         )
@@ -183,7 +183,7 @@ async def test_job_count_by_user_pattern(test_user: User) -> None:
 
     # All jobs belong to the same user
     assert len(jobs) == 5
-    assert all(j.user_id == test_user.id for j in jobs)
+    assert all(job.user_id == test_user.id for job in jobs)
 
 
 @pytest.mark.asyncio
@@ -293,7 +293,7 @@ async def test_cv_embedding_vector_field_structure(test_cv_embeddings: list) -> 
     # Vector should be a list of floats
     assert isinstance(embedding.embedding, list)
     assert len(embedding.embedding) == 1536
-    assert all(isinstance(x, float) for x in embedding.embedding)
+    assert all(isinstance(value, float) for value in embedding.embedding)
 
 
 @pytest.mark.asyncio

@@ -23,10 +23,10 @@ DOCX_CONTENT_TYPE = (
 
 
 def _build_docx_bytes() -> bytes:
-    doc = DocxDocument()
-    doc.add_paragraph("Real integration-test CV content.")
+    document = DocxDocument()
+    document.add_paragraph("Real integration-test CV content.")
     buffer = BytesIO()
-    doc.save(buffer)
+    document.save(buffer)
     return buffer.getvalue()
 
 

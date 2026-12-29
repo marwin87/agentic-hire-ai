@@ -108,9 +108,9 @@ class OrchestratorAgent:
                 relevant_cv_parts = await self.vector_manager.get_context_async(
                     search_query, config.orchestrator_rag_context_chunks
                 )
-            except Exception as exc:
+            except Exception as error:
                 logger.warning(
-                    f"[ORCHESTRATOR] RAG retrieval failed for '{job.title}': {exc}. Scoring without CV context."
+                    f"[ORCHESTRATOR] RAG retrieval failed for '{job.title}': {error}. Scoring without CV context."
                 )
                 relevant_cv_parts = ""
 
@@ -165,7 +165,7 @@ class OrchestratorAgent:
                 logger.debug(f"[ORCHESTRATOR] Reasoning: {rating.reasoning}")
 
         # Sorting shortlisted jobs by score (descending)
-        shortlisted_jobs.sort(key=lambda x: x.match_score, reverse=True)
+        shortlisted_jobs.sort(key=lambda offer: offer.match_score, reverse=True)
 
         logger.info(f"[ORCHESTRATOR] Shortlisted {len(shortlisted_jobs)} jobs.")
 

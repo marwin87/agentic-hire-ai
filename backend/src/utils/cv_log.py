@@ -20,8 +20,10 @@ def start(user_id: UUID, message: str) -> None:
 
 def add(user_id: UUID, message: str) -> None:
     """Append a line. Only section names and counts belong here, never CV text."""
-    at = int(time.monotonic() - _started.setdefault(user_id, time.monotonic()))
-    _lines.setdefault(user_id, []).append({"at": at, "message": message})
+    elapsed_seconds = int(
+        time.monotonic() - _started.setdefault(user_id, time.monotonic())
+    )
+    _lines.setdefault(user_id, []).append({"at": elapsed_seconds, "message": message})
 
 
 def lines(user_id: UUID) -> list[dict[str, int | str]]:

@@ -22,10 +22,10 @@ DOCX_CONTENT_TYPE = (
 
 
 def _build_docx_bytes() -> bytes:
-    doc = DocxDocument()
-    doc.add_paragraph("Real CV content.")
+    document = DocxDocument()
+    document.add_paragraph("Real CV content.")
     buffer = BytesIO()
-    doc.save(buffer)
+    document.save(buffer)
     return buffer.getvalue()
 
 
@@ -36,9 +36,9 @@ def _build_docx_bytes() -> bytes:
 
 
 def _user(uid: object = None) -> MagicMock:
-    u = MagicMock()
-    u.id = uid or uuid4()
-    return u
+    user = MagicMock()
+    user.id = uid or uuid4()
+    return user
 
 
 @pytest.mark.asyncio
@@ -48,7 +48,7 @@ async def test_cv_status_no_cv_returns_has_cv_false() -> None:
         new_callable=AsyncMock,
         return_value=None,
     ):
-        result = await cv_status(user=_user(), db=AsyncMock())
+        result = await cv_status(user=_user(), session=AsyncMock())
     assert result["has_cv"] is False
     assert result["ingestion_status"] == "none"
     assert result["filename"] is None
@@ -66,7 +66,7 @@ async def test_cv_status_completed_ingestion() -> None:
         new_callable=AsyncMock,
         return_value=cv_file,
     ):
-        result = await cv_status(user=_user(), db=AsyncMock())
+        result = await cv_status(user=_user(), session=AsyncMock())
 
     assert result["has_cv"] is True
     assert result["ingestion_status"] == "completed"
@@ -92,7 +92,7 @@ async def test_cv_status_failed_ingestion() -> None:
             return_value=None,
         ),
     ):
-        result = await cv_status(user=_user(), db=AsyncMock())
+        result = await cv_status(user=_user(), session=AsyncMock())
 
     assert result["ingestion_status"] == "failed"
     assert result["ingestion_error"] == "Not a CV"
@@ -110,7 +110,7 @@ async def test_cv_status_processing() -> None:
         new_callable=AsyncMock,
         return_value=cv_file,
     ):
-        result = await cv_status(user=_user(), db=AsyncMock())
+        result = await cv_status(user=_user(), session=AsyncMock())
 
     assert result["ingestion_status"] == "processing"
 
@@ -180,51 +180,51 @@ async def test_ingest_cv_background_generic_exception_sets_generic_error() -> No
 def _upload_file(
     content_type: str = "application/pdf", content: bytes = b"PDF"
 ) -> MagicMock:
-    f = AsyncMock()
-    f.content_type = content_type
-    f.read = AsyncMock(return_value=content)
-    f.filename = "resume.pdf"
-    return f
+    file_mock = AsyncMock()
+    file_mock.content_type = content_type
+    file_mock.read = AsyncMock(return_value=content)
+    file_mock.filename = "resume.pdf"
+    return file_mock
 
 
 @pytest.mark.asyncio
 async def test_upload_cv_invalid_content_type_raises_400() -> None:
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(HTTPException) as raised:
         await upload_cv(
             background_tasks=MagicMock(),
             file=_upload_file(content_type="text/plain"),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )
-    assert exc.value.status_code == 400
-    assert "pdf" in exc.value.detail.lower()
+    assert raised.value.status_code == 400
+    assert "pdf" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio
 async def test_upload_cv_empty_file_raises_400() -> None:
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(HTTPException) as raised:
         await upload_cv(
             background_tasks=MagicMock(),
             file=_upload_file(content=b""),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )
-    assert exc.value.status_code == 400
-    assert "empty" in exc.value.detail.lower()
+    assert raised.value.status_code == 400
+    assert "empty" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio
 async def test_upload_cv_oversized_file_raises_400() -> None:
     big_content = b"%PDF" + b"X" * (10 * 1024 * 1024 + 1)
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(HTTPException) as raised:
         await upload_cv(
             background_tasks=MagicMock(),
             file=_upload_file(content=big_content),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )
-    assert exc.value.status_code == 400
-    assert "large" in exc.value.detail.lower() or "mb" in exc.value.detail.lower()
+    assert raised.value.status_code == 400
+    assert "large" in raised.value.detail.lower() or "mb" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio
@@ -232,11 +232,11 @@ async def test_upload_cv_success_queues_background_task(tmp_path: Path) -> None:
     content = b"%PDF-1.4 test content"
     user_id = uuid4()
 
-    db = AsyncMock()
-    db.add = MagicMock()
-    db.flush = AsyncMock()
-    db.commit = AsyncMock()
-    db.delete = AsyncMock()
+    session = AsyncMock()
+    session.add = MagicMock()
+    session.flush = AsyncMock()
+    session.commit = AsyncMock()
+    session.delete = AsyncMock()
     background = MagicMock()
 
     with (
@@ -253,7 +253,7 @@ async def test_upload_cv_success_queues_background_task(tmp_path: Path) -> None:
             background_tasks=background,
             file=_upload_file(content=content),
             user=_user(uid=user_id),
-            db=db,
+            session=session,
         )
 
     assert result["status"] == "processing"
@@ -266,11 +266,11 @@ async def test_upload_cv_valid_docx_queues_background_task(tmp_path: Path) -> No
     content = _build_docx_bytes()
     user_id = uuid4()
 
-    db = AsyncMock()
-    db.add = MagicMock()
-    db.flush = AsyncMock()
-    db.commit = AsyncMock()
-    db.delete = AsyncMock()
+    session = AsyncMock()
+    session.add = MagicMock()
+    session.flush = AsyncMock()
+    session.commit = AsyncMock()
+    session.delete = AsyncMock()
     background = MagicMock()
 
     with (
@@ -287,7 +287,7 @@ async def test_upload_cv_valid_docx_queues_background_task(tmp_path: Path) -> No
             background_tasks=background,
             file=_upload_file(content_type=DOCX_CONTENT_TYPE, content=content),
             user=_user(uid=user_id),
-            db=db,
+            session=session,
         )
 
     assert result["status"] == "processing"
@@ -299,27 +299,27 @@ async def test_upload_cv_valid_docx_queues_background_task(tmp_path: Path) -> No
 @pytest.mark.asyncio
 async def test_upload_cv_docx_corrupt_internal_structure_raises_400() -> None:
     corrupt_content = b"PK\x03\x04" + b"not a real docx internal structure"
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(HTTPException) as raised:
         await upload_cv(
             background_tasks=MagicMock(),
             file=_upload_file(content_type=DOCX_CONTENT_TYPE, content=corrupt_content),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )
-    assert exc.value.status_code == 400
-    assert "invalid" in exc.value.detail.lower()
+    assert raised.value.status_code == 400
+    assert "invalid" in raised.value.detail.lower()
 
 
 @pytest.mark.asyncio
 async def test_upload_cv_docx_missing_zip_signature_raises_400() -> None:
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(HTTPException) as raised:
         await upload_cv(
             background_tasks=MagicMock(),
             file=_upload_file(content_type=DOCX_CONTENT_TYPE, content=b"not a zip"),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )
-    assert exc.value.status_code == 400
+    assert raised.value.status_code == 400
 
 
 # ===== Review fix regression tests =====
@@ -335,7 +335,7 @@ async def test_upload_cv_oversized_docx_rejected_on_size_before_parsing() -> Non
     oversized_garbage = b"not a valid docx at all" * (10 * 1024 * 1024)
     with (
         patch("src.api.routes.cv.DocxDocument") as mock_docx_ctor,
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
         await upload_cv(
             background_tasks=MagicMock(),
@@ -343,10 +343,10 @@ async def test_upload_cv_oversized_docx_rejected_on_size_before_parsing() -> Non
                 content_type=DOCX_CONTENT_TYPE, content=oversized_garbage
             ),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )
-    assert exc.value.status_code == 400
-    assert "large" in exc.value.detail.lower()
+    assert raised.value.status_code == 400
+    assert "large" in raised.value.detail.lower()
     # The size gate must short-circuit before any DOCX parsing is attempted.
     mock_docx_ctor.assert_not_called()
 
@@ -369,5 +369,5 @@ async def test_upload_cv_docx_unexpected_exception_propagates_not_swallowed() ->
             background_tasks=MagicMock(),
             file=_upload_file(content_type=DOCX_CONTENT_TYPE, content=content),
             user=_user(),
-            db=AsyncMock(),
+            session=AsyncMock(),
         )

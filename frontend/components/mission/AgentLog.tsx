@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { AGENTS } from "@/lib/agent-config";
 import { LogLine } from "@/lib/workflow-types";
 
-const time = (at: number) =>
-  `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
+const time = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
 // CV processing comes first: it happens before any agent starts
 const SOURCES = [{ node: "cv", label: "CV" }, ...AGENTS];
 
-const label = (node: LogLine["node"]) => SOURCES.find((s) => s.node === node)?.label ?? "Search";
+const label = (node: LogLine["node"]) =>
+  SOURCES.find((source) => source.node === node)?.label ?? "Search";
 
 export default function AgentLog({ log }: { log: LogLine[] }) {
   const [filter, setFilter] = useState(-1);
@@ -20,7 +21,9 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
   }, [log, filter]);
 
   async function copy() {
-    const text = log.map((l) => `${time(l.at)}  ${label(l.node)}  ${l.message}`).join("\n");
+    const text = log
+      .map((line) => `${time(line.at)}  ${label(line.node)}  ${line.message}`)
+      .join("\n");
     try {
       await navigator.clipboard.writeText(text);
       setCopied("Copied ✓");
@@ -30,7 +33,7 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
     setTimeout(() => setCopied("Copy log"), 1500);
   }
 
-  const shown = filter < 0 ? log : log.filter((l) => l.node === SOURCES[filter].node);
+  const shown = filter < 0 ? log : log.filter((line) => line.node === SOURCES[filter].node);
 
   return (
     <details className="glass log" open>
@@ -39,13 +42,13 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
         <button type="button" aria-pressed={filter < 0} onClick={() => setFilter(-1)}>
           All
         </button>
-        {SOURCES.map((source, i) => (
+        {SOURCES.map((source, index) => (
           <button
             key={source.node}
             type="button"
-            data-a={i > 0 ? i - 1 : undefined}
-            aria-pressed={filter === i}
-            onClick={() => setFilter(i)}
+            data-agent={index > 0 ? index - 1 : undefined}
+            aria-pressed={filter === index}
+            onClick={() => setFilter(index)}
           >
             {source.label}
           </button>
@@ -55,10 +58,10 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
         </button>
       </div>
       <ol ref={list}>
-        {shown.map((line, i) => {
-          const a = AGENTS.findIndex((agent) => agent.node === line.node);
+        {shown.map((line, index) => {
+          const agentIndex = AGENTS.findIndex((agent) => agent.node === line.node);
           return (
-            <li key={i} data-a={a < 0 ? undefined : a}>
+            <li key={index} data-agent={agentIndex < 0 ? undefined : agentIndex}>
               <time>{time(line.at)}</time>
               <b>{label(line.node)}</b>
               <span>{line.message}</span>

@@ -45,8 +45,8 @@ p{font-size:21px;line-height:1.55;color:#c3c7ce}
 
 
 def main() -> None:
-    with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp)
+    with tempfile.TemporaryDirectory() as temp_dir:
+        work = Path(temp_dir)
         shutil.copy(ROOT / "site" / "index.html", work)
         shutil.copytree(
             ROOT / "assets",
@@ -57,17 +57,17 @@ def main() -> None:
 
 
 def render(work: Path) -> None:
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
         page = browser.new_page(
             viewport={"width": 1280, "height": 800}, device_scale_factor=2
         )
         page.goto((work / "index.html").as_uri(), wait_until="networkidle")
         page.evaluate(
-            "document.querySelectorAll('video').forEach(v => {v.controls = false; v.removeAttribute('src'); v.load()})"
+            "document.querySelectorAll('video').forEach(video => {video.controls = false; video.removeAttribute('src'); video.load()})"
         )
         page.wait_for_function(
-            "[...document.images].filter(i => i.loading !== 'lazy').every(i => i.complete && i.naturalWidth)"
+            "[...document.images].filter(image => image.loading !== 'lazy').every(image => image.complete && image.naturalWidth)"
         )
         # viewport stays 1280x800; the clip goes a bit below the fold so the window bleeds off the card
         page.screenshot(

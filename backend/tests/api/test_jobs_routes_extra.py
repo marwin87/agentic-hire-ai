@@ -11,10 +11,10 @@ from src.db.repositories import JobRepository
 
 
 def _user() -> MagicMock:
-    u = MagicMock()
-    u.id = uuid4()
-    u.email = "u@x.com"
-    return u
+    user = MagicMock()
+    user.id = uuid4()
+    user.email = "u@x.com"
+    return user
 
 
 @pytest.mark.asyncio
@@ -22,10 +22,10 @@ async def test_get_jobs_db_error_raises_503() -> None:
     session = AsyncMock()
     with (
         patch.object(JobRepository, "count_by_user", side_effect=Exception("DB down")),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
         await get_jobs(page=1, page_size=10, user=_user(), session=session)
-    assert exc.value.status_code == 503
+    assert raised.value.status_code == 503
 
 
 @pytest.mark.asyncio
@@ -36,10 +36,10 @@ async def test_delete_job_not_found_raises_404() -> None:
         patch.object(
             JobRepository, "delete_by_id", new_callable=AsyncMock, return_value=False
         ),
-        pytest.raises(HTTPException) as exc,
+        pytest.raises(HTTPException) as raised,
     ):
         await delete_job(job_id="missing", user=_user(), session=session)
-    assert exc.value.status_code == 404
+    assert raised.value.status_code == 404
 
 
 @pytest.mark.asyncio

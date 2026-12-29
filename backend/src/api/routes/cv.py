@@ -161,16 +161,16 @@ def _save_cv_file(user_id: UUID, content: bytes, extension: str) -> Path:
 
 
 async def _record_cv_file(
-    db: AsyncSession, user_id: UUID, filepath: Path, file_hash: str
+    session: AsyncSession, user_id: UUID, filepath: Path, file_hash: str
 ) -> CVFile:
     """Commit the file's metadata before any background work starts."""
     try:
         cv_file = CVFile(user_id=user_id, file_path=str(filepath), file_hash=file_hash)
-        db.add(cv_file)
-        await db.flush()
-        await db.commit()
+        session.add(cv_file)
+        await session.flush()
+        await session.commit()
     except Exception as error:
-        await db.rollback()
+        await session.rollback()
         logger.opt(exception=error).error(f"Error storing CV record: {error}")
         raise HTTPException(
             status_code=500, detail="Error storing file metadata"
@@ -182,11 +182,11 @@ async def _record_cv_file(
 @router.get("/cv/status", response_model=CVStatusResponse)
 async def cv_status(
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Return CV upload state and ingestion status for the authenticated user."""
     user_id_val = cast(UUID, user.id)
-    cv_file = await CVFileRepository.get_latest_by_user(db, user_id_val)
+    cv_file = await CVFileRepository.get_latest_by_user(session, user_id_val)
     if cv_file is None:
         return {
             "has_cv": False,
@@ -205,7 +205,7 @@ async def cv_status(
         ingestion_status = "processing"
 
     previous = (
-        await CVFileRepository.get_latest_ingested(db, user_id_val)
+        await CVFileRepository.get_latest_ingested(session, user_id_val)
         if ingestion_status == "failed"
         else None
     )
@@ -226,7 +226,7 @@ async def upload_cv(
     file: UploadFile = File(...),
     replace_existing: bool = True,
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Upload a CV file and queue the embedding pipeline as a background task.
 
@@ -241,7 +241,7 @@ async def upload_cv(
 
     filepath = _save_cv_file(user_id, content, extension)
     file_hash = sha256_hex(content)
-    cv_file = await _record_cv_file(db, user_id, filepath, file_hash)
+    cv_file = await _record_cv_file(session, user_id, filepath, file_hash)
 
     # Build vector manager and enqueue ingestion — returns immediately
     vector_manager = build_vector_manager(user_id, str(filepath.parent))

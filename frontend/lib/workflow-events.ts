@@ -22,7 +22,7 @@ export function jobKey(job: { url: string; title: string; company: string }): st
 
 // A rescout reports the same offer again: update its card, never move it back
 export function upsertJob(jobs: BoardJob[], next: BoardJob): BoardJob[] {
-  const index = jobs.findIndex((j) => j.key === next.key);
+  const index = jobs.findIndex((job) => job.key === next.key);
   if (index < 0) return [...jobs, next];
   if (STAGE_RANK[next.stage] < STAGE_RANK[jobs[index].stage]) return jobs;
   const copy = [...jobs];
@@ -30,7 +30,11 @@ export function upsertJob(jobs: BoardJob[], next: BoardJob): BoardJob[] {
   return copy;
 }
 
-export function applyEvent(state: WorkflowState, event: StreamEvent, at: number): WorkflowState {
+export function applyEvent(
+  state: WorkflowState,
+  event: StreamEvent,
+  elapsedSeconds: number,
+): WorkflowState {
   const node = NODE_ORDER.includes(event.node as NodeName) ? (event.node as NodeName) : null;
   const data = event.data;
 
@@ -48,7 +52,11 @@ export function applyEvent(state: WorkflowState, event: StreamEvent, at: number)
     };
   }
 
-  const speaking = { ...state, active: node, done: state.done.filter((n) => n !== node) };
+  const speaking = {
+    ...state,
+    active: node,
+    done: state.done.filter((finished) => finished !== node),
+  };
 
   if (event.status === "log") {
     const message = String(data.message ?? "").trim();
@@ -56,7 +64,7 @@ export function applyEvent(state: WorkflowState, event: StreamEvent, at: number)
       typeof data.run === "number" && typeof data.max_runs === "number"
         ? { run: data.run, max: data.max_runs }
         : state.round;
-    return { ...speaking, round, log: [...state.log, { at, node, message }] };
+    return { ...speaking, round, log: [...state.log, { at: elapsedSeconds, node, message }] };
   }
 
   if (event.status === "job") {
