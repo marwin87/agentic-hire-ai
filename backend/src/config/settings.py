@@ -1,7 +1,7 @@
 from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from src.config._llm import LLMMixin
 from src.config._db import DatabaseMixin
@@ -40,6 +40,13 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
         "development", description="Runtime environment: development or production"
     )
 
+    # Web pages allowed to call the API from a browser. The Next.js app calls it
+    # from its server, so CORS only concerns direct browser clients.
+    cors_allowed_origins: list[str] = Field(
+        default=["http://localhost:3000", "http://localhost:8000"],
+        description="Override with a JSON array in AGENTIC_HIRE_CORS_ALLOWED_ORIGINS.",
+    )
+
     # CV upload
     cv_upload_dir: str = Field("data/cv", description="Where uploaded CVs are stored.")
     cv_max_file_bytes: int = Field(
@@ -75,6 +82,14 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
             "Override via AGENTIC_HIRE_PREFERRED_JOB_PORTALS env var as a JSON array."
         ),
     )
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def reject_wildcard_origin(cls, origins: list[str]) -> list[str]:
+        # credentials are allowed, so "*" would let any website act for a user
+        if "*" in origins:
+            raise ValueError("CORS origins must be listed explicitly, not '*'.")
+        return origins
 
     @model_validator(mode="after")
     def reject_unsafe_production_settings(self) -> "AppConfig":
