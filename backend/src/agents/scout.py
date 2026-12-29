@@ -10,7 +10,7 @@ from langchain_core.messages import (
     ToolMessage,
     BaseMessage,
 )
-from src.schema.state import AgenticHireState, JobOffer, build_job_id
+from src.schema.state import AgenticHireState, JobOffer, NodeName, build_job_id
 from src.tools.search import job_search_tool
 from src.tools.scrape import scrape_webpage_tool, JOB_LINKS_PREFIX, JOB_POSTING_PREFIX
 from src.tools.job_parser import JobParser
@@ -54,7 +54,7 @@ class ScoutAgent:
         logger.info(f"--- [NODE] EXECUTING SCOUT AGENT (Run {scout_runs}) ---")
         run_label = f"Run {scout_runs}" if scout_runs > 1 else ""
         await emit(
-            "scout",
+            NodeName.SCOUT,
             f"🔍 Scout starting{' (' + run_label + ')' if run_label else ''}...",
             run=scout_runs,
             max_runs=config.max_scout_runs,
@@ -150,7 +150,7 @@ class ScoutAgent:
             domain = urllib.parse.urlparse(portal_url).netloc
             query = f"{target_criteria} {domain}"
             logger.debug(f"[SCOUT] Pre-seeding portal search: {query}")
-            await emit("scout", f"Searching {domain}...")
+            await emit(NodeName.SCOUT, f"Searching {domain}...")
             try:
                 tool_call_id = uuid.uuid4().hex
                 search_result = await job_search_tool.ainvoke({"query": query})
@@ -222,7 +222,7 @@ class ScoutAgent:
                             if isinstance(tool_args, dict)
                             else str(tool_args)
                         )
-                        await emit("scout", f'Searching: "{query_str}"')
+                        await emit(NodeName.SCOUT, f'Searching: "{query_str}"')
                         logger.debug(f"[SCOUT] job_search_tool args: {tool_args}")
                         raw_results = await job_search_tool.ainvoke(tool_args)
                         messages.append(
@@ -238,18 +238,18 @@ class ScoutAgent:
                             if isinstance(tool_args, dict)
                             else str(tool_args)
                         )
-                        await emit("scout", f"Scraping: {url_str}")
+                        await emit(NodeName.SCOUT, f"Scraping: {url_str}")
                         logger.debug(f"[SCOUT] scrape_webpage_tool args: {tool_args}")
                         raw_results = await scrape_webpage_tool.ainvoke(tool_args)
                         result_str = str(raw_results)
                         if result_str.startswith(JOB_LINKS_PREFIX):
                             n = len(result_str.strip().splitlines()) - 1
                             await emit(
-                                "scout",
+                                NodeName.SCOUT,
                                 f"  → Found {n} job links, scraping individually...",
                             )
                         elif result_str.startswith(JOB_POSTING_PREFIX):
-                            await emit("scout", "  → Job offer found ✓")
+                            await emit(NodeName.SCOUT, "  → Job offer found ✓")
                         messages.append(
                             ToolMessage(
                                 name="scrape_webpage_tool",
@@ -353,8 +353,8 @@ class ScoutAgent:
 
         logger.info(f"[SCOUT] Found {len(all_found_jobs)} jobs.")
         for job in all_found_jobs:
-            await emit_job("scout", job, "found")
-        await emit("scout", f"✓ Found {len(all_found_jobs)} job offer(s)")
+            await emit_job(NodeName.SCOUT, job, "found")
+        await emit(NodeName.SCOUT, f"✓ Found {len(all_found_jobs)} job offer(s)")
         return {
             "found_jobs": all_found_jobs,
             "scout_runs": scout_runs,

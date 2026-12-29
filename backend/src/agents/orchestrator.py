@@ -1,5 +1,5 @@
 import re
-from src.schema.state import AgenticHireState
+from src.schema.state import AgenticHireState, NodeName
 from src.tools.vectordb import CVVectorManager
 from src.utils.progress import emit, emit_job
 from src.config.settings import config
@@ -81,7 +81,7 @@ class OrchestratorAgent:
         logger.info("--- [NODE] EXECUTING ORCHESTRATOR (MATCHMAKER) ---")
 
         valid_jobs = state.get("valid_jobs", [])
-        threshold: float = state.get("score_threshold", 0.6)
+        threshold: float = state.get("score_threshold", config.default_score_threshold)
         shortlisted_jobs = []
         rejected_jobs = []  # New list to track rejections
 
@@ -92,7 +92,7 @@ class OrchestratorAgent:
         logger.debug(f"Orchestrator evaluating {len(valid_jobs)} valid jobs.")
 
         for job in valid_jobs:
-            await emit("orchestrator", f"Scoring: {job.title} @ {job.company}")
+            await emit(NodeName.ORCHESTRATOR, f"Scoring: {job.title} @ {job.company}")
             logger.info(
                 f"[ORCHESTRATOR] Analyzing job match: {job.title} at {job.company}..."
             )
@@ -115,7 +115,7 @@ class OrchestratorAgent:
                 relevant_cv_parts = ""
 
             logger.debug(f"RAG retrieved context length: {len(relevant_cv_parts)}")
-            await emit("orchestrator", describe_context(relevant_cv_parts))
+            await emit(NodeName.ORCHESTRATOR, describe_context(relevant_cv_parts))
 
             # 2. Evaluation Step: Compare Job vs. CV Evidence
             prompt = _MATCH_PROMPT_TEMPLATE.format(
@@ -129,7 +129,7 @@ class OrchestratorAgent:
             rating = await self.judge.ainvoke(prompt)
 
             await emit_job(
-                "orchestrator",
+                NodeName.ORCHESTRATOR,
                 job,
                 "scored",
                 score=rating.score,
@@ -148,13 +148,15 @@ class OrchestratorAgent:
             # 3. Decision Step: Add to shortlist if it's a strong match
             if rating.score >= threshold:
                 shortlisted_jobs.append(scored_job)
-                await emit("orchestrator", f"  → {int(rating.score * 100)}% match ✅")
+                await emit(
+                    NodeName.ORCHESTRATOR, f"  → {int(rating.score * 100)}% match ✅"
+                )
                 logger.info(f"✅ Match accepted! Score: {rating.score}")
                 logger.info(f"[ORCHESTRATOR] Reasoning: {rating.reasoning}")
             else:
                 rejected_jobs.append(scored_job)
                 await emit(
-                    "orchestrator",
+                    NodeName.ORCHESTRATOR,
                     f"  → {int(rating.score * 100)}% match ❌ (below threshold)",
                 )
                 logger.info(

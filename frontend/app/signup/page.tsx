@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+// Live feedback only; the backend enforces the rules (password_* in its config)
 function passwordHints(password: string) {
   return {
     length: password.length >= 8,

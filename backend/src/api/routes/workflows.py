@@ -22,7 +22,7 @@ from src.api.schemas import (
 from src.config.settings import config
 from src.db import EvaluationRepository, Job, JobRepository, User
 from src.graph import get_graph
-from src.schema.state import AgenticHireState
+from src.schema.state import AgenticHireState, NodeName
 from src.utils.progress import set_progress_queue
 
 router = APIRouter(prefix="/api", tags=["workflows"])
@@ -276,21 +276,21 @@ def _extract_node_summary(
     node_name: str, node_update: dict[str, Any]
 ) -> dict[str, Any]:
     """Extract a human-readable summary dict from a LangGraph node update."""
-    if node_name == "scout":
+    if node_name == NodeName.SCOUT:
         return {
             "jobs_found": len(node_update.get("found_jobs", [])),
             "scout_run": node_update.get("scout_runs", 0),
         }
-    if node_name == "validate_jobs":
+    if node_name == NodeName.VALIDATE:
         return {
             "jobs_valid": len(node_update.get("valid_jobs", [])),
             "jobs_rejected": len(node_update.get("rejected_jobs", [])),
         }
-    if node_name == "orchestrator":
+    if node_name == NodeName.ORCHESTRATOR:
         return {
             "jobs_shortlisted": len(node_update.get("shortlisted_jobs", [])),
         }
-    if node_name == "tailor":
+    if node_name == NodeName.TAILOR:
         return {
             "evaluations": len(node_update.get("applications", {})),
         }
@@ -389,17 +389,17 @@ async def search_jobs_stream(
                 async for event in graph.astream(initial_state, stream_mode="updates"):
                     for node_name, node_update in event.items():
                         logger.info(f"[STREAM] Node complete: {node_name}")
-                        if node_name == "scout":
+                        if node_name == NodeName.SCOUT:
                             acc["found_jobs"] += node_update.get("found_jobs", [])
-                        elif node_name == "validate_jobs":
+                        elif node_name == NodeName.VALIDATE:
                             acc["valid_jobs"] = node_update.get("valid_jobs", [])
                             acc["rejected_jobs"] += node_update.get("rejected_jobs", [])
-                        elif node_name == "orchestrator":
+                        elif node_name == NodeName.ORCHESTRATOR:
                             acc["shortlisted_jobs"] = node_update.get(
                                 "shortlisted_jobs", []
                             )
                             acc["rejected_jobs"] += node_update.get("rejected_jobs", [])
-                        elif node_name == "tailor":
+                        elif node_name == NodeName.TAILOR:
                             acc["applications"] = node_update.get("applications", {})
                         summary = _extract_node_summary(node_name, node_update)
                         await q.put(

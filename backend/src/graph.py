@@ -1,17 +1,13 @@
 from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
-from src.schema.state import AgenticHireState, JobOffer
+from src.schema.state import AgenticHireState, JobOffer, NodeName
 from src.agents.agents import get_agent_factory
 from src.config.settings import config
 from src.utils.progress import emit, emit_job
 from loguru import logger
 from typing import Any
 
-# Node and edge name constants — single source of truth to prevent typo-silent failures.
-NODE_SCOUT = "scout"
-NODE_VALIDATE = "validate_jobs"
-NODE_ORCHESTRATOR = "orchestrator"
-NODE_TAILOR = "tailor"
+# Edge name constants — single source of truth to prevent typo-silent failures.
 EDGE_RESCOUT = "rescout"
 EDGE_PROCEED = "proceed"
 EDGE_END = "end"
@@ -64,9 +60,7 @@ async def orchestrator_node(state: AgenticHireState) -> dict[str, Any]:
     )
     result = await factory.orchestrator(state)
     shortlisted = result.get("shortlisted_jobs", [])
-    logger.info(
-        f"[ORCHESTRATOR] Orchestrator complete: {len(shortlisted)} shortlisted (score >= 0.6)"
-    )
+    logger.info(f"[ORCHESTRATOR] Orchestrator complete: {len(shortlisted)} shortlisted")
     return result
 
 
@@ -99,23 +93,23 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
     for job in found_jobs:
         if len(valid_jobs) >= max_offers:
             break  # stop early — no point validating jobs we will discard anyway
-        await emit("validate_jobs", f"Checking: {job.title} @ {job.company}")
+        await emit(NodeName.VALIDATE, f"Checking: {job.title} @ {job.company}")
         is_valid = await factory.job_validator.is_job_valid(job)
         if is_valid:
             valid_jobs.append(job)
-            await emit("validate_jobs", "  ✓ Active")
-            await emit_job("validate_jobs", job, "active")
+            await emit(NodeName.VALIDATE, "  ✓ Active")
+            await emit_job(NodeName.VALIDATE, job, "active")
         else:
             rejected_jobs.append(job)
-            await emit("validate_jobs", "  ✗ Inactive or expired")
-            await emit_job("validate_jobs", job, "expired")
+            await emit(NodeName.VALIDATE, "  ✗ Inactive or expired")
+            await emit_job(NodeName.VALIDATE, job, "expired")
 
     logger.info(
         f"[VALIDATE] Validation complete: {len(valid_jobs)} valid, {len(rejected_jobs)} rejected"
     )
     needs_more = len(valid_jobs) < max_offers
     await emit(
-        "validate_jobs",
+        NodeName.VALIDATE,
         f"✓ {len(valid_jobs)} valid, {len(rejected_jobs)} rejected"
         + (
             f" — need {max_offers - len(valid_jobs)} more, rescouting..."
@@ -136,23 +130,27 @@ def build_graph() -> CompiledStateGraph:
     logger.info("[ORCHESTRATOR] Building LangGraph workflow")
     workflow = StateGraph(AgenticHireState)
 
-    workflow.add_node(NODE_SCOUT, factory.scout)
-    workflow.add_node(NODE_VALIDATE, validate_and_limit_jobs_node)
-    workflow.add_node(NODE_ORCHESTRATOR, orchestrator_node)
-    workflow.add_node(NODE_TAILOR, tailor_node)
+    workflow.add_node(NodeName.SCOUT, factory.scout)
+    workflow.add_node(NodeName.VALIDATE, validate_and_limit_jobs_node)
+    workflow.add_node(NodeName.ORCHESTRATOR, orchestrator_node)
+    workflow.add_node(NodeName.TAILOR, tailor_node)
 
-    workflow.set_entry_point(NODE_SCOUT)
+    workflow.set_entry_point(NodeName.SCOUT)
 
-    workflow.add_edge(NODE_SCOUT, NODE_VALIDATE)
+    workflow.add_edge(NodeName.SCOUT, NodeName.VALIDATE)
 
     workflow.add_conditional_edges(
-        NODE_VALIDATE,
+        NodeName.VALIDATE,
         should_rescout,
-        {EDGE_RESCOUT: NODE_SCOUT, EDGE_PROCEED: NODE_ORCHESTRATOR, EDGE_END: END},
+        {
+            EDGE_RESCOUT: NodeName.SCOUT,
+            EDGE_PROCEED: NodeName.ORCHESTRATOR,
+            EDGE_END: END,
+        },
     )
 
-    workflow.add_edge(NODE_ORCHESTRATOR, NODE_TAILOR)
-    workflow.add_edge(NODE_TAILOR, END)
+    workflow.add_edge(NodeName.ORCHESTRATOR, NodeName.TAILOR)
+    workflow.add_edge(NodeName.TAILOR, END)
 
     return workflow.compile()
 

@@ -6,9 +6,24 @@ from src.agents.tailor import TailorAgent
 from src.tools.vectordb import CVVectorManager
 from src.tools.job_validator import JobValidator
 from src.config.settings import config
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from pydantic import SecretStr
+from src.llm import build_chat_model, build_embeddings
 from uuid import UUID, uuid4
+
+
+def build_vector_manager(
+    user_id: UUID, cv_cache_dir: str = config.cv_upload_dir
+) -> CVVectorManager:
+    vision_model = build_chat_model(
+        config.vision_model_name,
+        # OpenRouter reserves credit for the whole allowance, per parallel page
+        max_completion_tokens=config.vision_max_tokens,
+    )
+    return CVVectorManager(
+        vision_model=vision_model,
+        embeddings=build_embeddings(),
+        user_id=user_id,
+        cv_cache_dir=cv_cache_dir,
+    )
 
 
 class AgentFactory:
@@ -27,59 +42,14 @@ class AgentFactory:
         # Use provided user_id or generate a default for MVP single-user mode
         self.user_id = user_id or uuid4()
 
-        # Centralized OpenRouter Config
-        api_key: SecretStr | None = config.openrouter_api_key
+        self.vector_manager = build_vector_manager(self.user_id)
 
-        # Initialize the shared components
-        vision_model = ChatOpenAI(
-            model=config.vision_model_name,
-            temperature=0,
-            # OpenRouter reserves credit for the whole allowance, per parallel page
-            max_completion_tokens=config.vision_max_tokens,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
+        scout_llm = build_chat_model(config.scout_model_name)
+        orchestrator_llm = build_chat_model(config.orchestrator_model_name)
+        tailor_llm = build_chat_model(
+            config.tailor_model_name, temperature=config.tailor_temperature
         )
-
-        embeddings = OpenAIEmbeddings(
-            model=config.embedded_model_name,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
-        )
-
-        # Vector manager initialization with user_id
-        self.vector_manager = CVVectorManager(
-            vision_model=vision_model,
-            embeddings=embeddings,
-            user_id=self.user_id,
-        )
-
-        scout_llm = ChatOpenAI(
-            model=config.scout_model_name,
-            temperature=0,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
-        )
-
-        orchestrator_llm = ChatOpenAI(
-            model=config.orchestrator_model_name,
-            temperature=0,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
-        )
-
-        tailor_llm = ChatOpenAI(
-            model=config.tailor_model_name,
-            temperature=0.7,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
-        )
-
-        validator_llm = ChatOpenAI(
-            model=config.validator_model_name,
-            temperature=0,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
-        )
+        validator_llm = build_chat_model(config.validator_model_name)
 
         # Inject them into the agents and tools
         self.scout = ScoutAgent(llm=scout_llm)

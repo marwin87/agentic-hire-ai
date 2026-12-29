@@ -1,6 +1,5 @@
 """Tests for CV route handler functions."""
 
-import hashlib
 import pytest
 from datetime import datetime, UTC
 from io import BytesIO
@@ -13,7 +12,6 @@ from fastapi import HTTPException
 
 from src.api.routes.cv import (
     _ingest_cv_background,
-    calculate_file_hash,
     cv_status,
     upload_cv,
 )
@@ -32,20 +30,6 @@ def _build_docx_bytes() -> bytes:
 
 
 # ===== calculate_file_hash =====
-
-
-@pytest.mark.asyncio
-async def test_calculate_file_hash_returns_sha256() -> None:
-    content = b"hello world"
-    result = await calculate_file_hash(content)
-    expected = hashlib.sha256(b"hello world").hexdigest()
-    assert result == expected
-
-
-@pytest.mark.asyncio
-async def test_calculate_file_hash_empty_bytes() -> None:
-    result = await calculate_file_hash(b"")
-    assert result == hashlib.sha256(b"").hexdigest()
 
 
 # ===== cv_status =====
@@ -263,9 +247,7 @@ async def test_upload_cv_success_queues_background_task(tmp_path: Path) -> None:
             new_callable=AsyncMock,
             return_value=None,
         ),
-        patch("src.api.routes.cv.ChatOpenAI"),
-        patch("src.api.routes.cv.OpenAIEmbeddings"),
-        patch("src.api.routes.cv.CVVectorManager"),
+        patch("src.api.routes.cv.build_vector_manager"),
     ):
         result = await upload_cv(
             background_tasks=background,
@@ -299,9 +281,7 @@ async def test_upload_cv_valid_docx_queues_background_task(tmp_path: Path) -> No
             new_callable=AsyncMock,
             return_value=None,
         ),
-        patch("src.api.routes.cv.ChatOpenAI"),
-        patch("src.api.routes.cv.OpenAIEmbeddings"),
-        patch("src.api.routes.cv.CVVectorManager"),
+        patch("src.api.routes.cv.build_vector_manager"),
     ):
         result = await upload_cv(
             background_tasks=background,

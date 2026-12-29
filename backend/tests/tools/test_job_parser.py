@@ -9,7 +9,7 @@ from collections.abc import Generator
 # Fixture to mock the config module
 @pytest.fixture
 def mock_config() -> Generator[MagicMock]:
-    with patch("src.tools.job_parser.config") as mock_cfg:
+    with patch("src.llm.config") as mock_cfg:
         mock_cfg.openrouter_base_url = "http://mock-openrouter.com"
         mock_cfg.openrouter_api_key = SecretStr("mock-key")
         yield mock_cfg
@@ -18,7 +18,7 @@ def mock_config() -> Generator[MagicMock]:
 # Fixture to mock ChatOpenAI
 @pytest.fixture
 def mock_chat_openai() -> Generator[tuple[MagicMock, MagicMock]]:
-    with patch("src.tools.job_parser.ChatOpenAI") as mock_llm_class:
+    with patch("src.llm.ChatOpenAI") as mock_llm_class:
         mock_llm_instance = MagicMock()
         mock_llm_class.return_value = mock_llm_instance
         yield mock_llm_class, mock_llm_instance

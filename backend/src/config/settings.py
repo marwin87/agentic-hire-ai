@@ -39,7 +39,16 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
         "development", description="Runtime environment: development or production"
     )
 
+    # CV upload
+    cv_upload_dir: str = Field("data/cv", description="Where uploaded CVs are stored.")
+    cv_max_file_bytes: int = Field(
+        10 * 1024 * 1024, description="Largest CV accepted by the upload endpoint."
+    )
+
     # Workflow settings
+    default_score_threshold: float = Field(
+        0.6, description="Minimum match score to shortlist a job.", ge=0.0, le=1.0
+    )
     max_valid_offers: int = Field(
         10, description="Maximum number of valid job offers to process."
     )

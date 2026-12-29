@@ -1,13 +1,12 @@
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { ACCESS_TOKEN_COOKIE, API_URL } from "@/lib/api";
+import { API_URL } from "@/lib/api";
+import { getAccessToken, unauthorized } from "@/lib/backend";
 
 export async function POST(request: NextRequest) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
+  const token = await getAccessToken();
 
   if (!token) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return unauthorized();
   }
 
   let body: unknown;

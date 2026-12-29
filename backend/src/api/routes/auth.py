@@ -22,6 +22,30 @@ from src.db import User
 router = APIRouter(prefix="/api", tags=["auth"])
 
 
+def _token_response(user_id: str, email: str, refresh_token: str) -> dict[str, Any]:
+    """Token payload with a new access token for the given refresh token."""
+    access_token = encode_token(
+        {"user_id": user_id, "email": email},
+        expires_in_minutes=config.jwt_access_token_expire_minutes,
+        token_type="access",
+    )
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "expires_in": config.jwt_access_token_expire_minutes * 60,
+    }
+
+
+def _issue_tokens(user_id: str, email: str) -> dict[str, Any]:
+    refresh_token = encode_token(
+        {"user_id": user_id, "email": email},
+        expires_in_minutes=config.jwt_refresh_token_expire_days * 24 * 60,
+        token_type="refresh",
+    )
+    return _token_response(user_id, email, refresh_token)
+
+
 @router.post("/signup", response_model=TokenResponse)
 async def signup(
     request: SignupRequest, db: AsyncSession = Depends(get_db)
@@ -89,24 +113,7 @@ async def signup(
             ) from e
         raise HTTPException(status_code=500, detail="Error creating user") from e
 
-    # Generate tokens
-    access_token = encode_token(
-        {"user_id": str(new_user.id), "email": new_user.email},
-        expires_in_minutes=config.jwt_access_token_expire_minutes,
-        token_type="access",
-    )
-    refresh_token = encode_token(
-        {"user_id": str(new_user.id), "email": new_user.email},
-        expires_in_minutes=config.jwt_refresh_token_expire_days * 24 * 60,
-        token_type="refresh",
-    )
-
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": config.jwt_access_token_expire_minutes * 60,
-    }
+    return _issue_tokens(str(new_user.id), str(new_user.email))
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -140,24 +147,7 @@ async def login(
 
     logger.info(f"User logged in: {user.id}")
 
-    # Generate tokens
-    access_token = encode_token(
-        {"user_id": str(user.id), "email": user.email},
-        expires_in_minutes=config.jwt_access_token_expire_minutes,
-        token_type="access",
-    )
-    refresh_token = encode_token(
-        {"user_id": str(user.id), "email": user.email},
-        expires_in_minutes=config.jwt_refresh_token_expire_days * 24 * 60,
-        token_type="refresh",
-    )
-
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": config.jwt_access_token_expire_minutes * 60,
-    }
+    return _issue_tokens(str(user.id), str(user.email))
 
 
 @router.post("/refresh", response_model=TokenResponse)
@@ -214,19 +204,7 @@ async def refresh(
 
     logger.info(f"Token refreshed for user: {email}")
 
-    # Generate new access token
-    access_token = encode_token(
-        {"user_id": user_id, "email": email},
-        expires_in_minutes=config.jwt_access_token_expire_minutes,
-        token_type="access",
-    )
-
-    return {
-        "access_token": access_token,
-        "refresh_token": request.refresh_token,
-        "token_type": "bearer",
-        "expires_in": config.jwt_access_token_expire_minutes * 60,
-    }
+    return _token_response(user_id, email, request.refresh_token)
 
 
 @router.post("/logout")

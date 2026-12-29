@@ -1,11 +1,11 @@
 import os
 import base64
-import hashlib
 import re
 import asyncio
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -29,6 +29,7 @@ from loguru import logger
 
 from pydantic import BaseModel, Field
 from src.utils import cv_log
+from src.utils.hashing import sha256_hex
 from src.db.repositories import CVEmbeddingRepository
 from src.db.models import CVEmbedding
 from src.db.database import get_session_factory
@@ -55,21 +56,13 @@ class CVVectorManager:
         vision_model: Any,
         embeddings: Any,
         user_id: UUID,
-        cv_cache_dir: str = "data/cv",
+        cv_cache_dir: str = config.cv_upload_dir,
     ) -> None:
         self.vision_model = vision_model
         self.embeddings = embeddings  # type: ignore
         self.user_id = user_id
         self.cv_cache_dir = cv_cache_dir
         os.makedirs(self.cv_cache_dir, exist_ok=True)
-
-    @staticmethod
-    def _calculate_file_hash(file_path: str) -> str:
-        sha256_hash = hashlib.sha256()
-        with open(file_path, "rb") as f:
-            for byte_block in iter(lambda: f.read(4096), b""):
-                sha256_hash.update(byte_block)
-        return sha256_hash.hexdigest()
 
     @staticmethod
     def _pdf_to_base64_images(file_path: str) -> list[str]:
@@ -212,7 +205,7 @@ class CVVectorManager:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"Resume not found at: {file_path}")
 
-        new_hash = self._calculate_file_hash(file_path)
+        new_hash = sha256_hex(Path(file_path).read_bytes())
 
         # Cache of the text read from this exact file: a new file must not reuse it
         cache_path = os.path.join(

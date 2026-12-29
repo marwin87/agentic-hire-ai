@@ -1,7 +1,7 @@
 """Tests for async OrchestratorAgent."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 from src.agents.orchestrator import OrchestratorAgent, MatchRating
 from src.schema.state import JobOffer, AgenticHireState
@@ -187,3 +187,17 @@ async def test_rejected_job_keeps_its_score(
 
     rejected = result["rejected_jobs"][0]
     assert (rejected.match_score, rejected.analysis) == (0.3, "weak")
+
+
+@pytest.mark.asyncio
+async def test_threshold_defaults_to_configured_value(
+    orchestrator: OrchestratorAgent, sample_state: AgenticHireState
+) -> None:
+    orchestrator.judge.ainvoke = AsyncMock(
+        return_value=MatchRating(score=0.7, reasoning="ok")
+    )
+
+    with patch("src.agents.orchestrator.config.default_score_threshold", 0.8):
+        result = await orchestrator(sample_state)
+
+    assert result["shortlisted_jobs"] == []

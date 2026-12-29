@@ -1,5 +1,5 @@
 from langchain_core.messages import SystemMessage, HumanMessage
-from src.schema.state import AgenticHireState
+from src.schema.state import AgenticHireState, Application, NodeName
 from src.utils.progress import emit, emit_job
 from urllib.parse import urlparse
 from loguru import logger
@@ -54,14 +54,16 @@ class TailorAgent:
             )
             return {"status": "Tailor skipped: No jobs to process."}
 
-        applications = {}
+        applications: dict[str, Application] = {}
 
         logger.debug(
             f"Tailoring applications for {len(shortlisted_jobs)} shortlisted jobs."
         )
 
         for job in shortlisted_jobs:
-            await emit("tailor", f"Writing insight for: {job.title} @ {job.company}")
+            await emit(
+                NodeName.TAILOR, f"Writing insight for: {job.title} @ {job.company}"
+            )
             logger.info(
                 f"[TAILOR] Generating application materials for: {job.title} at {job.company}..."
             )
@@ -98,7 +100,7 @@ class TailorAgent:
                 "job_title": job.title,
                 "company": job.company,
             }
-            await emit_job("tailor", job, "ready")
+            await emit_job(NodeName.TAILOR, job, "ready")
             logger.info(f"[TAILOR] {found_job_offer}")
             logger.debug(f"Tailored application generated for {job.id}")
 

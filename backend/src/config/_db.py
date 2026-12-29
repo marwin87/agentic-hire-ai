@@ -11,10 +11,6 @@ class DatabaseMixin(BaseModel):
         ),
         description="PostgreSQL connection string with asyncpg driver.",
     )
-    embedding_dimension: int = Field(
-        1536,
-        description="Vector embedding dimension for pgvector (default: OpenRouter embeddings).",
-    )
     rag_chunk_size: int = Field(
         700, description="Target character size for CV text chunks."
     )

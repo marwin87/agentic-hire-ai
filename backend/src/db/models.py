@@ -22,6 +22,9 @@ try:
 except ImportError:
     Vector = None  # type: ignore[assignment, misc]
 
+# Changing it needs a migration: the column type is fixed in the database
+EMBEDDING_DIMENSION = 1536
+
 Base = declarative_base()
 
 
@@ -87,7 +90,7 @@ class CVEmbedding(Base):  # type: ignore[misc, valid-type]
         nullable=False,
     )
     chunk_text = Column(Text, nullable=False)
-    embedding = Column(Vector(1536), nullable=False)  # type: ignore[arg-type, misc]
+    embedding = Column(Vector(EMBEDDING_DIMENSION), nullable=False)  # type: ignore[arg-type, misc]
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
     def __repr__(self) -> str:

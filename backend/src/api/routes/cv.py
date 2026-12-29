@@ -1,6 +1,5 @@
 """CV upload and management endpoints."""
 
-import hashlib
 from datetime import datetime, UTC
 from io import BytesIO
 from pathlib import Path
@@ -11,11 +10,10 @@ from zipfile import BadZipFile
 from docx import Document as DocxDocument
 from docx.opc.exceptions import PackageNotFoundError
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, File, Depends
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from loguru import logger
-from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.agents import build_vector_manager
 from src.api.dependencies import get_db, get_current_user
 from src.api.schemas import UploadCVResponse, CVStatusResponse
 from src.config.settings import config
@@ -24,22 +22,14 @@ from src.db.database import get_session_factory
 from src.db.repositories import CVFileRepository
 from src.tools.vectordb import CVVectorManager
 from src.utils import cv_log
+from src.utils.hashing import sha256_hex
 
 router = APIRouter(prefix="/api", tags=["cv"])
 
-CV_UPLOAD_DIR = "data/cv"
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 ALLOWED_CONTENT_TYPES: dict[str, str] = {
     "application/pdf": ".pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
 }
-
-
-async def calculate_file_hash(content: bytes) -> str:
-    """Calculate SHA256 hash of file content."""
-    sha256_hash = hashlib.sha256()
-    sha256_hash.update(content)
-    return sha256_hash.hexdigest()
 
 
 async def _remove_replaced_cvs(file_id: UUID, filepath: str, user_id: UUID) -> None:
@@ -179,14 +169,14 @@ async def upload_cv(
     # Reject oversized uploads before any type-specific parsing — DOCX
     # validation below unzips and parses XML, which must not run against
     # arbitrarily large attacker-controlled content ahead of a size gate.
-    if len(content) > MAX_FILE_SIZE:
+    if len(content) > config.cv_max_file_bytes:
         user_id_val = cast(UUID, user.id)
         logger.warning(
             f"Upload attempt with oversized file: {len(content)} bytes from user {user_id_val}"
         )
         raise HTTPException(
             status_code=400,
-            detail=f"File too large. Maximum size is {MAX_FILE_SIZE / 1024 / 1024:.0f}MB.",
+            detail=f"File too large. Maximum size is {config.cv_max_file_bytes / 1024 / 1024:.0f}MB.",
         )
     # Validate content matches the claimed type — content_type is
     # client-supplied and trivially spoofed. PDF: magic bytes. DOCX: zip
@@ -213,7 +203,7 @@ async def upload_cv(
 
     # Create user CV directory
     user_id_val = cast(UUID, user.id)
-    user_cv_dir = Path(CV_UPLOAD_DIR) / str(user_id_val)
+    user_cv_dir = Path(config.cv_upload_dir) / str(user_id_val)
     user_cv_dir.mkdir(parents=True, exist_ok=True)
 
     # Generate deterministic filename with timestamp
@@ -230,7 +220,7 @@ async def upload_cv(
         raise HTTPException(status_code=500, detail="Error saving file") from e
 
     # Calculate file hash
-    file_hash = await calculate_file_hash(content)
+    file_hash = sha256_hex(content)
 
     # Store metadata in cv_files table
     try:
@@ -259,26 +249,7 @@ async def upload_cv(
         ) from e
 
     # Build vector manager and enqueue ingestion — returns immediately
-    api_key: SecretStr | None = config.openrouter_api_key
-
-    vision_model = ChatOpenAI(
-        model=config.vision_model_name,
-        max_completion_tokens=config.vision_max_tokens,
-        temperature=0,
-        base_url=config.openrouter_base_url,
-        api_key=api_key,
-    )
-    embeddings_model = OpenAIEmbeddings(
-        model=config.embedded_model_name,
-        base_url=config.openrouter_base_url,
-        api_key=api_key,
-    )
-    vector_manager = CVVectorManager(
-        vision_model=vision_model,
-        embeddings=embeddings_model,
-        user_id=user_id_val,
-        cv_cache_dir=str(user_cv_dir),
-    )
+    vector_manager = build_vector_manager(user_id_val, str(user_cv_dir))
 
     cv_log.start(user_id_val, f"Received your {extension[1:].upper()} file")
     background_tasks.add_task(

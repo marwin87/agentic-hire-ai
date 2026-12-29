@@ -44,9 +44,7 @@ def _mock_ingestion_stack() -> tuple:
     mock_factory = MagicMock(return_value=mock_session_cm)
 
     return (
-        patch("src.api.routes.cv.ChatOpenAI"),
-        patch("src.api.routes.cv.OpenAIEmbeddings"),
-        patch("src.api.routes.cv.CVVectorManager"),
+        patch("src.api.routes.cv.build_vector_manager"),
         patch("src.api.routes.cv.get_session_factory", return_value=mock_factory),
     )
 
@@ -62,7 +60,7 @@ async def test_upload_valid_docx_persists_cv_file_row_with_docx_extension(
     """
     content = _build_docx_bytes()
     patches = _mock_ingestion_stack()
-    with patches[0], patches[1], patches[2], patches[3]:
+    with patches[0], patches[1]:
         response = await async_client_a.post(
             "/api/upload_cv",
             files={"file": ("resume.docx", content, DOCX_CONTENT_TYPE)},
@@ -132,7 +130,7 @@ async def test_upload_valid_pdf_still_persists_cv_file_row_with_pdf_extension(
     """
     content = b"%PDF-1.4 integration test content"
     patches = _mock_ingestion_stack()
-    with patches[0], patches[1], patches[2], patches[3]:
+    with patches[0], patches[1]:
         response = await async_client_a.post(
             "/api/upload_cv",
             files={"file": ("resume.pdf", content, "application/pdf")},

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { CvStatus } from "@/hooks/useCvUpload";
-import { ALLOWED_CV_ACCEPT } from "@/lib/cv-upload";
+import { ALLOWED_CV_ACCEPT, MAX_CV_MEGABYTES } from "@/lib/cv-upload";
 
 const QUICK_FILTERS = ["Remote", "Warsaw", "Senior", "No Tech Lead roles"];
 
@@ -27,7 +27,10 @@ function dossier(cv: CvStatus): { title: string; note: string } {
     case "error":
       return { title: "Drop your CV here", note: cv.message };
     default:
-      return { title: "Drop your CV here", note: "PDF or DOCX, max 10 MB · or click to browse" };
+      return {
+        title: "Drop your CV here",
+        note: `PDF or DOCX, max ${MAX_CV_MEGABYTES} MB · or click to browse`,
+      };
   }
 }
 

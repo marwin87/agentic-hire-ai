@@ -1,6 +1,6 @@
 from src.config.settings import config
-from pydantic import BaseModel, SecretStr
-from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
+from src.llm import build_chat_model
 from src.schema.state import JobOffer
 from loguru import logger
 
@@ -18,14 +18,7 @@ class JobParser:
     """
 
     def __init__(self, model_name: str | None = None) -> None:
-        actual_model = model_name or config.parser_model_name
-        api_key: SecretStr | None = config.openrouter_api_key
-        self.llm = ChatOpenAI(
-            model=actual_model,
-            temperature=0,
-            base_url=config.openrouter_base_url,
-            api_key=api_key,
-        )
+        self.llm = build_chat_model(model_name or config.parser_model_name)
 
         self.structured_llm = self.llm.with_structured_output(JobOfferList)
 

@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ALLOWED_CV_MIME_TYPES, CV_TYPE_ERROR_MESSAGE } from "@/lib/cv-upload";
+import {
+  ALLOWED_CV_MIME_TYPES,
+  CV_TYPE_ERROR_MESSAGE,
+  MAX_CV_BYTES,
+  MAX_CV_MEGABYTES,
+} from "@/lib/cv-upload";
 import { LogLine } from "@/lib/workflow-types";
 
 export type CvStatus =
@@ -90,10 +95,10 @@ export function useCvUpload() {
       setStatus({ type: "error", message: CV_TYPE_ERROR_MESSAGE });
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > MAX_CV_BYTES) {
       setStatus({
         type: "error",
-        message: `File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max 10 MB.`,
+        message: `File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${MAX_CV_MEGABYTES} MB.`,
       });
       return;
     }

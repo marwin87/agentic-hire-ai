@@ -12,3 +12,6 @@ export const AUTH_COOKIE_OPTIONS = {
   path: "/",
   secure: process.env.NODE_ENV === "production",
 };
+
+// Keep in step with jwt_refresh_token_expire_days in the backend config.
+export const REFRESH_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;

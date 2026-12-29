@@ -8,8 +8,8 @@ from src.agents.agents import AgentFactory, get_agent_factory
 
 def _patch_all() -> list:
     return [
-        patch("src.agents.agents.ChatOpenAI"),
-        patch("src.agents.agents.OpenAIEmbeddings"),
+        patch("src.agents.agents.build_chat_model"),
+        patch("src.agents.agents.build_embeddings"),
         patch("src.agents.agents.CVVectorManager"),
         patch("src.agents.agents.ScoutAgent"),
         patch("src.agents.agents.OrchestratorAgent"),

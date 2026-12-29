@@ -4,6 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 
+from src.config.settings import config
 from src.schema.state import JobOffer
 
 
@@ -12,7 +13,10 @@ class SearchJobsRequest(BaseModel):
 
     criteria: str = Field(..., description="Job search criteria")
     max_results: int | None = Field(
-        default=10, description="Maximum number of results to return", ge=1, le=100
+        default=config.max_valid_offers,
+        description="Maximum number of results to return",
+        ge=1,
+        le=100,
     )
 
 
@@ -131,7 +135,7 @@ class OrchestrateRequest(BaseModel):
         description="Pre-found jobs to score directly (if omitted, run scout with criteria)",
     )
     score_threshold: float = Field(
-        default=0.6,
+        default=config.default_score_threshold,
         description="Minimum match score to include in response (0.0-1.0)",
         ge=0.0,
         le=1.0,

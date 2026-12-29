@@ -1,8 +1,26 @@
+from enum import StrEnum
 from typing import Annotated, TypedDict
 import operator
 from uuid import UUID, uuid5
 from pydantic import BaseModel, Field
 from pydantic.json_schema import SkipJsonSchema
+
+
+class NodeName(StrEnum):
+    """Workflow steps, as named in the graph and in progress events."""
+
+    SCOUT = "scout"
+    VALIDATE = "validate_jobs"
+    ORCHESTRATOR = "orchestrator"
+    TAILOR = "tailor"
+
+
+class Application(TypedDict):
+    """What the Tailor writes for one shortlisted job."""
+
+    found_job_offer: str
+    job_title: str
+    company: str
 
 
 class JobOffer(BaseModel):
@@ -52,7 +70,7 @@ class _AgenticHireStateRequired(TypedDict):
     found_jobs: Annotated[list[JobOffer], operator.add]
     valid_jobs: list[JobOffer]
     shortlisted_jobs: list[JobOffer]
-    applications: dict[str, dict[str, str]]
+    applications: dict[str, Application]
     status: str
     max_offers: int
     scout_runs: int

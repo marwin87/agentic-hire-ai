@@ -96,7 +96,7 @@ async def scout_search(
             "shortlisted_jobs": [],
             "applications": {},
             "status": "Starting scout agent...",
-            "max_offers": request.max_results or 10,
+            "max_offers": request.max_results or config.max_valid_offers,
             "scout_runs": 0,
             "rejected_jobs": [],
             "seen_jobs": [],
