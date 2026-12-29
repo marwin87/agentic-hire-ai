@@ -8,8 +8,6 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 
 ## Preview
 
-▶ [Watch the demo video](data/preview/demo.mp4)
-
 <table>
   <tr>
     <td align="center">
