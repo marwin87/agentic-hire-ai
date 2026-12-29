@@ -50,4 +50,4 @@ async def get_current_user(
         user = result.scalar_one_or_none()
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
-        return user  # type: ignore[no-any-return]
+        return user

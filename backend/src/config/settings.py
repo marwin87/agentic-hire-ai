@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 from pydantic import Field, model_validator
@@ -35,7 +36,7 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
     log_level: str = Field(
         "DEBUG", description="Log level: DEBUG, INFO, WARNING, ERROR"
     )
-    environment: str = Field(
+    environment: Literal["development", "production"] = Field(
         "development", description="Runtime environment: development or production"
     )
 

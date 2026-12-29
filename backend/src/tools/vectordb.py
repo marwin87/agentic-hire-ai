@@ -6,7 +6,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 # OS Dependencies Check
@@ -21,6 +21,8 @@ from docx import Document as DocxDocument
 from docx.opc.exceptions import PackageNotFoundError
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
 from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
     MarkdownHeaderTextSplitter,
@@ -53,13 +55,13 @@ class CVVectorManager:
 
     def __init__(
         self,
-        vision_model: Any,
-        embeddings: Any,
+        vision_model: BaseChatModel,
+        embeddings: Embeddings,
         user_id: UUID,
         cv_cache_dir: str = config.cv_upload_dir,
     ) -> None:
         self.vision_model = vision_model
-        self.embeddings = embeddings  # type: ignore
+        self.embeddings = embeddings
         self.user_id = user_id
         self.cv_cache_dir = cv_cache_dir
         os.makedirs(self.cv_cache_dir, exist_ok=True)
@@ -136,7 +138,7 @@ class CVVectorManager:
                 },
             ]
         )
-        result: CVDetectionResult = detector.invoke([human_msg])
+        result = cast(CVDetectionResult, detector.invoke([human_msg]))
         if not result.is_cv:
             raise ValueError(result.reason)
 
@@ -154,11 +156,11 @@ class CVVectorManager:
                 f"what you see.\n\n{text[:2000]}"
             )
         )
-        result: CVDetectionResult = detector.invoke([human_msg])
+        result = cast(CVDetectionResult, detector.invoke([human_msg]))
         if not result.is_cv:
             raise ValueError(result.reason)
 
-    def _process_single_page(self, page_data: tuple) -> str:
+    def _process_single_page(self, page_data: tuple[int, str, int]) -> str:
         index, b64_img, total = page_data
         logger.debug(f"[VECTOR_DB] Processing page {index + 1}/{total}")
 

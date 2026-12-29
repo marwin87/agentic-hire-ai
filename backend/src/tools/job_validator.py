@@ -1,5 +1,7 @@
 import asyncio
 import time
+from typing import cast
+from langchain_core.language_models import BaseChatModel
 import httpx
 from bs4 import BeautifulSoup
 from src.schema.state import JobOffer
@@ -7,7 +9,6 @@ from src.schema.validation import JobValidationResult, ValidationFailureReason
 from src.config.settings import config
 from pydantic import BaseModel, Field
 from loguru import logger
-from typing import Any
 
 _EXPIRATION_CHECK_PROMPT = """\
 Analyze the following text extracted from a job posting webpage.
@@ -34,7 +35,7 @@ class JobValidator:
     Includes caching, retries, and configurable timeouts.
     """
 
-    def __init__(self, llm: Any) -> None:
+    def __init__(self, llm: BaseChatModel) -> None:
         self.checker = llm.with_structured_output(ExpirationCheck)
         # (result, monotonic_timestamp) — evicted on read when older than validator_cache_ttl_s
         self._cache: dict[str, tuple[bool, float]] = {}
@@ -174,7 +175,7 @@ class JobValidator:
                 logger.debug(
                     f"[JOB_VALIDATOR] LLM expiration check for '{job_title}' (attempt {attempt + 1})"
                 )
-                result: ExpirationCheck = await self.checker.ainvoke(prompt)
+                result = cast(ExpirationCheck, await self.checker.ainvoke(prompt))
                 return result
             except Exception as error:
                 if attempt < config.validator_max_retries - 1:

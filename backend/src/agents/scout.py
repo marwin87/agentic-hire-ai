@@ -11,6 +11,7 @@ from langchain_core.messages import (
     BaseMessage,
     ToolCall,
 )
+from langchain_core.language_models import BaseChatModel
 from src.schema.state import AgenticHireState, JobOffer, NodeName, build_job_id
 from src.tools.search import job_search_tool
 from src.tools.scrape import scrape_webpage_tool, JOB_LINKS_PREFIX, JOB_POSTING_PREFIX
@@ -49,7 +50,7 @@ class ScoutAgent:
     concrete job offers instead of just search pages.
     """
 
-    def __init__(self, llm: Any) -> None:
+    def __init__(self, llm: BaseChatModel) -> None:
         self.llm = llm.bind_tools([job_search_tool, scrape_webpage_tool])
         self.parser = JobParser()
 

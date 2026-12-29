@@ -1,4 +1,5 @@
 from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_core.language_models import BaseChatModel
 from src.schema.state import AgenticHireState, Application, NodeName
 from src.utils.progress import emit, emit_job
 from urllib.parse import urlparse
@@ -39,7 +40,7 @@ class TailorAgent:
     to generate highly personalized application materials.
     """
 
-    def __init__(self, llm: Any) -> None:
+    def __init__(self, llm: BaseChatModel) -> None:
         self.llm = llm
 
     async def __call__(self, state: AgenticHireState) -> dict[str, Any]:

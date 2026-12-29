@@ -99,9 +99,9 @@ async def test_signup_success_returns_tokens() -> None:
     ):
         result = await signup(request, session=_mock_db())
 
-    assert result["access_token"] == "tok"
-    assert result["token_type"] == "bearer"
-    assert "expires_in" in result
+    assert result.access_token == "tok"
+    assert result.token_type == "bearer"
+    assert result.expires_in
 
 
 @pytest.mark.asyncio
@@ -160,8 +160,8 @@ async def test_login_success_returns_tokens() -> None:
     ):
         result = await login(request, session=_mock_db(existing_user=mock_user))
 
-    assert result["access_token"] == "mytoken"
-    assert result["token_type"] == "bearer"
+    assert result.access_token == "mytoken"
+    assert result.token_type == "bearer"
 
 
 @pytest.mark.asyncio
@@ -212,9 +212,9 @@ async def test_refresh_success_returns_new_access_token() -> None:
     with patch("src.api.routes.auth.encode_token", return_value="new_access"):
         result = await refresh(request, session=_mock_db(existing_user=MagicMock()))
 
-    assert result["access_token"] == "new_access"
-    assert result["refresh_token"] == token
-    assert result["token_type"] == "bearer"
+    assert result.access_token == "new_access"
+    assert result.refresh_token == token
+    assert result.token_type == "bearer"
 
 
 @pytest.mark.asyncio

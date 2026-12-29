@@ -71,5 +71,5 @@ def test_status_of_a_failed_upload_names_the_cv_still_in_use() -> None:
     ):
         body = asyncio.run(cv_status(user=MagicMock(), session=AsyncMock()))
 
-    assert body["ingestion_status"] == "failed"
-    assert body["previous_filename"] == "old.docx"
+    assert body.ingestion_status == "failed"
+    assert body.previous_filename == "old.docx"

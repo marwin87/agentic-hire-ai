@@ -1,6 +1,6 @@
 """Pydantic models for FastAPI request/response validation."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 
@@ -88,20 +88,27 @@ class UploadCVResponse(BaseModel):
     status: str = Field(..., description="Always 'processing' — poll /api/cv/status")
 
 
+IngestionStatus = Literal["none", "processing", "completed", "failed"]
+StreamStatus = Literal["log", "job", "complete", "error"]
+
+
 class CVStatusResponse(BaseModel):
     """Response model for GET /api/cv/status endpoint."""
 
     has_cv: bool = Field(..., description="True if the user has an uploaded CV")
-    filename: str | None = Field(None, description="Original filename if CV exists")
-    ingestion_status: str = Field(
+    filename: str | None = Field(
+        default=None, description="Original filename if CV exists"
+    )
+    ingestion_status: IngestionStatus = Field(
         default="none",
         description="'none' | 'processing' | 'completed' | 'failed'",
     )
     ingestion_error: str | None = Field(
-        None, description="LLM rejection message or server error if ingestion failed"
+        default=None,
+        description="LLM rejection message or server error if ingestion failed",
     )
     previous_filename: str | None = Field(
-        None, description="CV still in use when the latest upload failed"
+        default=None, description="CV still in use when the latest upload failed"
     )
     log: list[dict[str, int | str]] = Field(
         default_factory=list, description="Progress lines of the latest ingestion"
@@ -216,7 +223,7 @@ class WorkflowStreamEvent(BaseModel):
             "or 'workflow' for the final completion event"
         ),
     )
-    status: str = Field(
+    status: StreamStatus = Field(
         ...,
         description=(
             "'log' for a progress line, 'job' for one offer reaching a stage, "

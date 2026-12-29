@@ -49,9 +49,9 @@ async def test_cv_status_no_cv_returns_has_cv_false() -> None:
         return_value=None,
     ):
         result = await cv_status(user=_user(), session=AsyncMock())
-    assert result["has_cv"] is False
-    assert result["ingestion_status"] == "none"
-    assert result["filename"] is None
+    assert result.has_cv is False
+    assert result.ingestion_status == "none"
+    assert result.filename is None
 
 
 @pytest.mark.asyncio
@@ -68,9 +68,9 @@ async def test_cv_status_completed_ingestion() -> None:
     ):
         result = await cv_status(user=_user(), session=AsyncMock())
 
-    assert result["has_cv"] is True
-    assert result["ingestion_status"] == "completed"
-    assert result["filename"] == "resume_20260101.pdf"
+    assert result.has_cv is True
+    assert result.ingestion_status == "completed"
+    assert result.filename == "resume_20260101.pdf"
 
 
 @pytest.mark.asyncio
@@ -94,8 +94,8 @@ async def test_cv_status_failed_ingestion() -> None:
     ):
         result = await cv_status(user=_user(), session=AsyncMock())
 
-    assert result["ingestion_status"] == "failed"
-    assert result["ingestion_error"] == "Not a CV"
+    assert result.ingestion_status == "failed"
+    assert result.ingestion_error == "Not a CV"
 
 
 @pytest.mark.asyncio
@@ -112,7 +112,7 @@ async def test_cv_status_processing() -> None:
     ):
         result = await cv_status(user=_user(), session=AsyncMock())
 
-    assert result["ingestion_status"] == "processing"
+    assert result.ingestion_status == "processing"
 
 
 # ===== _ingest_cv_background =====
@@ -256,8 +256,8 @@ async def test_upload_cv_success_queues_background_task(tmp_path: Path) -> None:
             session=session,
         )
 
-    assert result["status"] == "processing"
-    assert "file_hash" in result
+    assert result.status == "processing"
+    assert result.file_hash
     background.add_task.assert_called_once()
 
 
@@ -290,7 +290,7 @@ async def test_upload_cv_valid_docx_queues_background_task(tmp_path: Path) -> No
             session=session,
         )
 
-    assert result["status"] == "processing"
+    assert result.status == "processing"
     background.add_task.assert_called_once()
     saved_filepath = background.add_task.call_args.args[2]
     assert saved_filepath.endswith(".docx")

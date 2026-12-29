@@ -1,8 +1,6 @@
 """Job listing endpoints - retrieve user's discovered and evaluated jobs."""
 
 import math
-from typing import cast
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, HTTPException
 from loguru import logger
@@ -40,7 +38,7 @@ async def get_jobs(
         f"GET /jobs requested by {user.email} (page={page}, page_size={page_size})"
     )
 
-    user_id = cast(UUID, user.id)
+    user_id = user.id
 
     # Fetch jobs and pagination metadata with error handling
     try:
@@ -72,10 +70,10 @@ async def get_jobs(
     # Build response
     jobs_list: list[JobListItemResponse] = [
         JobListItemResponse(
-            id=cast(str, job.id),
-            title=cast(str, job.title),
-            company=cast(str, job.company),
-            url=cast(str, job.url),
+            id=job.id,
+            title=job.title,
+            company=job.company,
+            url=job.url,
             match_score=score,
         )
         for job, score in job_score_tuples
@@ -97,7 +95,7 @@ async def delete_job(
     session: AsyncSession = Depends(get_db),
 ) -> None:
     """Delete a single job owned by the authenticated user."""
-    user_id = cast(UUID, user.id)
+    user_id = user.id
     deleted = await JobRepository.delete_by_id(session, job_id, user_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -111,7 +109,7 @@ async def delete_all_jobs(
     session: AsyncSession = Depends(get_db),
 ) -> dict[str, int]:
     """Delete all jobs for the authenticated user."""
-    user_id = cast(UUID, user.id)
+    user_id = user.id
     count = await JobRepository.delete_all_by_user(session, user_id)
     await session.commit()
     logger.info(f"DELETE /jobs (all) by {user.email}: {count} deleted")

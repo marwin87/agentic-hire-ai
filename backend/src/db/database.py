@@ -11,7 +11,7 @@ from src.config.settings import AppConfig
 
 # Global engine instance
 _engine: AsyncEngine | None = None
-_session_factory: async_sessionmaker | None = None
+_session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 async def init_db(config: AppConfig) -> None:
@@ -42,7 +42,7 @@ async def close_db() -> None:
         _engine = None
 
 
-def get_session_factory() -> async_sessionmaker:
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
     """Get the global session factory."""
     if _session_factory is None:
         raise RuntimeError("Database not initialized. Call init_db() first.")

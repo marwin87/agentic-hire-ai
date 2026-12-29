@@ -1,11 +1,12 @@
 import re
+from langchain_core.language_models import BaseChatModel
 from src.schema.state import AgenticHireState, NodeName
 from src.tools.vectordb import CVVectorManager
 from src.utils.progress import emit, emit_job
 from src.config.settings import config
 from pydantic import BaseModel, Field
 from loguru import logger
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 _MATCH_PROMPT_TEMPLATE = """\
@@ -68,7 +69,7 @@ class OrchestratorAgent:
     """
 
     def __init__(
-        self, llm: Any, vector_manager: CVVectorManager, user_id: UUID
+        self, llm: BaseChatModel, vector_manager: CVVectorManager, user_id: UUID
     ) -> None:
         self.llm = llm
         # Initialize the Vector DB manager to fetch CV context (pgvector backend)
@@ -126,7 +127,7 @@ class OrchestratorAgent:
             )
 
             logger.debug("Requesting LLM match rating evaluation...")
-            rating = await self.judge.ainvoke(prompt)
+            rating = cast(MatchRating, await self.judge.ainvoke(prompt))
 
             await emit_job(
                 NodeName.ORCHESTRATOR,

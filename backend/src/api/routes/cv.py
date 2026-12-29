@@ -3,7 +3,7 @@
 from datetime import datetime, UTC
 from io import BytesIO
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 from uuid import UUID
 from zipfile import BadZipFile
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.agents import build_vector_manager
 from src.api.dependencies import get_db, get_current_user
-from src.api.schemas import UploadCVResponse, CVStatusResponse
+from src.api.schemas import UploadCVResponse, CVStatusResponse, IngestionStatus
 from src.config.settings import config
 from src.db import User, CVFile
 from src.db.database import get_session_factory
@@ -101,7 +101,7 @@ async def _ingest_cv_background(
         )
 
 
-def _validate_cv_upload(content_type: str | None, content: bytes, user_id: Any) -> str:
+def _validate_cv_upload(content_type: str | None, content: bytes, user_id: UUID) -> str:
     """Return the file extension, or raise 400 for anything but a PDF or DOCX."""
     if content_type not in ALLOWED_CONTENT_TYPES:
         logger.warning(f"Upload attempt with invalid file type: {content_type}")
@@ -183,20 +183,16 @@ async def _record_cv_file(
 async def cv_status(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
+) -> CVStatusResponse:
     """Return CV upload state and ingestion status for the authenticated user."""
-    user_id_val = cast(UUID, user.id)
+    user_id_val = user.id
     cv_file = await CVFileRepository.get_latest_by_user(session, user_id_val)
     if cv_file is None:
-        return {
-            "has_cv": False,
-            "filename": None,
-            "ingestion_status": "none",
-            "ingestion_error": None,
-        }
+        return CVStatusResponse(has_cv=False)
 
     filename = Path(cv_file.file_path).name
 
+    ingestion_status: IngestionStatus
     if cv_file.ingestion_error is not None:
         ingestion_status = "failed"
     elif cv_file.ingested_at is not None:
@@ -210,14 +206,14 @@ async def cv_status(
         else None
     )
 
-    return {
-        "has_cv": True,
-        "log": cv_log.lines(user_id_val),
-        "previous_filename": Path(previous.file_path).name if previous else None,
-        "filename": filename,
-        "ingestion_status": ingestion_status,
-        "ingestion_error": cv_file.ingestion_error,
-    }
+    return CVStatusResponse(
+        has_cv=True,
+        log=cv_log.lines(user_id_val),
+        previous_filename=Path(previous.file_path).name if previous else None,
+        filename=filename,
+        ingestion_status=ingestion_status,
+        ingestion_error=cv_file.ingestion_error,
+    )
 
 
 @router.post("/upload_cv", response_model=UploadCVResponse, status_code=202)
@@ -227,7 +223,7 @@ async def upload_cv(
     replace_existing: bool = True,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
+) -> UploadCVResponse:
     """Upload a CV file and queue the embedding pipeline as a background task.
 
     Returns 202 immediately. Poll GET /api/cv/status for ingestion_status.
@@ -235,7 +231,7 @@ async def upload_cv(
     Raises:
         HTTPException: 400 for invalid file, 401 for auth failure
     """
-    user_id = cast(UUID, user.id)
+    user_id = user.id
     content = await file.read()
     extension = _validate_cv_upload(file.content_type, content, user_id)
 
@@ -248,16 +244,16 @@ async def upload_cv(
     cv_log.start(user_id, f"Received your {extension[1:].upper()} file")
     background_tasks.add_task(
         _ingest_cv_background,
-        cast(UUID, cv_file.id),
+        cv_file.id,
         str(filepath),
         vector_manager,
         replace_existing,
     )
     logger.info(f"[CV] Ingestion queued for file {cv_file.id}")
 
-    return {
-        "file_id": str(cv_file.id),
-        "file_path": str(filepath),
-        "file_hash": file_hash,
-        "status": "processing",
-    }
+    return UploadCVResponse(
+        file_id=str(cv_file.id),
+        file_path=str(filepath),
+        file_hash=file_hash,
+        status="processing",
+    )

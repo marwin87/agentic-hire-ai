@@ -125,7 +125,13 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
     }
 
 
-def build_graph() -> CompiledStateGraph:
+# state, context, input, output
+WorkflowGraph = CompiledStateGraph[
+    AgenticHireState, None, AgenticHireState, AgenticHireState
+]
+
+
+def build_graph() -> WorkflowGraph:
     factory = get_agent_factory()
     logger.info("[ORCHESTRATOR] Building LangGraph workflow")
     workflow = StateGraph(AgenticHireState)
@@ -155,10 +161,10 @@ def build_graph() -> CompiledStateGraph:
     return workflow.compile()
 
 
-_graph: CompiledStateGraph | None = None
+_graph: WorkflowGraph | None = None
 
 
-def get_graph() -> CompiledStateGraph:
+def get_graph() -> WorkflowGraph:
     """Return the compiled LangGraph workflow, building it once on first call."""
     global _graph
     if _graph is None:

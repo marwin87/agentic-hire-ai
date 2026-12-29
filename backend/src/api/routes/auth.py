@@ -1,7 +1,5 @@
 """Authentication endpoints for signup, login, and token refresh."""
 
-from typing import Any
-
 from fastapi import APIRouter, HTTPException, Depends
 from loguru import logger
 from sqlalchemy import select
@@ -22,22 +20,22 @@ from src.db import User
 router = APIRouter(prefix="/api", tags=["auth"])
 
 
-def _token_response(user_id: str, email: str, refresh_token: str) -> dict[str, Any]:
+def _token_response(user_id: str, email: str, refresh_token: str) -> TokenResponse:
     """Token payload with a new access token for the given refresh token."""
     access_token = encode_token(
         {"user_id": user_id, "email": email},
         expires_in_minutes=config.jwt_access_token_expire_minutes,
         token_type="access",
     )
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": config.jwt_access_token_expire_minutes * 60,
-    }
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_type="bearer",
+        expires_in=config.jwt_access_token_expire_minutes * 60,
+    )
 
 
-def _issue_tokens(user_id: str, email: str) -> dict[str, Any]:
+def _issue_tokens(user_id: str, email: str) -> TokenResponse:
     refresh_token = encode_token(
         {"user_id": user_id, "email": email},
         expires_in_minutes=config.jwt_refresh_token_expire_days * 24 * 60,
@@ -49,7 +47,7 @@ def _issue_tokens(user_id: str, email: str) -> dict[str, Any]:
 @router.post("/signup", response_model=TokenResponse)
 async def signup(
     request: SignupRequest, session: AsyncSession = Depends(get_db)
-) -> dict[str, Any]:
+) -> TokenResponse:
     """Sign up a new user with email and password.
 
     Args:
@@ -121,7 +119,7 @@ async def signup(
 @router.post("/login", response_model=TokenResponse)
 async def login(
     request: LoginRequest, session: AsyncSession = Depends(get_db)
-) -> dict[str, Any]:
+) -> TokenResponse:
     """Log in a user with email and password.
 
     Args:
@@ -155,7 +153,7 @@ async def login(
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh(
     request: RefreshRequest, session: AsyncSession = Depends(get_db)
-) -> dict[str, Any]:
+) -> TokenResponse:
     """Refresh an access token using a refresh token.
 
     Args:

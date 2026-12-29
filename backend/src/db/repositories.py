@@ -4,16 +4,12 @@ from uuid import UUID
 
 from datetime import datetime, UTC
 
+from pgvector.sqlalchemy import Vector  # type: ignore[import-untyped]
 from sqlalchemy import select, cast, func, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation
-
-try:
-    from pgvector.sqlalchemy import Vector  # type: ignore[import, import-untyped]
-except ImportError:
-    Vector = None  # type: ignore[assignment, misc]
 
 
 class UserRepository:
@@ -107,9 +103,6 @@ class CVEmbeddingRepository:
         limit: int = 5,
     ) -> list[CVEmbedding]:
         """Search CV embeddings using vector similarity (cosine distance)."""
-        if Vector is None:
-            return []
-
         # Cast the query embedding to pgvector type for similarity search
         vector_query = cast(query_embedding, Vector(len(query_embedding)))
 

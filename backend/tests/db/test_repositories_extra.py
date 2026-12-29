@@ -1,7 +1,7 @@
 """Tests for repository methods not covered by test_repositories.py."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 from src.db.models import CVFile, Job, User
@@ -65,17 +65,6 @@ async def test_cv_file_repository_get_latest_by_user_none() -> None:
 
 
 # ===== CVEmbeddingRepository =====
-
-
-@pytest.mark.asyncio
-async def test_cv_embedding_search_returns_empty_when_vector_is_none() -> None:
-    session = AsyncMock()
-    with patch("src.db.repositories.Vector", None):
-        result = await CVEmbeddingRepository.search_by_user_and_query(
-            session, uuid4(), [0.1] * 10
-        )
-    assert result == []
-    session.execute.assert_not_called()
 
 
 @pytest.mark.asyncio

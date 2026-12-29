@@ -1,102 +1,91 @@
 """SQLAlchemy ORM models for PostgreSQL + pgvector."""
 
+from collections.abc import Sequence
 from datetime import datetime, UTC
-from uuid import uuid4
+from uuid import UUID, uuid4
 
+from pgvector.sqlalchemy import Vector  # type: ignore[import-untyped]
 from sqlalchemy import (
-    Column,
     String,
-    Float,
     DateTime,
     Text,
     ForeignKey,
     Index,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import declarative_base
-
-try:
-    from pgvector.sqlalchemy import Vector  # type: ignore[import, import-untyped]
-except ImportError:
-    Vector = None  # type: ignore[assignment, misc]
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Changing it needs a migration: the column type is fixed in the database
 EMBEDDING_DIMENSION = 1536
 
-Base = declarative_base()
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
-class User(Base):  # type: ignore[misc, valid-type]
+class Base(DeclarativeBase):
+    """Base class of all ORM models."""
+
+
+class User(Base):
     """User account model for authentication and isolation."""
 
     __tablename__ = "users"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    email = Column(String(255), unique=True, nullable=False, index=True)
-    password_hash = Column(String(255), nullable=False)
-    created_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        nullable=False,
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utc_now
     )
-    updated_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC),
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_utc_now, onupdate=_utc_now
     )
 
     def __repr__(self) -> str:
         return f"<User(id={self.id}, email={self.email})>"
 
 
-class CVFile(Base):  # type: ignore[misc, valid-type]
+class CVFile(Base):
     """CV file metadata for user-uploaded resume PDFs."""
 
     __tablename__ = "cv_files"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    user_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
-    file_path = Column(String(512), nullable=False)
-    file_hash = Column(String(64), nullable=False)
-    ingested_at = Column(DateTime(timezone=True), nullable=True, default=None)
-    ingestion_error = Column(Text, nullable=True, default=None)
-    updated_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC),
+    file_path: Mapped[str] = mapped_column(String(512))
+    file_hash: Mapped[str] = mapped_column(String(64))
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ingestion_error: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_utc_now, onupdate=_utc_now
     )
 
     def __repr__(self) -> str:
         return f"<CVFile(id={self.id}, user_id={self.user_id})>"
 
 
-class CVEmbedding(Base):  # type: ignore[misc, valid-type]
+class CVEmbedding(Base):
     """CV text chunks and their pgvector embeddings for semantic search."""
 
     __tablename__ = "cv_embeddings"
     __table_args__ = (Index("ix_cv_embeddings_user_id", "user_id"),)
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    user_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    chunk_text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[Sequence[float]] = mapped_column(Vector(EMBEDDING_DIMENSION))
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_utc_now
     )
-    chunk_text = Column(Text, nullable=False)
-    embedding = Column(Vector(EMBEDDING_DIMENSION), nullable=False)  # type: ignore[arg-type, misc]
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
     def __repr__(self) -> str:
         return f"<CVEmbedding(id={self.id}, user_id={self.user_id})>"
 
 
-class Job(Base):  # type: ignore[misc, valid-type]
+class Job(Base):
     """Job postings discovered by Scout agent, scoped per user."""
 
     __tablename__ = "jobs"
@@ -105,25 +94,25 @@ class Job(Base):  # type: ignore[misc, valid-type]
         Index("ix_jobs_url", "url"),
     )
 
-    id = Column(String(255), primary_key=True)
-    user_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(255))
+    company: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(String(512))
+    salary_range: Mapped[str | None] = mapped_column(String(100))
+    discovered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_utc_now
     )
-    title = Column(String(255), nullable=False)
-    company = Column(String(255), nullable=False)
-    description = Column(Text, nullable=True)
-    url = Column(String(512), nullable=False)
-    salary_range = Column(String(100), nullable=True)
-    discovered_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_utc_now
+    )
 
     def __repr__(self) -> str:
         return f"<Job(id={self.id}, user_id={self.user_id}, title={self.title})>"
 
 
-class Evaluation(Base):  # type: ignore[misc, valid-type]
+class Evaluation(Base):
     """Job match scores and evaluations from Orchestrator and Tailor agents."""
 
     __tablename__ = "evaluations"
@@ -133,19 +122,17 @@ class Evaluation(Base):  # type: ignore[misc, valid-type]
         UniqueConstraint("user_id", "job_id", name="uq_evaluations_user_job"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    user_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    job_id: Mapped[str] = mapped_column(
+        String(255), ForeignKey("jobs.id", ondelete="CASCADE")
     )
-    job_id = Column(
-        String(255), ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False
+    match_score: Mapped[float]
+    orchestrator_reasoning: Mapped[str | None] = mapped_column(Text)
+    tailor_summary: Mapped[str | None] = mapped_column(Text)
+    evaluated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_utc_now
     )
-    match_score = Column(Float, nullable=False)
-    orchestrator_reasoning = Column(Text, nullable=True)
-    tailor_summary = Column(Text, nullable=True)
-    evaluated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
     def __repr__(self) -> str:
         return (
