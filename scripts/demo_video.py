@@ -65,11 +65,12 @@ def click(page: Page, target: Locator) -> None:
     wait(page, 0.8)
 
 
-def scroll_to(page: Page, selector: str) -> None:
+def scroll_to(page: Page, selector: str, gap: int = 12) -> None:
     """Move the camera: bring a part of the dashboard to the top of the window."""
     page.locator(selector).evaluate(
-        "element => window.scrollTo({top: element.getBoundingClientRect().top + scrollY - 12,"
-        " behavior: 'smooth'})"
+        "(element, gap) => window.scrollTo({top: element.getBoundingClientRect().top + scrollY - gap,"
+        " behavior: 'smooth'})",
+        gap,
     )
 
 
@@ -120,9 +121,11 @@ def film(page: Page) -> None:
     location = page.get_by_label("Location")
     click(page, location)
     location.press_sequentially("Warsaw, Poland", delay=30)
+    scroll_to(page, "#workspace form", 76)
+    wait(page, 0.8)
     click(page, page.get_by_role("button", name="Remote", exact=True))
     click(page, page.get_by_role("button", name="Continue to search settings"))
-    scroll_to(page, "#workspace")
+    scroll_to(page, "#workspace form", 76)
     wait(page, 0.8)
 
     caption(page, "Scout searches, Validator drops expired offers, and retries", 0.5)

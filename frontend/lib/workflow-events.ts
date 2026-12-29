@@ -36,6 +36,28 @@ export function lastSpeaker(state: WorkflowState): NodeName | null {
   return state.active ?? (spoken && spoken !== "cv" ? spoken : null);
 }
 
+export function outcome(node: NodeName, jobs: BoardJob[]): string {
+  const expired = jobs.filter((job) => job.stage === "expired").length;
+  const scored = jobs.filter((job) => job.score !== undefined).length;
+  if (node === "scout") return `${jobs.length} offers`;
+  if (node === "validate_jobs") {
+    // validation stops at the offer limit: what is still "found" was never checked
+    const live = jobs.filter((job) => job.stage !== "found" && job.stage !== "expired").length;
+    return `${live} live, ${expired} expired`;
+  }
+  if (node === "orchestrator") return `${scored} scored`;
+  return `${jobs.filter((job) => job.stage === "ready").length} ready`;
+}
+
+function report(node: NodeName, jobs: BoardJob[]): string {
+  if (node === "validate_jobs") return `Validator checked offers: ${outcome(node, jobs)}.`;
+  const count = parseInt(outcome(node, jobs), 10);
+  const many = (word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+  if (node === "scout") return `Scout discovered ${many("offer")}.`;
+  if (node === "orchestrator") return `Orchestrator scored ${many("offer")}.`;
+  return `Tailor prepared ${many("verdict")}.`;
+}
+
 export function applyEvent(
   state: WorkflowState,
   event: StreamEvent,
@@ -61,6 +83,7 @@ export function applyEvent(
       ...state,
       active: state.active === node ? null : state.active,
       done: state.done.includes(node) ? state.done : [...state.done, node],
+      history: [...state.history, report(node, state.jobs)],
     };
   }
 

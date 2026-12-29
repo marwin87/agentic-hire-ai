@@ -5,13 +5,14 @@ import AgentLog from "@/components/search/AgentLog";
 import Hero from "@/components/search/Hero";
 import Results from "@/components/search/Results";
 import SearchingPanel from "@/components/search/SearchingPanel";
-import TeamPanel from "@/components/search/TeamPanel";
+import TeamCenter from "@/components/search/TeamCenter";
 import Wizard from "@/components/search/Wizard";
 import { useToast } from "@/components/Toasts";
 import { useWorkflowState } from "@/context/workflow-state";
 import { useCvUpload } from "@/hooks/useCvUpload";
 import { useWorkflowStream } from "@/hooks/useWorkflowStream";
 import { buildCriteria, EMPTY_PREFERENCES, Preferences, readPreferences } from "@/lib/criteria";
+import { teamScene } from "@/lib/team-scene";
 
 export default function DashboardPage() {
   const { state, startWorkflow, abortWorkflow, clearResults } = useWorkflowStream();
@@ -94,6 +95,12 @@ export default function DashboardPage() {
     setStep(1);
   }
 
+  function back() {
+    clearResults();
+    setStep(2);
+  }
+
+  const scene = teamScene({ view, step, cv, percent, state });
   const wizardProps = {
     cv,
     cvLog,
@@ -129,6 +136,7 @@ export default function DashboardPage() {
     <main>
       <Hero />
       <div className={`wrap layout${view === "searching" ? " searching" : ""}`} id="workspace">
+        <TeamCenter state={state} scene={scene} actions={{ stop, retry: launch, back, change }} />
         <div>
           {searchDown && (
             <div className="hint warn" role="alert">
@@ -140,15 +148,7 @@ export default function DashboardPage() {
           )}
           {view === "wizard" && <Wizard {...wizardProps} />}
           {view === "searching" && (
-            <SearchingPanel
-              state={state}
-              onStop={stop}
-              onRetry={launch}
-              onBack={() => {
-                clearResults();
-                setStep(2);
-              }}
-            />
+            <SearchingPanel state={state} onStop={stop} onRetry={launch} onBack={back} />
           )}
           {view === "results" && (
             <Results
@@ -159,7 +159,6 @@ export default function DashboardPage() {
             />
           )}
         </div>
-        <TeamPanel state={state} />
         <AgentLog log={fullLog} />
       </div>
     </main>

@@ -65,7 +65,9 @@ def steps(browser: Browser) -> None:
     validator = page.get_by_role("listitem", name="Validator")
     expect(validator).to_contain_text("Working", timeout=60000)
     frame(page)
-    page.screenshot(path=screenshots.OUT_DIR / "agents.jpg", quality=90)
+    page.screenshot(
+        path=screenshots.OUT_DIR / "agents.jpg", quality=90, animations="disabled"
+    )
 
     expect(page.get_by_text("Your AI team found")).to_be_visible(timeout=60000)
     expect(page.get_by_text("Your results are ready")).to_be_hidden(timeout=15000)

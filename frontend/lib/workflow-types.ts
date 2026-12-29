@@ -51,6 +51,7 @@ export interface WorkflowState {
   done: NodeName[];
   round: { run: number; max: number } | null;
   finalResult: OrchestrateResponse | null;
+  history: string[]; // what each agent has finished, in order, round by round
   error: string | null;
   failedNode: NodeName | null;
   isStreaming: boolean;
@@ -66,6 +67,7 @@ export function makeInitialState(): WorkflowState {
     done: [],
     round: null,
     finalResult: null,
+    history: [],
     error: null,
     failedNode: null,
     isStreaming: false,

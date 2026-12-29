@@ -66,13 +66,15 @@ test("a failure between two steps marks the last speaker and offers a way out", 
   });
 
   await expect(page.getByRole("listitem", { name: "Scout" })).toContainText("Error");
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await page.getByRole("button", { name: "Back to settings" }).click();
+  await expect(
+    page.locator("form, .step").getByRole("button", { name: "Try again" }),
+  ).toBeVisible();
+  await page.locator(".step").getByRole("button", { name: "Back to settings" }).click();
   await expect(page.getByRole("button", { name: "Find my next job" })).toBeVisible();
 });
 
 test("stop returns to the filled form", async ({ page }) => {
-  await page.getByRole("button", { name: "Stop search" }).click();
+  await page.locator(".step").getByRole("button", { name: "Stop search" }).click();
 
   await expect(page.getByRole("button", { name: "Find my next job" })).toBeVisible();
   await expect(page.getByText("Search stopped. Your settings are kept.")).toBeVisible();
@@ -86,37 +88,27 @@ test("the leave dialog covers the window", async ({ page }) => {
   expect((await keep.boundingBox())!.y).toBeGreaterThan(200);
 });
 
-test("the activity log spans the whole content width, under the team", async ({ page }) => {
+test("the activity log spans the whole content width", async ({ page }) => {
   await page.setViewportSize({ width: 1344, height: 800 });
-  await page.evaluate(() => window.emit("scout", "log", { message: "Searching" }));
   await complete(page);
   const log = (await page.getByRole("group").filter({ hasText: "Activity log" }).boundingBox())!;
-  const team = (await page.getByRole("complementary").boundingBox())!;
+  const team = (await page.getByRole("region", { name: "Your AI team" }).boundingBox())!;
 
-  expect(log.x + log.width).toBeCloseTo(team.x + team.width, 0);
+  expect(log.width).toBeCloseTo(team.width, 0);
   expect(log.y).toBeGreaterThanOrEqual(team.y + team.height);
 });
 
-test("the team panel keeps its height whatever an agent reports", async ({ page }) => {
+test("the team block keeps its height whatever the agents report", async ({ page }) => {
   await page.setViewportSize({ width: 1344, height: 800 });
-  const panel = page.getByRole("complementary");
-  const height = async () => (await panel.boundingBox())!.height;
+  const team = page.getByRole("region", { name: "Your AI team" });
+  const height = async () => (await team.boundingBox())!.height;
   const idle = await height();
 
-  await page.evaluate(() => window.emit("scout", "log", { message: "Searching" }));
-  await expect(panel).toContainText("Working · Searching");
-  expect(await height()).toBe(idle);
-
-  const long = "Scraping: https://example.com/jobs/senior-python-developer-warsaw-remote-b2b-1234";
-  await page.evaluate((message) => window.emit("scout", "log", { message }), long.repeat(3));
-  await expect(panel).toContainText("Scraping");
-  expect(await height()).toBe(idle);
-
-  const rows = await panel.getByRole("listitem").all();
-  for (let index = 1; index < rows.length; index++) {
-    const above = (await rows[index - 1].boundingBox())!;
-    const gap = (await rows[index].boundingBox())!.y - (above.y + above.height);
-    expect(gap).toBeGreaterThanOrEqual(6);
-    expect(gap).toBeLessThanOrEqual(8);
+  for (const node of ["scout", "validate_jobs", "orchestrator", "tailor"]) {
+    await page.evaluate((from) => {
+      window.emit(from, "log", { message: "x".repeat(200) });
+      window.emit(from, "complete");
+    }, node);
+    expect(await height()).toBe(idle);
   }
 });

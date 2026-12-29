@@ -35,14 +35,18 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
     </td>
   </tr>
 </table>
-<p align="center">
-  <img src="assets/results.jpg" width="420" alt="Results with match scores, matching skills, gaps and a verdict" /><br/>
-  <em>Results — what fits, what is missing, is it worth it</em>
-</p>
-<p align="center">
-  <img src="assets/jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
-  <em>My Jobs — match scores and per-job actions</em>
-</p>
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/results.jpg" width="420" alt="Results with match scores, matching skills, gaps and a verdict" /><br/>
+      <em>Results — what fits, what is missing, is it worth it</em>
+    </td>
+    <td align="center">
+      <img src="assets/jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
+      <em>My Jobs — match scores and per-job actions</em>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -96,7 +100,7 @@ Generates a concise final evaluation per shortlisted job using orchestrator reas
 Full-featured web interface with:
 - JWT-based authentication (sign up, login, sign out)
 - CV upload (PDF or DOCX) with persistence across sessions
-- Search screen: a three-step guided form (CV, preferences, selectivity) with a Live AI Team panel showing which agent is working
+- Search screen: a three-step guided form (CV, preferences, selectivity) led by the four agents: who is speaking, what to do next and what the team has finished
 - Results grouped by match, with matching and missing skills and the Tailor's explanation for each recommendation
 - Activity log with per-agent filtering and copy; results restored on navigation and reload
 - CV upload, search criteria, and score threshold lock while a workflow is running; a run can be stopped

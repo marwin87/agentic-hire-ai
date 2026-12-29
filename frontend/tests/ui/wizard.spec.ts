@@ -89,12 +89,6 @@ test("the hero has no button of its own", async ({ page }) => {
   await expect(page.getByRole("link", { name: /start with your cv/i })).toHaveCount(0);
 });
 
-test("in the team tile the Scout faces the same way as the others", async ({ page }) => {
-  const scout = page.getByRole("listitem", { name: "Scout" }).locator(".face");
-
-  await expect(scout).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
-});
-
 test("several options can be chosen, No preference stands alone", async ({ page }) => {
   await page.getByRole("button", { name: /continue to preferences/i }).click();
   await page.getByLabel("Job title").fill("Developer");

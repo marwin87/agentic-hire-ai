@@ -27,7 +27,7 @@ body{width:1200px;height:627px;overflow:hidden;position:relative;background:#eef
 h1{font-size:50px;line-height:1.1;letter-spacing:-.025em;margin:30px 0}
 h1 em{display:block;font-style:normal}
 p{font-size:21px;line-height:1.55;color:#4c5f6f}
-.win{position:absolute;left:530px;top:68px;width:830px;border-radius:18px;overflow:hidden;transform:rotate(-2deg);
+.win{position:absolute;left:525px;top:58px;width:655px;border-radius:18px;overflow:hidden;transform:rotate(-2deg);
   border:1px solid #dbe4e9;box-shadow:0 40px 80px -20px #0f284066}
 .win img{display:block;width:100%}
 </style>

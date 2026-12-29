@@ -125,6 +125,7 @@
       .step figure { height: 320px; overflow: hidden; background: linear-gradient(var(--alt), var(--soft)); display: flex; justify-content: center; align-items: flex-start; }
       .step figure img { flex: none; max-width: none; width: auto; height: 172%; margin-top: 14px; }
       .step figure img[src*="cpu"] { height: 146%; margin-top: 10px; transform: translateX(-11%); }
+      .step figure img[src*="scout"] { transform: scaleX(-1); }
       .step { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
       @media (hover: hover) {
         .step:hover { transform: translateY(-4px); border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc), 0 22px 44px -18px rgba(11, 127, 150, 0.45); }
@@ -205,7 +206,7 @@
       <h2><span lang="en">Four agents, one after another</span><span lang="pl">Czterech agentów, jeden po drugim</span></h2>
       <div class="cards four">
         <div class="card step">
-          <figure><img loading="lazy" src="assets/agent_scout.webp" alt="Scout" /></figure>
+          <figure><img loading="lazy" src="assets/avatars/agent_scout.webp" alt="Scout" /></figure>
           <div>
           <p class="kick"><span lang="en">Step 1</span><span lang="pl">Krok 1</span></p>
           <h3>Scout</h3>
@@ -216,7 +217,7 @@
           </div>
         </div>
         <div class="card step">
-          <figure><img loading="lazy" src="assets/agent_cpu.webp" alt="Validator robot" /></figure>
+          <figure><img loading="lazy" src="assets/avatars/agent_cpu.webp" alt="Validator robot" /></figure>
           <div>
           <p class="kick"><span lang="en">Step 2</span><span lang="pl">Krok 2</span></p>
           <h3>Validator</h3>
@@ -227,7 +228,7 @@
           </div>
         </div>
         <div class="card step">
-          <figure><img loading="lazy" src="assets/agent_orch.webp" alt="Orchestrator" /></figure>
+          <figure><img loading="lazy" src="assets/avatars/agent_orch.webp" alt="Orchestrator" /></figure>
           <div>
           <p class="kick"><span lang="en">Step 3</span><span lang="pl">Krok 3</span></p>
           <h3>Orchestrator</h3>
@@ -238,7 +239,7 @@
           </div>
         </div>
         <div class="card step">
-          <figure><img loading="lazy" src="assets/agent_tailor.webp" alt="Tailor" /></figure>
+          <figure><img loading="lazy" src="assets/avatars/agent_tailor.webp" alt="Tailor" /></figure>
           <div>
           <p class="kick"><span lang="en">Step 4</span><span lang="pl">Krok 4</span></p>
           <h3>Tailor</h3>

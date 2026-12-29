@@ -25,7 +25,7 @@ test("a long log line does not widen a phone screen", async ({ page }) => {
     window.emit("scout", "log", { message: `Scraping: https://example.com/${"a1b2".repeat(60)}` }),
   );
 
-  await expect(page.getByRole("listitem", { name: "Scout" })).toContainText("Scraping");
+  await expect(page.locator(".log li").filter({ hasText: "Scraping" })).toBeAttached();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -120,7 +120,7 @@ test("the Validator counts only offers it checked", async ({ page }) => {
     window.emit("validate_jobs", "complete");
   });
 
-  await expect(page.getByRole("listitem", { name: "Validator" })).toContainText(
+  await expect(page.getByRole("list", { name: "Team activity" })).toContainText(
     "1 live, 1 expired",
   );
 });
