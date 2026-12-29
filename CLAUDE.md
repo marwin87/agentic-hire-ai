@@ -44,7 +44,7 @@ The system includes:
 For installation, environment setup, and run commands, see @README.md.
 
 ### Configuration
-All settings in `src/config/settings.py` (class `AppConfig`). Override via:
+All settings in `backend/src/config/settings.py` (class `AppConfig`). Override via:
 1. `.env` file (highest priority)
 2. Environment variables prefixed with `AGENTIC_HIRE_` (e.g., `AGENTIC_HIRE_MAX_VALID_OFFERS=10`)
 3. Direct edits to settings.py
@@ -58,11 +58,11 @@ All settings in `src/config/settings.py` (class `AppConfig`). Override via:
 **Key config fields**:
 - `max_valid_offers`: Target number of jobs to process (default: 3)
 - `max_scout_runs`: Maximum rescout attempts (default: 3)
-- `initial_prompt`: Target criteria for job filtering (free-form text)
-- `cv_file_path`: Path to CV PDF (default: `data/cv/sample_cv.pdf`)
 - `*_model_name`: Different models per agent (scout uses faster model, tailor uses higher temperature)
 
 ## Testing
+
+Python code lives in `backend/`; run `uv` commands from there, and read `src/`, `tests/` paths below as relative to it.
 
 ### Run All Tests
 ```bash

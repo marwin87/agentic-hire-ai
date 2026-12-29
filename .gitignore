@@ -1,7 +1,7 @@
-/.venv/
+.venv/
 /.env
-/.env.test
-/data/cv/
+/backend/.env.test
+/backend/data/cv/
 __pycache__/
 /.idea/
 

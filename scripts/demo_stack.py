@@ -1,7 +1,7 @@
 """A throwaway Docker stack with demo data, for the project page screenshots.
 
-    uv run python scripts/demo_stack.py up     # build, start, create the demo account
-    uv run python scripts/demo_stack.py down   # remove containers and volumes
+    uv run --project backend python scripts/demo_stack.py up     # build, start, create the demo account
+    uv run --project backend python scripts/demo_stack.py down   # remove containers and volumes
 
 It is a separate compose project (own containers, ports and volumes) configured from
 .env.example, so the real .env, database and CV files are never read or touched.
@@ -79,7 +79,7 @@ def signup() -> None:
 
 def seed() -> None:
     signup()
-    script = (s.ROOT / "scripts" / "demo_seed.py").read_text()
+    script = (s.ROOT / "backend" / "scripts" / "demo_seed.py").read_text()
     data = json.dumps({"email": s.EMAIL, "jobs": s.JOBS})
     compose("exec", "-T", "api", "python", "-", data, stdin=script)
 

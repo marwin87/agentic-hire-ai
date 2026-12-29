@@ -11,6 +11,3 @@ tests/
 *.pyc
 *.pyo
 *.egg-info
-.agents
-.claude
-context

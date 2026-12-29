@@ -8,9 +8,11 @@
 - **Never switch or create branches without asking first.** Stay on the current branch.
 - **Type hints required on all functions and module-level variables.** Mypy is strict (`disallow_untyped_defs = true`, `check_untyped_defs = true`). A function without a return type annotation will fail CI. Use proper type imports from `typing` and `src.schema` (e.g., `Annotated`, `TypedDict`, `JobOffer`).
 - **All tests must use `unittest.mock` for external calls** (APIs, external services, file I/O). Do not attempt real network requests or file writes in test mode.
-- **Configuration via `@AppConfig` in `src/config/settings.py`, never hardcoded.** Override via `.env` prefixes `AGENTIC_HIRE_*` (e.g., `AGENTIC_HIRE_MAX_VALID_OFFERS=10`).
+- **Configuration via `@AppConfig` in `backend/src/config/settings.py`, never hardcoded.** Override via `.env` prefixes `AGENTIC_HIRE_*` (e.g., `AGENTIC_HIRE_MAX_VALID_OFFERS=10`).
 
 ## Project Structure
+
+Python lives in `backend/`; the `src/`, `tests/`, `alembic/` and `data/` paths below are inside it. `.env` and `docker-compose.yml` stay in the root.
 
 - `src/agents/` → Scout, Orchestrator, Tailor (bound via `AgentFactory` singleton).
 - `src/tools/` → job_search, scrape_webpage, job_validator, CVVectorManager (RAG).
@@ -19,13 +21,14 @@
 - `frontend/` → Next.js web UI (see `frontend/AGENTS.md`).
 - `tests/` → pytest fixtures and mocked tests mirroring src layout.
 - `data/cv/` → uploaded CVs (gitignored); embeddings live in PostgreSQL (pgvector).
-- Entry points: `main.py` (CLI), `src/api/main.py` (API).
+- Entry point: `src/api/main.py` (API).
 
 Full architecture at @CLAUDE.md.
 
 ## Build, Test, and Development Commands
 
 ```bash
+cd backend                        # all uv commands run here
 uv sync                           # Install dependencies
 uv run ruff format .              # Format code
 uv run ruff check .               # Lint
@@ -33,7 +36,7 @@ uv run mypy src/                  # Type check
 uv run pytest                     # Run all tests (integration needs PostgreSQL)
 uv run pytest --ignore=tests/integration   # No database needed
 uv run pytest tests/test_graph.py::test_name -v  # Single test
-uv run python main.py             # CLI mode
+uv run uvicorn src.api.main:app --reload --port 8001  # API
 ```
 
 ## Pre-commit Hooks
@@ -46,7 +49,7 @@ pre-commit install          # installs pre-commit, commit-msg and pre-push hooks
 ```
 
 Hooks defined in `.pre-commit-config.yaml`:
-- On commit, when `src/`, `tests/` or `scripts/screenshots.py` change: `ruff format`, `ruff check --fix` and `mypy src scripts/screenshots.py` (tests are not type-checked). Other Python files are only checked by CI.
+- On commit, when `src/`, `tests/` or `scripts/` change: `ruff format`, `ruff check --fix` and `mypy` on `src/` and `scripts/screenshots.py` (tests are not type-checked). Other Python files are only checked by CI.
 - On commit message: `conventional-pre-commit` enforces Conventional Commits.
 - On push: `pytest` without `tests/integration` (needs a database; CI runs it).
 

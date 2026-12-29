@@ -64,7 +64,7 @@ services:
   api:
     container_name: agentic-hire-api
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     entrypoint: /app/docker-entrypoint.sh
     ports:
@@ -88,12 +88,15 @@ services:
       # Optional: Logging level (INFO, DEBUG, ERROR), override in .env
       AGENTIC_HIRE_LOG_LEVEL: ${AGENTIC_HIRE_LOG_LEVEL:-DEBUG}
 
+      # Enables the /api/internal test-support endpoints; never set in production
+      AGENTIC_HIRE_DEBUG_MODE: ${AGENTIC_HIRE_DEBUG_MODE:-false}
+
       # Optional: Environment mode (development or production) - development enables auto-reload
       AGENTIC_HIRE_ENVIRONMENT: ${AGENTIC_HIRE_ENVIRONMENT:-development}
 
     volumes:
       # Bind mount: CV files (user drops PDFs here from host)
-      - ./data/cv:/app/data/cv
+      - ./backend/data/cv:/app/data/cv
 
     # Health check for FastAPI API only (port 8000 inside container, 8001 on host)
     # Note: OrioSearch is not checked here

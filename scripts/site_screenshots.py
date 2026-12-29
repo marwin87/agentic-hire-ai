@@ -1,7 +1,7 @@
 """Screenshots for the project page (site/), taken on the Docker demo stack.
 
-    uv run python scripts/demo_stack.py up
-    uv run python scripts/site_screenshots.py [out_dir]     # default: assets/
+    uv run --project backend python scripts/demo_stack.py up
+    uv run --project backend python scripts/site_screenshots.py [out_dir]     # default: assets/
 
 Login, CV status and job history come from the stack's API and database. The agent
 run is replayed in the browser (screenshots.replay_stream): no LLM or search calls.

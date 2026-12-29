@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pathlib import Path
 from pydantic import Field, model_validator
 
 from src.config._llm import LLMMixin
@@ -19,7 +20,8 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        # the repo-root .env, shared with docker compose; absent in the container
+        env_file=Path(__file__).resolve().parents[3] / ".env",
         env_file_encoding="utf-8",
         env_prefix="AGENTIC_HIRE_",
         case_sensitive=False,
@@ -62,15 +64,6 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
             "Ordered list of job portals Scout should search first. "
             "Override via AGENTIC_HIRE_PREFERRED_JOB_PORTALS env var as a JSON array."
         ),
-    )
-    initial_prompt: str = Field(
-        "Python Developer or AI Engineer roles. "
-        "No Architect, Team Leader or Senior level. "
-        "Only consider jobs that are fully remote within Poland or offer hybrid work in Warsaw. "
-        "Exclude roles that primarily require Java or non-Python technologies."
-    )
-    cv_file_path: str = Field(
-        "data/cv/sample_cv.pdf", description="Path to the CV file."
     )
 
     @model_validator(mode="after")

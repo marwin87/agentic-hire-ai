@@ -1,8 +1,8 @@
 """Regenerates the README screenshots into assets/preview/ (same file names the README uses).
 
-Run (once before: `uv run playwright install chromium`, `cd frontend && npm ci`):
+Run (once before: `uv run --project backend playwright install chromium`, `cd frontend && npm ci`):
 
-    uv run python scripts/screenshots.py
+    uv run --project backend python scripts/screenshots.py
 
 SHOTS_OUT=/some/dir writes there instead, leaving the README images untouched.
 
@@ -28,7 +28,7 @@ from typing import Any
 from playwright.sync_api import Page, Route, expect, sync_playwright
 from playwright.sync_api._generated import SetCookieParam
 
-ROOT: Path = Path(__file__).resolve().parent.parent
+ROOT: Path = Path(__file__).resolve().parents[1]
 OUT_DIR: Path = Path(os.environ.get("SHOTS_OUT", ROOT / "assets" / "preview"))
 WIDTH: int = 1440
 HEIGHT: int = 1000

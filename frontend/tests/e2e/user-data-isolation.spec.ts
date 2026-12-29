@@ -46,12 +46,14 @@ test.describe("user data isolation — jobs and CV surfaces", () => {
     };
 
     // Seed User A's data — job + CV file (no workflow needed)
-    await request.post(`${BACKEND_URL}/api/internal/test-jobs`, {
+    const seededJob = await request.post(`${BACKEND_URL}/api/internal/test-jobs`, {
       data: { email: userAEmail },
     });
-    await request.post(`${BACKEND_URL}/api/internal/test-cv-file`, {
+    expect(seededJob.ok(), "seeding test-jobs for User A failed").toBeTruthy();
+    const seededCv = await request.post(`${BACKEND_URL}/api/internal/test-cv-file`, {
       data: { email: userAEmail },
     });
+    expect(seededCv.ok(), "seeding test-cv-file for User A failed").toBeTruthy();
 
     // Persist User B's auth cookie as storageState
     // Tests load this via browser.newContext() at run time, after this file exists

@@ -44,7 +44,6 @@ COPY --from=builder /app/.venv /app/.venv
 
 # Copy source code
 COPY src/ ./src/
-COPY main.py ./
 
 # Copy database migrations
 COPY alembic.ini ./

@@ -1,6 +1,6 @@
 """Records a short captioned demo video into assets/demo.mp4 (silent, 1280x800).
 
-    uv run --with imageio-ffmpeg python scripts/demo_video.py
+    uv run --project backend --with imageio-ffmpeg python scripts/demo_video.py
 
 Same setup and demo data as scripts/screenshots.py: only the frontend runs, so no
 database, OrioSearch or LLM calls. The agent run is replayed line by line in the

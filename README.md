@@ -108,7 +108,7 @@ Full-featured web interface with:
 ╔══════════════════════════════════════════════════════════════╗
 ║                        ENTRY POINTS                          ║
 ╠══════════════════════════════════════════════════════════════╣
-║   Next.js UI (port 3000)          main.py (CLI)              ║
+║   Next.js UI (port 3000)                                     ║
 ╚═══════════════════════╦══════════════════════════════════════╝
                         ║  HTTP / SSE
                         ▼
@@ -162,49 +162,58 @@ Full-featured web interface with:
 
 ```
 agentic-hire-ai/
-├── src/
-│   ├── agents/
-│   │   ├── agents.py           # AgentFactory singleton
-│   │   ├── scout.py            # Job discovery agent
-│   │   ├── orchestrator.py     # Scoring/matching agent
-│   │   └── tailor.py           # Evaluation generation agent
-│   ├── tools/
-│   │   ├── search.py           # job_search_tool (OrioSearch)
-│   │   ├── scrape.py           # scrape_webpage_tool (Playwright + JSON-LD)
-│   │   ├── job_validator.py    # HTTP + LLM expiration check
-│   │   ├── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
-│   │   └── job_parser.py       # Search results → JobOffer (LLM)
-│   ├── api/
-│   │   ├── main.py             # FastAPI app, CORS, lifespan
-│   │   ├── schemas.py          # Request/response Pydantic schemas
-│   │   ├── dependencies.py     # FastAPI dependency injection
-│   │   ├── middleware.py       # Request middleware
-│   │   └── routes/
-│   │       ├── auth.py         # /api/signup, /login, /refresh, /logout
-│   │       ├── cv.py           # /api/upload_cv, /api/cv/status
-│   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
-│   │       ├── jobs.py         # /api/jobs (list, delete)
-│   │       ├── search.py       # /api/scout, /api/search/status
-│   │       ├── validation.py   # /api/validate_jobs
-│   │       └── testing.py      # /api/internal (internal test endpoints)
-│   ├── auth/
-│   │   └── utils.py            # JWT helpers
-│   ├── db/
-│   │   ├── models.py           # SQLAlchemy ORM models
-│   │   ├── repositories.py     # Async repository pattern
-│   │   ├── database.py         # Engine, session factory, init_db/close_db
-│   │   ├── config.py           # DB-specific config
-│   │   └── __init__.py         # Re-exports init_db, close_db, repositories
-│   ├── schema/
-│   │   ├── state.py            # AgenticHireState TypedDict + JobOffer model
-│   │   └── validation.py       # Shared validation schemas
-│   ├── config/
-│   │   ├── settings.py         # AppConfig via pydantic-settings
-│   │   └── logging.py          # loguru setup
-│   ├── utils/
-│   │   ├── cv_log.py           # CV logging helpers
-│   │   └── progress.py         # Progress tracking utilities
-│   └── graph.py                # LangGraph definition + conditional logic
+├── backend/                    # Python: API and agents
+│   ├── src/
+│   │   ├── agents/
+│   │   │   ├── agents.py           # AgentFactory singleton
+│   │   │   ├── scout.py            # Job discovery agent
+│   │   │   ├── orchestrator.py     # Scoring/matching agent
+│   │   │   └── tailor.py           # Evaluation generation agent
+│   │   ├── tools/
+│   │   │   ├── search.py           # job_search_tool (OrioSearch)
+│   │   │   ├── scrape.py           # scrape_webpage_tool (Playwright + JSON-LD)
+│   │   │   ├── job_validator.py    # HTTP + LLM expiration check
+│   │   │   ├── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
+│   │   │   └── job_parser.py       # Search results → JobOffer (LLM)
+│   │   ├── api/
+│   │   │   ├── main.py             # FastAPI app, CORS, lifespan
+│   │   │   ├── schemas.py          # Request/response Pydantic schemas
+│   │   │   ├── dependencies.py     # FastAPI dependency injection
+│   │   │   ├── middleware.py       # Request middleware
+│   │   │   └── routes/
+│   │   │       ├── auth.py         # /api/signup, /login, /refresh, /logout
+│   │   │       ├── cv.py           # /api/upload_cv, /api/cv/status
+│   │   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
+│   │   │       ├── jobs.py         # /api/jobs (list, delete)
+│   │   │       ├── search.py       # /api/scout, /api/search/status
+│   │   │       ├── validation.py   # /api/validate_jobs
+│   │   │       └── testing.py      # /api/internal (internal test endpoints)
+│   │   ├── auth/
+│   │   │   └── utils.py            # JWT helpers
+│   │   ├── db/
+│   │   │   ├── models.py           # SQLAlchemy ORM models
+│   │   │   ├── repositories.py     # Async repository pattern
+│   │   │   ├── database.py         # Engine, session factory, init_db/close_db
+│   │   │   ├── config.py           # DB-specific config
+│   │   │   └── __init__.py         # Re-exports init_db, close_db, repositories
+│   │   ├── schema/
+│   │   │   ├── state.py            # AgenticHireState TypedDict + JobOffer model
+│   │   │   └── validation.py       # Shared validation schemas
+│   │   ├── config/
+│   │   │   ├── settings.py         # AppConfig via pydantic-settings
+│   │   │   └── logging.py          # loguru setup
+│   │   ├── utils/
+│   │   │   ├── cv_log.py           # CV logging helpers
+│   │   │   └── progress.py         # Progress tracking utilities
+│   │   └── graph.py                # LangGraph definition + conditional logic
+│   ├── tests/                  # pytest; mirrors src/, plus integration/
+│   ├── scripts/                # Demo database seeding
+│   ├── alembic/                # Database migrations
+│   ├── alembic.ini
+│   ├── data/cv/                # Uploaded CVs (PDF or DOCX, gitignored)
+│   ├── Dockerfile              # API multi-stage build
+│   ├── docker-entrypoint.sh
+│   └── pyproject.toml
 ├── frontend/                   # Next.js 16 App Router
 │   ├── app/
 │   │   ├── dashboard/          # Search page, CV page, jobs history
@@ -216,19 +225,12 @@ agentic-hire-ai/
 │   ├── components/             # UI components (mission/ dashboard, NavLinks, ThemeToggle, LogoutButton)
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
 │   └── Dockerfile
-├── tests/                      # pytest; mirrors src/, plus integration/
-├── scripts/                    # Seeding, screenshots, demo video
+├── scripts/                    # Screenshots, demo video, demo stack
 ├── site/                       # GitHub Pages project page
 ├── assets/                     # Images and demo video (README + site)
 ├── context/                    # Planning docs and change history
-├── alembic/                    # Database migrations
-├── alembic.ini
-├── main.py                     # CLI entry point
-├── Dockerfile                  # API multi-stage build
 ├── docker-compose.yml          # db + api + frontend services
-├── data/
-│   └── cv/                     # Resume storage (PDF or DOCX)
-└── pyproject.toml
+└── .env.example
 ```
 
 ---
@@ -298,40 +300,33 @@ docker compose down -v
 
 ```bash
 # Python dependencies
+cd backend
 uv sync
 
 # Node dependencies
-cd frontend && npm ci && cd ..
+cd ../frontend && npm ci && cd ..
 
-# Copy and configure env
+# Copy and configure env (.env stays in the repository root)
 cp .env.example .env
 # In .env change the database host from `db` to `localhost` in AGENTIC_HIRE_DATABASE_URL
 
 # Run database migrations
+cd backend
 uv run alembic upgrade head
 
 # Start API (terminal 1)
 uv run uvicorn src.api.main:app --reload --port 8001
 
 # Start frontend (terminal 2)
-cd frontend && npm run dev
+cd frontend && npm run dev        # from the repository root
 # Open http://localhost:3000
 ```
-
-### CLI mode
-
-```bash
-uv run python main.py
-```
-
-The CLI reads `data/cv/sample_cv.pdf`, which is not in the repository. Put your own CV
-there or set `AGENTIC_HIRE_CV_FILE_PATH`.
 
 ---
 
 ## Configuration
 
-All settings live in `src/config/settings.py` (class `AppConfig`). Override via `.env` (highest priority) or environment variables prefixed `AGENTIC_HIRE_`.
+All settings live in `backend/src/config/settings.py` (class `AppConfig`). Override via `.env` (highest priority) or environment variables prefixed `AGENTIC_HIRE_`.
 
 **Required keys:**
 
@@ -357,7 +352,7 @@ All settings live in `src/config/settings.py` (class `AppConfig`). Override via 
 
 ### Run tests
 
-Tests in `tests/integration/` need a running PostgreSQL.
+Python commands run from `backend/`. Tests in `tests/integration/` need a running PostgreSQL.
 
 ```bash
 uv run pytest
@@ -371,7 +366,7 @@ uv run pytest tests/test_graph.py::test_name  # single test
 uv run mypy src/
 uv run ruff format .
 uv run ruff check .
-cd frontend && npm run type-check
+cd ../frontend && npm run type-check
 ```
 
 ### Pre-commit hooks
