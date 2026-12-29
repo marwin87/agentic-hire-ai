@@ -1,5 +1,7 @@
 # AgenticHire AI
 
+**[Project page: demo video, screenshots and how it is built →](https://marwin87.github.io/agentic-hire-ai/)**
+
 <img src="data/banner.jpg" width="900" height="297"/>
 
 An AI-powered agent system that autonomously searches, validates, evaluates, and tailors job applications using a multi-agent LangGraph architecture combined with RAG and Vision-based CV understanding.

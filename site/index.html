@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en" data-l="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AgenticHire AI — a team of agents that job-hunts for you</title>
+    <meta
+      name="description"
+      content="AgenticHire AI: four LangGraph agents search for job offers, drop expired ones, score the rest against your CV and say which are worth applying to."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://marwin87.github.io/agentic-hire-ai/" />
+    <meta property="og:title" content="AgenticHire AI — a team of agents that job-hunts for you" />
+    <meta
+      property="og:description"
+      content="Four LangGraph agents search, verify, score and judge job offers against your CV."
+    />
+    <meta property="og:image" content="https://marwin87.github.io/agentic-hire-ai/assets/results.jpg" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c2410c'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='16' font-weight='700' text-anchor='middle' fill='%23fff'%3EAH%3C/text%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --bg: #fff;
+        --ink: #1d1917;
+        --mut: #6b625c;
+        --line: #ece4de;
+        --card: #faf7f5;
+        --acc: #c2410c;
+        --shadow: 0 30px 70px -24px #7c2d1233;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      html[data-l="en"] [lang="pl"],
+      html[data-l="pl"] [lang="en"] {
+        display: none;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 17px/1.6 "Avenir Next", Avenir, -apple-system, "Segoe UI", sans-serif;
+        overflow-wrap: break-word;
+      }
+      nav,
+      section,
+      .hero,
+      .stats,
+      footer {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        max-width: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 14px max(24px, calc((100% - 1072px) / 2));
+        background: #ffffffe6;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--line);
+      }
+      .logo {
+        color: var(--ink);
+        text-decoration: none;
+        letter-spacing: 0.18em;
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .logo b {
+        color: var(--acc);
+      }
+      .nl {
+        display: flex;
+        gap: 26px;
+        align-items: center;
+      }
+      .nl a {
+        color: var(--mut);
+        text-decoration: none;
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+        background: none;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        padding: 5px 15px;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(38px, 6.4vw, 70px);
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--acc);
+      }
+      h2 {
+        font-size: clamp(28px, 4vw, 42px);
+        margin-bottom: 34px;
+      }
+      h3 {
+        font-size: clamp(21px, 2.4vw, 26px);
+        margin-bottom: 10px;
+      }
+      h4 {
+        line-height: 1.3;
+        margin-bottom: 8px;
+        font-size: 18px;
+      }
+      .lead {
+        font-size: 19px;
+        color: var(--mut);
+        max-width: 34em;
+      }
+      .cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+      .btn {
+        padding: 12px 24px;
+        border-radius: 99px;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        background: var(--card);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .btn.pri {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #fff;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 3fr 2fr;
+        gap: 40px;
+        align-items: end;
+        padding-top: 72px;
+      }
+      .win {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--card);
+        box-shadow: var(--shadow);
+      }
+      .bar {
+        display: flex;
+        gap: 7px;
+        padding: 10px 13px;
+        border-bottom: 1px solid var(--line);
+      }
+      .bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--line);
+      }
+      img,
+      video {
+        max-width: 100%;
+      }
+      .win img,
+      .player {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .player {
+        aspect-ratio: 16/10;
+        border-radius: 18px;
+        background: #000;
+        box-shadow: var(--shadow);
+      }
+      .note {
+        color: var(--mut);
+        font-size: 14px;
+        margin-top: 14px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        list-style: none;
+        margin-top: 90px;
+        text-align: center;
+        gap: 16px;
+      }
+      .stats li {
+        color: var(--mut);
+        font-size: 14px;
+      }
+      .stats b {
+        display: block;
+        font-size: 40px;
+        color: var(--ink);
+      }
+      section {
+        padding-top: 96px;
+        scroll-margin-top: 60px;
+      }
+      .shot {
+        padding-top: 44px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .cards.four {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+      }
+      .card p {
+        color: var(--mut);
+        font-size: 15px;
+      }
+      .step {
+        border-top: 4px solid var(--c);
+      }
+      .kick {
+        color: var(--acc);
+        font-weight: 700;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        margin-bottom: 8px;
+      }
+      .card .kick {
+        color: var(--c, var(--acc));
+      }
+      .feat {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 48px;
+        align-items: center;
+        margin-bottom: 64px;
+      }
+      .feat.rev {
+        grid-template-columns: 3fr 2fr;
+      }
+      .feat.rev > div {
+        order: 2;
+      }
+      .feat p:not(.kick) {
+        color: var(--mut);
+      }
+      .pick {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .pick .on {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #fff;
+      }
+      .chips,
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .chips span {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 99px;
+        padding: 4px 14px;
+        font: 14px ui-monospace, Menlo, monospace;
+      }
+      .flow {
+        margin: 30px 0;
+      }
+      .flow span {
+        padding: 12px 17px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--card);
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .flow b {
+        color: var(--acc);
+      }
+      footer {
+        margin-top: 100px;
+        padding-top: 28px;
+        padding-bottom: 48px;
+        border-top: 1px solid var(--line);
+        color: var(--mut);
+        font-size: 14px;
+      }
+      footer a {
+        color: var(--acc);
+      }
+      @media (max-width: 900px) {
+        .cards,
+        .cards.four {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 800px) {
+        .hero,
+        .feat,
+        .feat.rev,
+        .cards,
+        .cards.four {
+          grid-template-columns: 1fr;
+        }
+        .feat {
+          gap: 20px;
+        }
+        .feat.rev > div {
+          order: 0;
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        section {
+          padding-top: 72px;
+        }
+        nav {
+          padding: 10px 14px;
+          flex-wrap: wrap;
+        }
+        .logo {
+          font-size: 11px;
+          letter-spacing: 0.06em;
+        }
+        .nl {
+          gap: 9px;
+        }
+        .nl a {
+          font-size: 12px;
+        }
+        .nl button {
+          padding: 4px 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a class="logo" href="#" aria-label="AgenticHire AI"
+        ><span>AGENTIC<b>HIRE</b> AI</span></a
+      >
+      <div class="nl">
+        <a href="#features"><span lang="en">Features</span><span lang="pl">Funkcje</span></a
+        ><a href="#tech"><span lang="en">How it’s built</span><span lang="pl">Jak to działa</span></a
+        ><a href="https://www.linkedin.com/in/mariusz-w-13aa8b8b" target="_blank" rel="noopener">LinkedIn</a
+        ><button id="lang" aria-label="Zmień język / change language">PL</button>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <h1>
+        <span lang="en">A team of agents <em>that job-hunts</em> for you.</span
+        ><span lang="pl">Zespół agentów, który <em>szuka pracy</em> za Ciebie.</span>
+      </h1>
+      <div>
+        <p class="lead">
+          <span lang="en"
+            >Add your CV and say what you want. Four AI agents search for offers, drop the expired ones, score the
+            rest against your experience and tell you which are worth applying to.</span
+          ><span lang="pl"
+            >Dodajesz CV i piszesz, czego szukasz. Czterech agentów AI wyszukuje oferty, odrzuca wygasłe, ocenia
+            resztę względem Twojego doświadczenia i mówi, na które warto aplikować.</span
+          >
+        </p>
+        <div class="cta">
+          <a class="btn pri" href="#demo">▶ <span lang="en">Watch the demo</span><span lang="pl">Zobacz demo</span></a
+          ><a class="btn" href="https://github.com/marwin87/agentic-hire-ai">GitHub</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="shot">
+      <figure class="win">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <img src="assets/agents.jpg" width="1208" height="1000" alt="Search in progress: the Validator agent checking offers on a live board" />
+      </figure>
+    </section>
+
+    <section id="features">
+      <h2><span lang="en">Four agents, one after another</span><span lang="pl">Czterech agentów, jeden po drugim</span></h2>
+      <div class="cards four">
+        <div class="card step" style="--c: #c2410c">
+          <p class="kick"><span lang="en">Step 1</span><span lang="pl">Krok 1</span></p>
+          <h3>Scout</h3>
+          <p>
+            <span lang="en">Searches job boards and reads each posting, rendering JavaScript pages in a headless browser.</span
+            ><span lang="pl">Przeszukuje portale i czyta ogłoszenia, a strony z JavaScriptem otwiera w przeglądarce bez okna.</span>
+          </p>
+        </div>
+        <div class="card step" style="--c: #15803d">
+          <p class="kick"><span lang="en">Step 2</span><span lang="pl">Krok 2</span></p>
+          <h3>Validator</h3>
+          <p>
+            <span lang="en">Checks that the link works and the offer has not expired. Too few left? The Scout goes again.</span
+            ><span lang="pl">Sprawdza, czy link działa, a oferta nie wygasła. Zostało za mało? Scout rusza ponownie.</span>
+          </p>
+        </div>
+        <div class="card step" style="--c: #0e7490">
+          <p class="kick"><span lang="en">Step 3</span><span lang="pl">Krok 3</span></p>
+          <h3>Orchestrator</h3>
+          <p>
+            <span lang="en">Scores every offer against the relevant parts of your CV.</span
+            ><span lang="pl">Ocenia każdą ofertę względem pasujących fragmentów Twojego CV.</span>
+          </p>
+        </div>
+        <div class="card step" style="--c: #a16207">
+          <p class="kick"><span lang="en">Step 4</span><span lang="pl">Krok 4</span></p>
+          <h3>Tailor</h3>
+          <p>
+            <span lang="en">Writes a short verdict for each match: is it worth applying, and why.</span
+            ><span lang="pl">Do każdej dobrej oferty pisze krótki werdykt: czy warto aplikować i dlaczego.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2><span lang="en">From CV to shortlist</span><span lang="pl">Od CV do listy ofert</span></h2>
+      <video class="player" controls preload="metadata" playsinline poster="assets/agents.jpg" src="assets/demo.mp4"></video>
+      <p class="note">
+        <span lang="en">Recorded on demo data with made-up companies; the agent run is replayed.</span
+        ><span lang="pl">Nagranie na danych demo ze zmyślonymi firmami; przebieg agentów jest odtworzony.</span>
+      </p>
+    </section>
+
+    <section>
+      <h2><span lang="en">What you get</span><span lang="pl">Co dostajesz</span></h2>
+      <article class="feat">
+        <div>
+          <p class="kick"><span lang="en">Results</span><span lang="pl">Wyniki</span></p>
+          <h3><span lang="en">A verdict, not just a list</span><span lang="pl">Werdykt, nie sama lista</span></h3>
+          <p>
+            <span lang="en">Match score, what your CV covers, the most important gap, and a short take on whether to apply. You set the score threshold.</span
+            ><span lang="pl">Ocena dopasowania, to, co masz w CV, najważniejszy brak i krótka opinia, czy aplikować. Próg oceny ustawiasz samodzielnie.</span>
+          </p>
+        </div>
+        <figure class="win">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <img loading="lazy" src="assets/results.jpg" width="1208" height="1000" alt="Results with match scores, matching skills, gaps and a verdict" />
+        </figure>
+      </article>
+      <article class="feat rev">
+        <div>
+          <p class="kick"><span lang="en">History</span><span lang="pl">Historia</span></p>
+          <h3><span lang="en">Nothing gets lost</span><span lang="pl">Nic nie ginie</span></h3>
+          <p>
+            <span lang="en">Found jobs are saved with their match score, per account.</span
+            ><span lang="pl">Znalezione oferty zapisują się z oceną dopasowania, osobno dla każdego konta.</span>
+          </p>
+        </div>
+        <figure class="win">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <img loading="lazy" src="assets/jobs.jpg" width="1208" height="1000" alt="Job history with match scores" />
+        </figure>
+      </article>
+    </section>
+
+    <ul class="stats">
+      <li><b>4</b><span lang="en">AI agents</span><span lang="pl">agentów AI</span></li>
+      <li><b>360+</b><span lang="en">Python tests</span><span lang="pl">testów w Pythonie</span></li>
+      <li><b>80%+</b><span lang="en">coverage required by CI</span><span lang="pl">pokrycia wymaga CI</span></li>
+      <li><b>3</b><span lang="en">themes</span><span lang="pl">motywy</span></li>
+    </ul>
+
+    <section id="themes">
+      <h2><span lang="en">Multiple themes</span><span lang="pl">Różne motywy</span></h2>
+      <div class="pick">
+        <button data-t="light" class="on">Light</button><button data-t="dark">Dark</button
+        ><button data-t="cyber">Cyber</button>
+      </div>
+      <figure class="win">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <img id="themed" loading="lazy" src="assets/theme_light.jpg" width="1208" height="1000" alt="Search screen in the selected theme" />
+      </figure>
+    </section>
+
+    <section id="hood">
+      <h2><span lang="en">Under the hood</span><span lang="pl">Pod maską</span></h2>
+      <div class="cards">
+        <div class="card">
+          <h4><span lang="en">Key sources can’t be skipped</span><span lang="pl">Ważnych źródeł nie da się pominąć</span></h4>
+          <p>
+            <span lang="en">Before the model takes over, code searches the preferred job boards and puts the results into the agent’s history as its own tool calls.</span
+            ><span lang="pl">Zanim model przejmie sterowanie, kod sam przeszukuje wybrane portale i wstawia wyniki do historii agenta jako jego wywołania narzędzi.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">Scraping doesn’t rest on the LLM</span><span lang="pl">Scraping nie wisi na LLM</span></h4>
+          <p>
+            <span lang="en">Playwright reads structured JobPosting data first, detects listing pages, and falls back to plain text only then.</span
+            ><span lang="pl">Playwright czyta najpierw dane JobPosting ze strony i rozpoznaje listy ofert. Po zwykły tekst sięga na końcu.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">Cheap check before the costly one</span><span lang="pl">Tanie sprawdzenie przed drogim</span></h4>
+          <p>
+            <span lang="en">HTTP status first, then the model judges whether the offer expired. Results are cached, failed model calls retried with backoff.</span
+            ><span lang="pl">Najpierw status HTTP, potem model ocenia, czy oferta wygasła. Wyniki trafiają do cache, a nieudane wywołania są ponawiane z rosnącą przerwą.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">CVs split with care</span><span lang="pl">CV dzielone z głową</span></h4>
+          <p>
+            <span lang="en">The system checks that the file is a CV, reads PDF pages in parallel and splits experience job by job, not by character count alone.</span
+            ><span lang="pl">System sprawdza, czy plik to CV, czyta strony PDF równolegle, a doświadczenie dzieli po stanowiskach, nie tylko po liczbie znaków.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">Live progress, clean stop</span><span lang="pl">Postęp na żywo, czyste przerwanie</span></h4>
+          <p>
+            <span lang="en">Progress streams over SSE. Closing the connection cancels the background run, and a test covers it.</span
+            ><span lang="pl">Postęp płynie przez SSE. Zamknięcie połączenia anuluje zadanie w tle i jest na to test.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">Tests follow the risks</span><span lang="pl">Testy idą za ryzykiem</span></h4>
+          <p>
+            <span lang="en">A plan of seven risks, among them user data isolation and leaked keys. CI starts the whole stack in Docker and runs browser tests.</span
+            ><span lang="pl">Plan siedmiu ryzyk, m.in. izolacja danych użytkowników i wycieki kluczy. CI stawia cały stack w Dockerze i puszcza testy w przeglądarce.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tech">
+      <h2><span lang="en">How it’s built</span><span lang="pl">Jak to jest zrobione</span></h2>
+      <div class="chips">
+        <span>LangGraph</span><span>Python 3.13</span><span>FastAPI</span><span>PostgreSQL 17 + pgvector</span
+        ><span>Next.js 16</span><span>React 19</span><span>TypeScript</span><span>OpenRouter</span
+        ><span>OrioSearch</span><span>Playwright</span><span>Docker</span><span>GitHub Actions</span>
+      </div>
+      <div class="flow">
+        <span>CV</span><b>→</b><span>Scout</span><b>→</b><span>Validator ⟲</span><b>→</b><span>Orchestrator</span
+        ><b>→</b><span>Tailor</span><b>→</b><span>Live UI (SSE)</span>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h4><span lang="en">A vision model reads the CV</span><span lang="pl">CV czyta model wizyjny</span></h4>
+          <p>
+            <span lang="en">PDF pages go to it as images, so a multi-column layout doesn’t depend on fragile text extraction. DOCX text is read directly.</span
+            ><span lang="pl">Strony PDF trafiają do niego jako obrazy, więc układ w kolumnach nie zależy od zawodnego wyciągania tekstu. Z DOCX tekst jest czytany wprost.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">A retry loop with a hard limit</span><span lang="pl">Pętla ponowień z twardym limitem</span></h4>
+          <p>
+            <span lang="en">When too few offers survive, the Scout searches again, told to skip what was already seen, up to a set number of rounds.</span
+            ><span lang="pl">Gdy zostaje za mało ofert, Scout szuka znowu z poleceniem pominięcia tych już widzianych, najwyżej ustaloną liczbę razy.</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span lang="en">Retrieve first, then score</span><span lang="pl">Najpierw wyszukaj, potem oceń</span></h4>
+          <p>
+            <span lang="en">The Orchestrator pulls the relevant CV fragments from pgvector before the model judges an offer.</span
+            ><span lang="pl">Orchestrator pobiera z pgvector pasujące fragmenty CV, zanim model oceni ofertę.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      © 2026 Mariusz Winiarz · <a href="https://github.com/marwin87/agentic-hire-ai">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/mariusz-w-13aa8b8b" target="_blank" rel="noopener">LinkedIn</a>
+    </footer>
+
+    <script>
+      const set = (l) => {
+        document.documentElement.dataset.l = l;
+        document.documentElement.lang = l;
+        document.getElementById("lang").textContent = l == "en" ? "PL" : "EN";
+      };
+      let saved;
+      try {
+        saved = localStorage.lang;
+      } catch {}
+      set(saved || (navigator.language.startsWith("pl") ? "pl" : "en"));
+      document.getElementById("lang").onclick = () => {
+        const next = document.documentElement.dataset.l == "en" ? "pl" : "en";
+        try {
+          localStorage.lang = next;
+        } catch {}
+        set(next);
+      };
+      for (const b of document.querySelectorAll(".pick button"))
+        b.onclick = () => {
+          document.getElementById("themed").src = "assets/theme_" + b.dataset.t + ".jpg";
+          document.querySelectorAll(".pick button").forEach((x) => x.classList.toggle("on", x == b));
+        };
+    </script>
+  </body>
+</html>
