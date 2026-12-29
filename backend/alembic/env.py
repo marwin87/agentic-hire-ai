@@ -4,10 +4,11 @@ import asyncio
 import os
 from logging.config import fileConfig
 
-from sqlalchemy import pool
+from sqlalchemy import Connection, pool
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 
 from alembic import context
+from src.db.models import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -19,13 +20,7 @@ if config.config_file_name is not None:
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-# Import models here so Alembic can auto-detect table changes
-try:
-    from src.db.models import Base
-
-    target_metadata = Base.metadata
-except ImportError:
-    target_metadata = None
+target_metadata = Base.metadata
 
 
 def get_database_url() -> str:
@@ -59,7 +54,7 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def do_run_migrations(connection):
+def do_run_migrations(connection: Connection) -> None:
     """Helper function for async migrations."""
     context.configure(
         connection=connection,

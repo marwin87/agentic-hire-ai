@@ -153,8 +153,7 @@ Full-featured web interface with:
 ║                      PERSISTENCE                             ║
 ╠══════════════════════════════════════════════════════════════╣
 ║  PostgreSQL 17 + pgvector                                    ║
-║  • users, cv_files, cv_embeddings, jobs, evaluations,        ║
-║    search_sessions tables                                    ║
+║  • users, cv_files, cv_embeddings, jobs, evaluations tables  ║
 ║  • CV embeddings via pgvector                                ║
 ║  • match scores + tailor summaries persisted after each run  ║
 ╚══════════════════════════════════════════════════════════════╝
