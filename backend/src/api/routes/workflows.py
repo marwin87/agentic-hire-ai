@@ -362,7 +362,6 @@ async def search_jobs_stream(
         "status": "Starting streaming orchestration...",
         "max_offers": len(request.jobs) if request.jobs else config.max_valid_offers,
         "scout_runs": 0,
-        "search_queries": [],
         "seen_jobs": [],
         "score_threshold": request.score_threshold,
     }

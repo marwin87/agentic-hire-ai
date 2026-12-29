@@ -5,7 +5,7 @@ from uuid import UUID
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, and_, cast, func, delete
+from sqlalchemy import select, cast, func, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -171,20 +171,6 @@ class JobRepository:
         return result.scalar_one_or_none()
 
     @staticmethod
-    async def get_by_user(
-        session: AsyncSession, user_id: UUID, limit: int = 20, offset: int = 0
-    ) -> List[Job]:
-        """Retrieve jobs for a user with pagination."""
-        result = await session.execute(
-            select(Job)
-            .where(Job.user_id == user_id)
-            .order_by(Job.discovered_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list(result.scalars().all())
-
-    @staticmethod
     async def count_by_user(session: AsyncSession, user_id: UUID) -> int:
         """Count jobs for a user."""
         result = await session.execute(
@@ -252,53 +238,6 @@ class EvaluationRepository:
         return evaluation
 
     @staticmethod
-    async def get_by_user(
-        session: AsyncSession, user_id: UUID, limit: int = 20, offset: int = 0
-    ) -> List[Evaluation]:
-        """Retrieve evaluations for a user with pagination."""
-        result = await session.execute(
-            select(Evaluation)
-            .where(Evaluation.user_id == user_id)
-            .order_by(Evaluation.evaluated_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list(result.scalars().all())
-
-    @staticmethod
-    async def get_by_job_id(
-        session: AsyncSession, job_id: str, user_id: UUID
-    ) -> Optional[Evaluation]:
-        """Retrieve evaluation for a specific job, scoped to the owning user."""
-        result = await session.execute(
-            select(Evaluation).where(
-                Evaluation.job_id == job_id,
-                Evaluation.user_id == user_id,
-            )
-        )
-        return result.scalar_one_or_none()
-
-    @staticmethod
-    async def update_scores(
-        session: AsyncSession,
-        user_id: UUID,
-        job_id: str,
-        match_score: float,
-        reasoning: str,
-    ) -> None:
-        """Update match score and orchestrator reasoning for an evaluation."""
-        result = await session.execute(
-            select(Evaluation).where(
-                and_(Evaluation.user_id == user_id, Evaluation.job_id == job_id)
-            )
-        )
-        evaluation = result.scalar_one_or_none()
-        if evaluation:
-            evaluation.match_score = match_score  # type: ignore[assignment]
-            evaluation.orchestrator_reasoning = reasoning  # type: ignore[assignment]
-            await session.flush()
-
-    @staticmethod
     async def upsert(
         session: AsyncSession,
         user_id: UUID,
@@ -348,17 +287,3 @@ class SearchSessionRepository:
         session.add(search_session)
         await session.flush()
         return search_session
-
-    @staticmethod
-    async def get_by_user(
-        session: AsyncSession, user_id: UUID, limit: int = 20, offset: int = 0
-    ) -> List[SearchSession]:
-        """Retrieve search sessions for a user with pagination, most recent first."""
-        result = await session.execute(
-            select(SearchSession)
-            .where(SearchSession.user_id == user_id)
-            .order_by(SearchSession.created_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list(result.scalars().all())

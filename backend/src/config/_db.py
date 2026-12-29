@@ -15,9 +15,6 @@ class DatabaseMixin(BaseModel):
         1536,
         description="Vector embedding dimension for pgvector (default: OpenRouter embeddings).",
     )
-    postgres_version: str = Field(
-        "17", description="PostgreSQL version (informational)."
-    )
     rag_chunk_size: int = Field(
         700, description="Target character size for CV text chunks."
     )

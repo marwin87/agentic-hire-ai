@@ -1,7 +1,7 @@
 /**
  * Risk: DOCX CV upload (docx-cv-upload-support plan, Phase 3 — deferred E2E
  * follow-up; see plan.md "What We're NOT Doing").
- * Scope: rendered UI — the upload widget must accept a real .docx file and
+ * Scope: rendered UI — the CV uploader on the main dashboard must accept a real .docx file and
  * carry it through a real multipart POST to the backend, which must persist
  * it and begin ingestion. Crosses: frontend upload widget (client-side MIME
  * gate), Next.js API proxy, FastAPI upload endpoint, DB (CVFile row).
@@ -62,14 +62,13 @@ test.describe("docx cv upload — browser-level acceptance", () => {
   test("a real .docx CV is accepted by the upload widget and reaches processing", async ({
     page,
   }) => {
-    await page.goto("/dashboard/cv");
+    await page.goto("/dashboard");
 
-    // Drive the upload through the accessible dropzone, not the raw <input>
+    // Drive the upload through the visible dropzone, not the raw <input>.
+    // Its title appears once the saved-CV check is done, so the page is ready.
     const [fileChooser] = await Promise.all([
       page.waitForEvent("filechooser"),
-      page
-        .getByRole("button", { name: /drag & drop your cv here/i })
-        .click(),
+      page.getByText("Drop your CV here").click(),
     ]);
 
     // Trigger the file selection and the resulting upload POST together —
@@ -84,6 +83,6 @@ test.describe("docx cv upload — browser-level acceptance", () => {
 
     // Business outcome #2: the UI reflects that ingestion has started — proof
     // the client-side MIME gate let a .docx through and the request round-tripped.
-    await expect(page.getByText(/processing cv/i)).toBeVisible();
+    await expect(page.getByText(/reading your cv/i)).toBeVisible();
   });
 });

@@ -15,7 +15,7 @@ from src.db.repositories import (
     EvaluationRepository,
     SearchSessionRepository,
 )
-from src.db.models import User, CVEmbedding, Job, Evaluation, SearchSession
+from src.db.models import User, CVEmbedding, Job, Evaluation
 
 
 @pytest.mark.asyncio
@@ -103,34 +103,6 @@ async def test_job_repository_create_or_update_new() -> None:
 
 
 @pytest.mark.asyncio
-async def test_job_repository_get_by_user() -> None:
-    """Test JobRepository.get_by_user()."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-    job1 = Job(
-        id="job-1",
-        user_id=user_id,
-        title="Python Engineer",
-        company="Tech Corp",
-        description="Python role",
-        url="https://example.com/job1",
-        discovered_at=datetime.now(UTC),
-        created_at=datetime.now(UTC),
-    )
-
-    mock_scalars = MagicMock()
-    mock_scalars.all.return_value = [job1]
-    mock_result = MagicMock()
-    mock_result.scalars.return_value = mock_scalars
-    session.execute.return_value = mock_result
-
-    result = await JobRepository.get_by_user(session, user_id)
-
-    assert len(result) == 1
-    assert result[0] == job1
-
-
-@pytest.mark.asyncio
 async def test_job_repository_count_by_user() -> None:
     """Test JobRepository.count_by_user()."""
     session = AsyncMock(spec=AsyncSession)
@@ -163,59 +135,6 @@ async def test_evaluation_repository_create() -> None:
 
     assert result == evaluation
     session.add.assert_called_once()
-    session.flush.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_evaluation_repository_get_by_user() -> None:
-    """Test EvaluationRepository.get_by_user()."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-    evaluation = Evaluation(
-        id=uuid4(),
-        user_id=user_id,
-        job_id="job-123",
-        match_score=0.85,
-        orchestrator_reasoning="Good match",
-        evaluated_at=datetime.now(UTC),
-    )
-
-    mock_scalars = MagicMock()
-    mock_scalars.all.return_value = [evaluation]
-    mock_result = MagicMock()
-    mock_result.scalars.return_value = mock_scalars
-    session.execute.return_value = mock_result
-
-    result = await EvaluationRepository.get_by_user(session, user_id)
-
-    assert len(result) == 1
-    assert result[0] == evaluation
-
-
-@pytest.mark.asyncio
-async def test_evaluation_repository_update_scores() -> None:
-    """Test EvaluationRepository.update_scores()."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-    evaluation = Evaluation(
-        id=uuid4(),
-        user_id=user_id,
-        job_id="job-123",
-        match_score=0.5,
-        orchestrator_reasoning="Mediocre",
-        evaluated_at=datetime.now(UTC),
-    )
-
-    mock_result = MagicMock()
-    mock_result.scalar_one_or_none.return_value = evaluation
-    session.execute.return_value = mock_result
-
-    await EvaluationRepository.update_scores(
-        session, user_id, "job-123", 0.85, "Good match"
-    )
-
-    assert evaluation.match_score == 0.85
-    assert evaluation.orchestrator_reasoning == "Good match"
     session.flush.assert_called_once()
 
 
@@ -308,59 +227,3 @@ async def test_search_session_repository_create_default_count() -> None:
     assert result.found_count == 0
     session.add.assert_called_once()
     session.flush.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_search_session_repository_get_by_user() -> None:
-    """Test SearchSessionRepository.get_by_user()."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-    search_session = SearchSession(
-        id=uuid4(),
-        user_id=user_id,
-        criteria="Python engineer",
-        found_count=5,
-        created_at=datetime.now(UTC),
-    )
-
-    mock_scalars = MagicMock()
-    mock_scalars.all.return_value = [search_session]
-    mock_result = MagicMock()
-    mock_result.scalars.return_value = mock_scalars
-    session.execute.return_value = mock_result
-
-    result = await SearchSessionRepository.get_by_user(session, user_id)
-
-    assert len(result) == 1
-    assert result[0] == search_session
-    session.execute.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_search_session_repository_get_by_user_pagination() -> None:
-    """Test SearchSessionRepository.get_by_user() with pagination."""
-    session = AsyncMock(spec=AsyncSession)
-    user_id = uuid4()
-    search_sessions = [
-        SearchSession(
-            id=uuid4(),
-            user_id=user_id,
-            criteria=f"Engineer {i}",
-            found_count=i,
-            created_at=datetime.now(UTC),
-        )
-        for i in range(5)
-    ]
-
-    mock_scalars = MagicMock()
-    mock_scalars.all.return_value = search_sessions[1:3]  # Return 2nd and 3rd items
-    mock_result = MagicMock()
-    mock_result.scalars.return_value = mock_scalars
-    session.execute.return_value = mock_result
-
-    result = await SearchSessionRepository.get_by_user(
-        session, user_id, limit=2, offset=1
-    )
-
-    assert len(result) == 2
-    session.execute.assert_called_once()

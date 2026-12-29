@@ -94,15 +94,15 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
         f"[ORCHESTRATOR] Validating {len(found_jobs)} found jobs, targeting {max_offers} max"
     )
 
-    validated_jobs_with_status: list[JobOffer] = []
+    valid_jobs: list[JobOffer] = []
     rejected_jobs: list[JobOffer] = []
     for job in found_jobs:
-        if len(validated_jobs_with_status) >= max_offers:
+        if len(valid_jobs) >= max_offers:
             break  # stop early — no point validating jobs we will discard anyway
         await emit("validate_jobs", f"Checking: {job.title} @ {job.company}")
         is_valid = await factory.job_validator.is_job_valid(job)
         if is_valid:
-            validated_jobs_with_status.append(job)
+            valid_jobs.append(job)
             await emit("validate_jobs", "  ✓ Active")
             await emit_job("validate_jobs", job, "active")
         else:
@@ -110,26 +110,24 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
             await emit("validate_jobs", "  ✗ Inactive or expired")
             await emit_job("validate_jobs", job, "expired")
 
-    limited_jobs = validated_jobs_with_status
-
     logger.info(
-        f"[VALIDATE] Validation complete: {len(limited_jobs)} valid, {len(rejected_jobs)} rejected"
+        f"[VALIDATE] Validation complete: {len(valid_jobs)} valid, {len(rejected_jobs)} rejected"
     )
-    needs_more = len(limited_jobs) < max_offers
+    needs_more = len(valid_jobs) < max_offers
     await emit(
         "validate_jobs",
-        f"✓ {len(limited_jobs)} valid, {len(rejected_jobs)} rejected"
+        f"✓ {len(valid_jobs)} valid, {len(rejected_jobs)} rejected"
         + (
-            f" — need {max_offers - len(limited_jobs)} more, rescouting..."
+            f" — need {max_offers - len(valid_jobs)} more, rescouting..."
             if needs_more
             else ""
         ),
     )
 
     return {
-        "valid_jobs": limited_jobs,
+        "valid_jobs": valid_jobs,
         "rejected_jobs": rejected_jobs,  # Include in state (appends via annotation)
-        "status": f"Validated and limited to {len(limited_jobs)} jobs.",
+        "status": f"Validated and limited to {len(valid_jobs)} jobs.",
     }
 
 

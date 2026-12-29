@@ -7,24 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field, EmailStr
 from src.schema.state import JobOffer
 
 
-class ErrorResponse(BaseModel):
-    """Standard error response model."""
-
-    error: str = Field(..., description="Error type (e.g., 'validation_error')")
-    detail: str = Field(..., description="Human-readable error message")
-    code: str = Field(..., description="Machine-readable error code")
-
-
-class HealthCheckResponse(BaseModel):
-    """Health check response model."""
-
-    status: str = Field(..., description="Health status: 'ok' or 'degraded'")
-
-
-# Placeholder schemas for future phases
-# These will be expanded with actual request/response bodies in phases 2-4
-
-
 class SearchJobsRequest(BaseModel):
     """Request body for POST /search_jobs endpoint."""
 
@@ -63,19 +45,6 @@ class ValidateJobsRequest(BaseModel):
     jobs: list[JobOffer] = Field(
         ..., description="List of jobs to validate (from Scout agent)"
     )
-
-
-class ScoreJobsRequest(BaseModel):
-    """Request body for POST /score_jobs endpoint."""
-
-    jobs: list[dict[str, Any]] = Field(..., description="List of jobs to score")
-
-
-class EvaluateJobRequest(BaseModel):
-    """Request body for POST /evaluate_job/{job_id} endpoint."""
-
-    job_id: str = Field(..., description="Job ID")
-    job: dict[str, Any] = Field(..., description="Job object to evaluate")
 
 
 # Auth endpoints schemas

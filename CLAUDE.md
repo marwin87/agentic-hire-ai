@@ -128,7 +128,7 @@ Logic: rescout if valid_jobs < max_offers AND scout_runs < max_scout_runs AND fo
 - On rescout attempts, appends search variation hint to prompt
 
 **OrchestratorAgent** (orchestrator.py):
-- Uses `CVVectorManager.get_context()` to retrieve relevant CV chunks via semantic search (RAG)
+- Uses `CVVectorManager.get_context_async()` to retrieve relevant CV chunks via semantic search (RAG)
 - Scores each job using structured LLM output (MatchRating: score + reasoning)
 - Only shortlists jobs with score ≥ 0.6
 - Stores match_score and analysis reasoning in JobOffer for downstream use
@@ -159,7 +159,7 @@ Logic: rescout if valid_jobs < max_offers AND scout_runs < max_scout_runs AND fo
 **CVVectorManager** (vectordb.py):
 - Manages CV ingestion pipeline: PDF → base64 images → Vision LLM OCR → text → chunking → embeddings → pgvector
 - Hash-based caching (only re-ingest if CV file changes)
-- `ingest_cv()`: Full pipeline; `get_context(query)`: Semantic search retrieval
+- `ingest_cv_async()`: Full pipeline; `get_context_async(query)`: Semantic search retrieval
 - Embeddings persist in PostgreSQL (pgvector)
 
 ### Configuration & Logging
@@ -192,7 +192,7 @@ Agents use `llm.with_structured_output(Pydantic_Model)` to enforce typed respons
 - `JobOfferList` for scout job parsing
 
 ### RAG Before Scoring
-Orchestrator always calls `CVVectorManager.get_context()` before invoking LLM judgment. This retrieves semantically relevant CV sections, improving accuracy.
+Orchestrator always calls `CVVectorManager.get_context_async()` before invoking LLM judgment. This retrieves semantically relevant CV sections, improving accuracy.
 
 ### Graceful Retry with State Tracking
 Scout rescout loop respects `max_scout_runs` and tracks `seen_jobs` to prevent infinite loops while maximizing coverage.

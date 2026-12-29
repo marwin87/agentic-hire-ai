@@ -183,7 +183,6 @@ agentic-hire-ai/
 │   │   │   ├── main.py             # FastAPI app, CORS, lifespan
 │   │   │   ├── schemas.py          # Request/response Pydantic schemas
 │   │   │   ├── dependencies.py     # FastAPI dependency injection
-│   │   │   ├── middleware.py       # Request middleware
 │   │   │   └── routes/
 │   │   │       ├── auth.py         # /api/signup, /login, /refresh, /logout
 │   │   │       ├── cv.py           # /api/upload_cv, /api/cv/status
@@ -198,7 +197,6 @@ agentic-hire-ai/
 │   │   │   ├── models.py           # SQLAlchemy ORM models
 │   │   │   ├── repositories.py     # Async repository pattern
 │   │   │   ├── database.py         # Engine, session factory, init_db/close_db
-│   │   │   ├── config.py           # DB-specific config
 │   │   │   └── __init__.py         # Re-exports init_db, close_db, repositories
 │   │   ├── schema/
 │   │   │   ├── state.py            # AgenticHireState TypedDict + JobOffer model
@@ -220,7 +218,7 @@ agentic-hire-ai/
 │   └── pyproject.toml
 ├── frontend/                   # Next.js 16 App Router
 │   ├── app/
-│   │   ├── dashboard/          # Search page, CV page, jobs history
+│   │   ├── dashboard/          # Search page, jobs history
 │   │   ├── login/              # Auth pages
 │   │   ├── signup/
 │   │   └── api/                # Proxy route handlers

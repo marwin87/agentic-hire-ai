@@ -17,9 +17,3 @@ def test_embedding_dimension_configured() -> None:
     """Test that embedding dimension is configured."""
     config = AppConfig()
     assert config.embedding_dimension == 1536
-
-
-def test_postgres_version_configured() -> None:
-    """Test that PostgreSQL version is configured."""
-    config = AppConfig()
-    assert config.postgres_version == "17"

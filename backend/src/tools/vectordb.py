@@ -63,22 +63,6 @@ class CVVectorManager:
         self.cv_cache_dir = cv_cache_dir
         os.makedirs(self.cv_cache_dir, exist_ok=True)
 
-    def _run_async(self, coro: Any) -> Any:
-        """Run an async coroutine from a synchronous context.
-
-        Safe whether called directly or from a thread (via asyncio.to_thread).
-        When an event loop is already running (e.g. FastAPI/Uvicorn), delegates
-        to a worker thread so asyncio.run() gets a clean loop.
-        """
-        try:
-            asyncio.get_running_loop()
-            # Already inside a running loop — delegate to a fresh thread.
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                return pool.submit(asyncio.run, coro).result()
-        except RuntimeError:
-            # No running loop — safe to run directly.
-            return asyncio.run(coro)
-
     @staticmethod
     def _calculate_file_hash(file_path: str) -> str:
         sha256_hash = hashlib.sha256()
@@ -409,11 +393,6 @@ class CVVectorManager:
             "hash": new_hash,
         }
 
-    def ingest_cv(self, file_path: str) -> dict[str, Any]:
-        """Synchronous wrapper for CV ingestion (called via asyncio.to_thread)."""
-        result: dict[str, Any] = self._run_async(self.ingest_cv_async(file_path))
-        return result
-
     async def get_context_async(self, query: str, limit: int = 5) -> str:
         """Retrieve relevant CV chunks from pgvector using semantic search."""
         factory = get_session_factory()
@@ -434,32 +413,3 @@ class CVVectorManager:
                 context_parts.append(str(embedding.chunk_text))
 
             return "\n---\n".join(context_parts)
-
-    def get_context(self, query: str, limit: int = 5) -> str:
-        """Synchronous wrapper for context retrieval (called via asyncio.to_thread)."""
-        result: str = self._run_async(self.get_context_async(query, limit))
-        return result
-
-    async def get_full_resume_text_async(self) -> str:
-        """Retrieve all CV chunks for this user from pgvector."""
-        from sqlalchemy import select
-
-        factory = get_session_factory()
-        async with factory() as session:
-            result = await session.execute(
-                select(CVEmbedding)
-                .where(CVEmbedding.user_id == self.user_id)
-                .order_by(CVEmbedding.created_at)
-            )
-            embeddings = result.scalars().all()
-
-            if not embeddings:
-                raise RuntimeError("No CV embeddings found.")
-
-            chunks = [e.chunk_text for e in embeddings]
-            return "\n".join(chunks)
-
-    def get_full_resume_text(self) -> str:
-        """Synchronous wrapper to get full resume (called via asyncio.to_thread)."""
-        result: str = self._run_async(self.get_full_resume_text_async())
-        return result

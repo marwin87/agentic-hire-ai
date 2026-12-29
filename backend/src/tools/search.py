@@ -69,14 +69,3 @@ async def job_search_tool(query: str) -> str:
                 return f"Error in job search: {str(e)}"
 
     return "Failed to connect to OrioSearch after multiple attempts."
-
-
-class JobSearchProvider:
-    """
-    A wrapper class to manage search operations.
-    In a real-world scenario, this could handle rotating API keys or
-    filtering results before they reach the agent.
-    """
-
-    def __init__(self) -> None:
-        self.search_tool = job_search_tool

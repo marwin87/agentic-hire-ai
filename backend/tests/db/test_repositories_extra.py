@@ -4,7 +4,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
-from src.db.models import CVFile, Evaluation, Job, User
+from src.db.models import CVFile, Job, User
 from src.db.repositories import (
     CVEmbeddingRepository,
     CVFileRepository,
@@ -179,29 +179,6 @@ async def test_job_repository_delete_all_by_user() -> None:
 
 
 # ===== EvaluationRepository =====
-
-
-@pytest.mark.asyncio
-async def test_evaluation_repository_get_by_job_id_found() -> None:
-    uid = uuid4()
-    ev = Evaluation(id=uuid4(), user_id=uid, job_id="j1", match_score=0.8)
-    session = _session(scalar_result=ev)
-    result = await EvaluationRepository.get_by_job_id(session, "j1", uid)
-    assert result is ev
-
-
-@pytest.mark.asyncio
-async def test_evaluation_repository_get_by_job_id_not_found() -> None:
-    session = _session(scalar_result=None)
-    result = await EvaluationRepository.get_by_job_id(session, "missing", uuid4())
-    assert result is None
-
-
-@pytest.mark.asyncio
-async def test_evaluation_repository_update_scores_noop_when_not_found() -> None:
-    session = _session(scalar_result=None)
-    await EvaluationRepository.update_scores(session, uuid4(), "j1", 0.9, "Great")
-    session.flush.assert_not_called()
 
 
 @pytest.mark.asyncio

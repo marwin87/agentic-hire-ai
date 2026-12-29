@@ -3,7 +3,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from src.tools.search import JobSearchProvider, job_search_tool
+from src.tools.search import job_search_tool
 from src.config.settings import config
 
 
@@ -96,8 +96,3 @@ async def test_successful_request_returns_results() -> None:
         result = await job_search_tool.ainvoke({"query": "Go engineer"})
 
     assert "Go Engineer" in result or "corp.com" in result
-
-
-def test_job_search_provider_stores_tool() -> None:
-    provider = JobSearchProvider()
-    assert provider.search_tool is job_search_tool
