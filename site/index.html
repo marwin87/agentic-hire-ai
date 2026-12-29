@@ -6,14 +6,14 @@
     <title>AgenticHire AI — a team of agents that job-hunts for you</title>
     <meta
       name="description"
-      content="AgenticHire AI: four LangGraph agents search for job offers, drop expired ones, score the rest against your CV and say which are worth applying to."
+      content="AgenticHire AI - A team of AI agents that searches, checks and scores job offers against your CV."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://marwin87.github.io/agentic-hire-ai/" />
     <meta property="og:title" content="AgenticHire AI — a team of agents that job-hunts for you" />
     <meta
       property="og:description"
-      content="Four LangGraph agents search, verify, score and judge job offers against your CV."
+      content="AgenticHire AI - A team of AI agents that searches, checks and scores job offers against your CV."
     />
     <meta property="og:image" content="https://marwin87.github.io/agentic-hire-ai/assets/banner.jpg" />
     <link
@@ -87,10 +87,17 @@
       .hero {
         background:
           linear-gradient(90deg, var(--bg) 30%, rgba(238, 243, 245, 0.7) 40%, rgba(238, 243, 245, 0) 54%),
-          url(assets/hero.jpg) right bottom / cover;
+          url(assets/hero_bg.webp) center bottom / cover;
         border-bottom: 1px solid var(--line);
       }
-      .hero > div { max-width: 1120px; margin: 0 auto; padding: 72px 24px; min-height: max(520px, 30vw); display: flex; flex-direction: column; justify-content: center; }
+      .hero > div { position: relative; max-width: 1120px; margin: 0 auto; padding: 72px 24px; min-height: 540px; display: flex; flex-direction: column; justify-content: center; }
+      /* the team stays inside the page column; only the backdrop runs to the window edges */
+      .crew { position: absolute; right: 24px; bottom: 28px; width: 58%; container-type: inline-size; }
+      .crew > div { display: flex; justify-content: space-between; align-items: flex-end; }
+      .crew img { display: block; width: auto; height: 42.8cqw; }
+      .crew img:nth-child(2) { height: 26.7cqw; }
+      .crew img:nth-child(3) { height: 38.5cqw; }
+      .crew img:nth-child(4) { transform: scaleX(-1); }
       /* both languages share one cell, so switching never changes the height */
       .hero h1, .hero .lead { display: grid; }
       .hero h1 > span, .hero .lead > span { grid-area: 1 / 1; }
@@ -121,8 +128,15 @@
       .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
       .card p { color: var(--mut); font-size: 15px; }
       .step { padding: 0; overflow: hidden; }
-      .step figure { height: 250px; padding-top: 16px; background: linear-gradient(var(--alt), var(--soft)); display: flex; justify-content: center; align-items: flex-end; }
-      .step figure img { height: 100%; width: 100%; object-fit: contain; object-position: bottom; }
+      /* waist-up close-ups, so the cards don't repeat the full figures from the hero */
+      .step figure { height: 320px; overflow: hidden; background: linear-gradient(var(--alt), var(--soft)); display: flex; justify-content: center; align-items: flex-start; }
+      .step figure img { flex: none; max-width: none; width: auto; height: 172%; margin-top: 14px; }
+      .step figure img[src*="cpu"] { height: 146%; margin-top: 10px; transform: translateX(-11%); }
+      .step { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+      @media (hover: hover) {
+        .step:hover { transform: translateY(-4px); border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc), 0 22px 44px -18px rgba(11, 127, 150, 0.45); }
+      }
+      @media (prefers-reduced-motion: reduce) { .step { transition: none; } .step:hover { transform: none; } }
       .step > div { padding: 20px 22px 24px; }
       .kick { color: var(--acc); font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
       .feat { display: grid; grid-template-columns: 2fr 3fr; gap: 48px; align-items: center; margin-bottom: 64px; }
@@ -152,10 +166,12 @@
         .nl button { padding: 4px 10px; }
       }
       @media (max-width: 1100px) {
-        /* narrow screens: the photo moves under the text, cropped to the crew */
+        /* narrow screens: the team moves under the text */
         .hero { background: var(--bg); }
-        .hero > div { min-height: 0; padding-top: 40px; padding-bottom: 24px; }
-        .hero::after { content: ""; display: block; aspect-ratio: 920 / 430; background: url(assets/hero.jpg) right bottom / auto 137.7%; -webkit-mask-image: linear-gradient(transparent, #000 18%); mask-image: linear-gradient(transparent, #000 18%); }
+        .hero > div { min-height: 0; padding: 40px 0 0; }
+        .hero > div > :not(.crew) { margin-left: 24px; margin-right: 24px; }
+        .crew { position: static; width: 100%; margin-top: 28px; padding: 40px 12px 16px; container-type: normal; background: url(assets/hero_bg.webp) center bottom / cover; -webkit-mask-image: linear-gradient(transparent, #000 18%); mask-image: linear-gradient(transparent, #000 18%); }
+        .crew > div { container-type: inline-size; max-width: 720px; margin: 0 auto; }
       }
     </style>
   </head>
@@ -190,6 +206,11 @@
         <div class="cta">
           <a class="btn pri" href="#demo">▶ <span lang="en">Watch the demo</span><span lang="pl">Zobacz demo</span></a
           ><a class="btn" href="https://github.com/marwin87/agentic-hire-ai">GitHub</a>
+        </div>
+        <div class="crew" aria-hidden="true">
+          <div>
+            <img src="assets/agent_scout.webp" alt="" /><img src="assets/agent_cpu.webp" alt="" /><img src="assets/agent_orch.webp" alt="" /><img src="assets/agent_tailor.webp" alt="" />
+          </div>
         </div>
       </div>
     </header>

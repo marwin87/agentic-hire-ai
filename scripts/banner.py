@@ -1,4 +1,4 @@
-"""Renders the README banner (assets/banner.jpg) and the project page photo (assets/hero.jpg). Font: Space Grotesk (Google Fonts).
+"""Renders the README banner (assets/banner.jpg). Font: Space Grotesk (Google Fonts).
 
 uv run --project backend python scripts/banner.py
 """
@@ -10,7 +10,6 @@ from playwright.sync_api import sync_playwright
 
 ROOT: Path = Path(__file__).resolve().parents[1]
 OUT: Path = ROOT / "assets" / "banner.jpg"
-HERO: Path = ROOT / "assets" / "hero.jpg"  # same scene without any text
 IMAGES: Path = ROOT / "frontend" / "public" / "images"
 
 # avatar file, name, what it does, height, mirrored (as in the app's hero)
@@ -67,14 +66,6 @@ def main() -> None:
         )
         page.goto(card.as_uri(), wait_until="networkidle")
         page.screenshot(path=OUT, type="jpeg", quality=88)
-        # the project page puts its own headline and gradient over the photo
-        page.add_style_tag(
-            content=".t,.a div{display:none} .crew{left:900px;right:24px;bottom:30px}"
-            " .a img{zoom:.9} body{background:url("
-            f"{(IMAGES / 'background.webp').as_uri()}) center bottom/cover}}"
-        )
-        page.wait_for_load_state("networkidle")
-        page.screenshot(path=HERO, type="jpeg", quality=86)
         browser.close()
 
 
