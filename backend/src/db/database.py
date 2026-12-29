@@ -23,8 +23,8 @@ async def init_db(config: AppConfig) -> None:
         echo=config.debug_mode,
         future=True,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_size=config.database_pool_size,
+        max_overflow=config.database_max_overflow,
     )
 
     _session_factory = async_sessionmaker(

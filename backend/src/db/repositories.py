@@ -100,7 +100,7 @@ class CVEmbeddingRepository:
         session: AsyncSession,
         user_id: UUID,
         query_embedding: list[float],
-        limit: int = 5,
+        limit: int,
     ) -> list[CVEmbedding]:
         """Search CV embeddings using vector similarity (cosine distance)."""
         # Cast the query embedding to pgvector type for similarity search

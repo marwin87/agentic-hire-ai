@@ -14,7 +14,9 @@ router = APIRouter(prefix="/api", tags=["search"])
 async def search_status(user: User = Depends(get_current_user)) -> dict[str, bool]:
     """Tell the dashboard whether the search service (OrioSearch) answers at all."""
     try:
-        async with httpx.AsyncClient(timeout=3) as client:
+        async with httpx.AsyncClient(
+            timeout=config.oriosearch_status_timeout
+        ) as client:
             await client.get(config.oriosearch_base_url)
     except httpx.HTTPError:
         return {"reachable": False}

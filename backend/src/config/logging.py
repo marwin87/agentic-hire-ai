@@ -1,13 +1,12 @@
-import os
 import sys
 
 from loguru import logger
 
 
-def setup_logging(debug: bool = False, log_level: str = "DEBUG") -> None:
+def setup_logging(
+    debug: bool = False, log_level: str = "DEBUG", json_logs: bool = False
+) -> None:
     logger.remove()  # remove default handler
-
-    json_logs = os.getenv("AGENTIC_HIRE_JSON_LOGS", "false").lower() == "true"
 
     # Plain text sink — active when not in JSON-only mode
     if not json_logs:

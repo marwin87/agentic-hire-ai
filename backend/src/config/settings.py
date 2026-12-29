@@ -40,6 +40,13 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
         "development", description="Runtime environment: development or production"
     )
 
+    json_logs: bool = Field(
+        False, description="Structured JSON logs on stderr instead of plain text."
+    )
+    agent_factory_cache_size: int = Field(
+        256, description="How many per-user agent sets are kept in memory."
+    )
+
     # Web pages allowed to call the API from a browser. The Next.js app calls it
     # from its server, so CORS only concerns direct browser clients.
     cors_allowed_origins: list[str] = Field(
@@ -51,6 +58,20 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
     cv_upload_dir: str = Field("data/cv", description="Where uploaded CVs are stored.")
     cv_max_file_bytes: int = Field(
         10 * 1024 * 1024, description="Largest CV accepted by the upload endpoint."
+    )
+
+    cv_ocr_dpi: int = Field(150, description="Resolution of PDF pages sent to OCR.")
+    cv_ocr_jpeg_quality: int = Field(
+        85, description="JPEG quality (1-95) of PDF pages sent to OCR."
+    )
+    cv_min_docx_text_chars: int = Field(
+        100, description="A DOCX with less text than this is rejected as empty."
+    )
+    cv_classification_sample_chars: int = Field(
+        2000, description="How much of a document is checked to confirm it is a CV."
+    )
+    cv_context_chunks: int = Field(
+        5, description="CV fragments given to the Scout as search context."
     )
 
     # Workflow settings

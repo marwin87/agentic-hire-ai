@@ -62,11 +62,11 @@ class AgentFactory:
         self.job_validator = JobValidator(llm=validator_llm)
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=config.agent_factory_cache_size)
 def get_agent_factory(user_id: UUID | None = None) -> AgentFactory:
     """Returns a cached AgentFactory instance scoped to the given user_id.
 
-    lru_cache caps memory use at 256 entries (LRU eviction); the old unbounded
+    lru_cache caps memory use (LRU eviction); the old unbounded
     dict grew forever — one entry per unique user_id, never freed.
     """
     return AgentFactory(user_id=user_id)

@@ -7,7 +7,8 @@ from uuid import uuid4
 
 from docx import Document as DocxDocument
 
-from src.tools.vectordb import CVVectorManager, CVDetectionResult, MIN_DOCX_TEXT_LENGTH
+from src.config.settings import config
+from src.tools.vectordb import CVVectorManager, CVDetectionResult
 
 
 @pytest.fixture
@@ -165,7 +166,7 @@ async def test_ingest_cv_async_docx_guard_rejects_sparse_text(
     document.add_paragraph("short")
     document.save(str(docx_path))
 
-    assert len("short") < MIN_DOCX_TEXT_LENGTH
+    assert len("short") < config.cv_min_docx_text_chars
 
     with pytest.raises(ValueError, match="no extractable text"):
         await manager.ingest_cv_async(str(docx_path))

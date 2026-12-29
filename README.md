@@ -330,6 +330,8 @@ cd frontend && npm run dev        # from the repository root
 
 All settings live in `backend/src/config/settings.py` (class `AppConfig`). Override via `.env` (highest priority) or environment variables prefixed `AGENTIC_HIRE_`.
 
+Every setting, with its default, is listed in [`.env.example`](.env.example). Docker Compose passes the whole `.env` to the API container.
+
 **Required keys:**
 
 | Variable | Description |

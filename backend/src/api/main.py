@@ -17,6 +17,7 @@ from src.api.routes import (
     jobs,
     testing,
 )
+from src.config.logging import setup_logging
 from src.config.settings import config
 from src.db import init_db, close_db
 
@@ -24,6 +25,12 @@ from src.db import init_db, close_db
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> Any:
     """Manage FastAPI application lifecycle (startup/shutdown)."""
+    setup_logging(
+        debug=config.debug_mode or config.environment == "development",
+        log_level=config.log_level,
+        json_logs=config.json_logs,
+    )
+
     # Startup: initialize database
     logger.info("FastAPI startup: initializing database...")
     await init_db(config)

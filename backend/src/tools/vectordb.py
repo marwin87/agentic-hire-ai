@@ -37,8 +37,6 @@ from src.db.models import CVEmbedding
 from src.db.database import get_session_factory
 from src.config.settings import config
 
-MIN_DOCX_TEXT_LENGTH = 100
-
 
 class CVDetectionResult(BaseModel):
     """Structured output for CV/resume page detection."""
@@ -68,12 +66,12 @@ class CVVectorManager:
 
     @staticmethod
     def _pdf_to_base64_images(file_path: str) -> list[str]:
-        images = convert_from_path(file_path, dpi=150)
+        images = convert_from_path(file_path, dpi=config.cv_ocr_dpi)
         base64_images = []
 
         for image in images:
             buffered = BytesIO()
-            image.save(buffered, format="JPEG", quality=85)
+            image.save(buffered, format="JPEG", quality=config.cv_ocr_jpeg_quality)
             encoded_image = base64.b64encode(buffered.getvalue()).decode("utf-8")
             base64_images.append(encoded_image)
 
@@ -153,7 +151,7 @@ class CVVectorManager:
         human_msg = HumanMessage(
             content=(
                 "Examine this document text. Is it a CV or resume? Describe "
-                f"what you see.\n\n{text[:2000]}"
+                f"what you see.\n\n{text[: config.cv_classification_sample_chars]}"
             )
         )
         result = cast(CVDetectionResult, detector.invoke([human_msg]))
@@ -252,7 +250,7 @@ class CVVectorManager:
         except PackageNotFoundError as error:
             raise ValueError("This DOCX file is invalid or corrupted.") from error
 
-        if len(text.strip()) < MIN_DOCX_TEXT_LENGTH:
+        if len(text.strip()) < config.cv_min_docx_text_chars:
             raise ValueError(
                 "This DOCX has no extractable text — try exporting as PDF instead."
             )
@@ -358,7 +356,7 @@ class CVVectorManager:
         cv_log.add(self.user_id, "✓ Saved to pgvector, ready to search")
         logger.info(f"[VECTOR_DB] Stored {len(chunks)} structured chunks in pgvector.")
 
-    async def get_context_async(self, query: str, limit: int = 5) -> str:
+    async def get_context_async(self, query: str, limit: int | None = None) -> str:
         """Retrieve relevant CV chunks from pgvector using semantic search."""
         factory = get_session_factory()
         async with factory() as session:
@@ -367,7 +365,10 @@ class CVVectorManager:
 
             # Search pgvector for similar chunks (cosine distance, user-filtered)
             results = await CVEmbeddingRepository.search_by_user_and_query(
-                session, self.user_id, query_embedding, limit=limit
+                session,
+                self.user_id,
+                query_embedding,
+                limit=limit or config.cv_context_chunks,
             )
 
             if not results:

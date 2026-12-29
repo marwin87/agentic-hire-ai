@@ -22,6 +22,10 @@ class ScraperMixin(BaseModel):
         10.0, description="HTTP timeout in seconds for OrioSearch requests."
     )
 
+    oriosearch_status_timeout: float = Field(
+        3.0, description="Timeout in seconds of the OrioSearch reachability check."
+    )
+
     # Shared User-Agent for all outbound HTTP requests (scraper + validator).
     scraper_user_agent: str = Field(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

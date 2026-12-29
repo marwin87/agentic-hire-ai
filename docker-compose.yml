@@ -69,6 +69,10 @@ services:
     entrypoint: /app/docker-entrypoint.sh
     ports:
       - "8001:8000"
+    # every optional setting from .env; `environment` below takes precedence
+    env_file:
+      - path: .env
+        required: false
     depends_on:
       db:
         condition: service_healthy
