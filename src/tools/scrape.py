@@ -173,8 +173,7 @@ async def scrape_webpage_tool(url: str) -> str:
         logger.warning(f"[SCRAPE] Playwright error at {url}: {e}")
         return f"Error: {e} at {url}"
     except Exception as e:
-        logger.error(
-            f"[SCRAPE] Unexpected error at {url}: {type(e).__name__}: {e}",
-            exc_info=True,
+        logger.opt(exception=True).error(
+            f"[SCRAPE] Unexpected error at {url}: {type(e).__name__}: {e}"
         )
         return f"Error: {type(e).__name__} at {url}"

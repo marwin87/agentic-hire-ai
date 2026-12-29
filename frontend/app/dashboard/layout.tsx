@@ -32,7 +32,7 @@ export default async function DashboardLayout({
 
   return (
     <WorkflowStateProvider>
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col overflow-x-clip">
         <nav className="px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-6">
             <span className="uppercase tracking-[0.28em] font-light">

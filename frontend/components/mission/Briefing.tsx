@@ -2,18 +2,28 @@ import { useRef, useState } from "react";
 import { CvStatus } from "@/hooks/useCvUpload";
 import { ALLOWED_CV_ACCEPT } from "@/lib/cv-upload";
 
-const QUICK_ORDERS = ["Remote", "Warsaw", "Senior", "No Tech Lead roles"];
+const QUICK_FILTERS = ["Remote", "Warsaw", "Senior", "No Tech Lead roles"];
+
+// What the chosen threshold does, so the user knows which way to move the slider
+function thresholdHint(percent: number): string {
+  if (percent === 0) return "You will see every active job we score, even poor fits.";
+  const effect = `Jobs scoring ${percent}% or more against your CV become matches.`;
+  if (percent < 50) return `${effect} Broad: more results, many loose fits.`;
+  if (percent <= 70) return `${effect} Balanced: a good place to start.`;
+  if (percent <= 85) return `${effect} Strict: only strong fits, so fewer results.`;
+  return `${effect} Very strict: you may get no matches at all.`;
+}
 
 function dossier(cv: CvStatus): { title: string; note: string } {
   switch (cv.type) {
     case "checking":
-      return { title: "Checking your dossier…", note: "One moment" };
+      return { title: "Checking your CV…", note: "One moment" };
     case "uploading":
       return { title: "Uploading…", note: "Keep this page open" };
     case "processing":
-      return { title: cv.filename, note: "The crew is reading your CV…" };
+      return { title: cv.filename, note: "Reading your CV…" };
     case "success":
-      return { title: cv.filename, note: "Dossier received · click to replace" };
+      return { title: cv.filename, note: cv.warning ?? "CV ready · click to replace" };
     case "error":
       return { title: "Drop your CV here", note: cv.message };
     default:
@@ -53,27 +63,27 @@ export default function Briefing({
   const [dragging, setDragging] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const hasCv = cv.type === "success";
-  const hasOrders = criteria.trim() !== "";
+  const hasCriteria = criteria.trim() !== "";
   const busy = cv.type === "checking" || cv.type === "uploading" || cv.type === "processing";
   const { title, note } = dossier(cv);
 
   const status = running
-    ? "Crew deployed. Orders are locked."
+    ? "Searching now. You can stop anytime."
     : error
       ? error
       : finished
-        ? "Mission complete. Change your orders or run again."
+        ? "Done. Adjust your search or run it again."
         : cv.type === "processing"
           ? "Your CV is still being processed."
-          : hasCv && hasOrders
-            ? "All set. Your crew is ready."
-            : !hasCv && !hasOrders
-              ? "Waiting for your dossier and orders."
+          : hasCv && hasCriteria
+            ? "All set. Your team is ready."
+            : !hasCv && !hasCriteria
+              ? "Add your CV and describe the job."
               : hasCv
-                ? "Now tell us what to hunt for."
-                : "We still need your dossier.";
+                ? "Now tell us what job you want."
+                : "We still need your CV.";
 
-  function addOrder(order: string) {
+  function addFilter(order: string) {
     const current = criteria.trim().replace(/[,.]$/, "");
     onCriteria(current ? `${current}, ${order}` : order);
     textarea.current?.focus();
@@ -84,12 +94,12 @@ export default function Briefing({
       className="brief glass"
       onSubmit={(e) => {
         e.preventDefault();
-        if (hasCv && hasOrders && !running) onLaunch();
+        if (hasCv && hasCriteria && !running) onLaunch();
       }}
     >
       <div className={`order${hasCv ? " ok" : ""}`}>
         <h2>
-          <i>1</i> Hand over your dossier
+          <i>1</i> Add your CV
         </h2>
         <label
           className={`drop${dragging ? " over" : ""}${busy ? " loading" : ""}`}
@@ -121,13 +131,15 @@ export default function Briefing({
             <path className="up" d="M24 36V22m-7 7 7-7 7 7" />
           </svg>
           <strong>{title}</strong>
-          <span className={cv.type === "error" ? "bad" : undefined}>{note}</span>
+          <span className={cv.type === "error" || (cv.type === "success" && cv.warning) ? "bad" : undefined}>
+            {note}
+          </span>
         </label>
       </div>
 
-      <div className={`order${hasOrders ? " ok" : ""}`}>
+      <div className={`order${hasCriteria ? " ok" : ""}`}>
         <h2>
-          <i>2</i> Brief the crew
+          <i>2</i> What are you looking for?
         </h2>
         <textarea
           ref={textarea}
@@ -136,36 +148,40 @@ export default function Briefing({
           value={criteria}
           disabled={running}
           onChange={(e) => onCriteria(e.target.value)}
-          placeholder="Which role should we hunt for? e.g. Python AI Developer…"
+          placeholder="e.g. Python developer, remote or Warsaw"
         />
-        <div className="chips" role="group" aria-label="Quick orders">
-          {QUICK_ORDERS.map((order) => (
-            <button key={order} type="button" disabled={running} onClick={() => addOrder(order)}>
+        <div className="chips" role="group" aria-label="Quick filters">
+          {QUICK_FILTERS.map((order) => (
+            <button key={order} type="button" disabled={running} onClick={() => addFilter(order)}>
               {order}
             </button>
           ))}
         </div>
         <label className="range">
-          Only show me matches above
+          Show jobs that match at least
           <input
             type="range"
             min={0}
             max={100}
             step={5}
             value={percent}
+            aria-describedby="threshold-hint"
             disabled={running}
             onChange={(e) => onPercent(Number(e.target.value))}
           />
           <output>{percent}%</output>
         </label>
+        <p id="threshold-hint" className="hint">
+          {thresholdHint(percent)}
+        </p>
       </div>
 
       <div className="order launch">
         <h2>
-          <i>3</i> Give the order
+          <i>3</i> Start the search
         </h2>
-        <button type="submit" className="go" disabled={running || !hasCv || !hasOrders}>
-          {running ? "Agents working…" : finished ? "Run again" : "Launch agents"}
+        <button type="submit" className="go" disabled={running || !hasCv || !hasCriteria}>
+          {running ? "Searching…" : finished ? "Search again" : "Find jobs"}
         </button>
         <p className={`ready${error && !running ? " bad" : ""}`} role="status">
           {status}

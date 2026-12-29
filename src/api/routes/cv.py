@@ -21,8 +21,9 @@ from src.api.schemas import UploadCVResponse, CVStatusResponse
 from src.config.settings import config
 from src.db import User, CVFile
 from src.db.database import get_session_factory
-from src.db.repositories import CVEmbeddingRepository, CVFileRepository
+from src.db.repositories import CVFileRepository
 from src.tools.vectordb import CVVectorManager
+from src.utils import cv_log
 
 router = APIRouter(prefix="/api", tags=["cv"])
 
@@ -41,10 +42,33 @@ async def calculate_file_hash(content: bytes) -> str:
     return sha256_hash.hexdigest()
 
 
+async def _remove_replaced_cvs(file_id: UUID, filepath: str, user_id: UUID) -> None:
+    """Delete the CVs the new one replaces: rows, files and their text caches."""
+    factory = get_session_factory()
+    async with factory() as session:
+        current = await session.get(CVFile, file_id)
+        if current is None:
+            return
+        older = await CVFileRepository.list_older(session, user_id, filepath)
+        for prior in older:
+            await session.delete(prior)
+        await session.commit()
+        keep = f"cv_text_{user_id}_{current.file_hash}.md"
+
+    for prior in older:
+        Path(str(prior.file_path)).unlink(missing_ok=True)
+    for cache in Path(filepath).parent.glob(f"cv_text_{user_id}*.md"):
+        if cache.name != keep:
+            cache.unlink(missing_ok=True)
+    if older:
+        logger.info(f"[CV] Removed {len(older)} replaced CV file(s)")
+
+
 async def _ingest_cv_background(
     file_id: UUID,
     filepath: str,
     vector_manager: CVVectorManager,
+    replace_existing: bool = True,
 ) -> None:
     """Background task: run Vision LLM ingestion and stamp CVFile on completion."""
     factory = get_session_factory()
@@ -56,6 +80,12 @@ async def _ingest_cv_background(
                 cv_file.ingested_at = datetime.now(timezone.utc)  # type: ignore[assignment]
                 await session.commit()
         logger.info(f"[CV] Background ingestion completed for file {file_id}")
+        if replace_existing:
+            # the new CV is in use already: a failed cleanup must not fail the upload
+            try:
+                await _remove_replaced_cvs(file_id, filepath, vector_manager.user_id)
+            except Exception as e:
+                logger.opt(exception=e).error(f"[CV] Could not remove old CVs: {e}")
     except ValueError as e:
         async with factory() as session:
             cv_file = await session.get(CVFile, file_id)
@@ -66,6 +96,7 @@ async def _ingest_cv_background(
                 # error text embedded, this would leak. See testing-security-gate plan.
                 cv_file.ingestion_error = str(e)  # type: ignore[assignment]
                 await session.commit()
+        cv_log.add(vector_manager.user_id, f"✗ {e}")
         logger.warning(f"[CV] Ingestion rejected for file {file_id}: {e}")
     except Exception as e:
         async with factory() as session:
@@ -73,7 +104,8 @@ async def _ingest_cv_background(
             if cv_file:
                 cv_file.ingestion_error = "CV processing failed. Please try again."  # type: ignore[assignment]
                 await session.commit()
-        logger.error(f"[CV] Ingestion failed for file {file_id}: {e}", exc_info=e)
+        cv_log.add(vector_manager.user_id, "✗ CV processing failed. Please try again.")
+        logger.opt(exception=e).error(f"[CV] Ingestion failed for file {file_id}: {e}")
 
 
 @router.get("/cv/status", response_model=CVStatusResponse)
@@ -101,8 +133,16 @@ async def cv_status(
     else:
         ingestion_status = "processing"
 
+    previous = (
+        await CVFileRepository.get_latest_ingested(db, user_id_val)
+        if ingestion_status == "failed"
+        else None
+    )
+
     return {
         "has_cv": True,
+        "log": cv_log.lines(user_id_val),
+        "previous_filename": Path(previous.file_path).name if previous else None,
         "filename": filename,
         "ingestion_status": ingestion_status,
         "ingestion_error": cv_file.ingestion_error,
@@ -186,36 +226,11 @@ async def upload_cv(
         filepath.write_bytes(content)
         logger.info(f"CV file saved to {filepath} for user {user_id_val}")
     except Exception as e:
-        logger.error(f"Error writing CV file: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Error writing CV file: {e}")
         raise HTTPException(status_code=500, detail="Error saving file")
 
     # Calculate file hash
     file_hash = await calculate_file_hash(content)
-
-    # If replace_existing, delete prior CV files and embeddings
-    if replace_existing:
-        try:
-            prior_cv = await CVFileRepository.get_latest_by_user(db, user_id_val)
-            if prior_cv:
-                # Delete from filesystem
-                prior_path = Path(prior_cv.file_path)
-                if prior_path.exists():
-                    prior_path.unlink()
-                    logger.info(f"Deleted prior CV file: {prior_path}")
-
-                # Delete text cache so next ingest re-runs Vision OCR on the new file
-                cache_path = user_cv_dir / f"cv_text_{user_id_val}.md"
-                if cache_path.exists():
-                    cache_path.unlink()
-                    logger.info(f"Deleted CV text cache: {cache_path}")
-
-                # Delete from database
-                await CVEmbeddingRepository.delete_by_user(db, user_id_val)
-                await db.delete(prior_cv)
-                await db.flush()
-        except Exception as e:
-            logger.error(f"Error cleaning prior CV: {e}", exc_info=e)
-            # Don't fail upload, just log and continue
 
     # Store metadata in cv_files table
     try:
@@ -228,7 +243,7 @@ async def upload_cv(
         await db.flush()
         logger.info(f"CVFile metadata created: {cv_file.id}")
     except Exception as e:
-        logger.error(f"Error creating CVFile record: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Error creating CVFile record: {e}")
         raise HTTPException(status_code=500, detail="Error storing file metadata")
 
     # Commit file record before starting background work
@@ -236,7 +251,7 @@ async def upload_cv(
         await db.commit()
     except Exception as e:
         await db.rollback()
-        logger.error(f"Error committing CV record: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Error committing CV record: {e}")
         raise HTTPException(status_code=500, detail="Error storing file metadata")
 
     # Build vector manager and enqueue ingestion — returns immediately
@@ -244,6 +259,7 @@ async def upload_cv(
 
     vision_model = ChatOpenAI(
         model=config.vision_model_name,
+        max_completion_tokens=config.vision_max_tokens,
         temperature=0,
         base_url=config.openrouter_base_url,
         api_key=api_key,
@@ -260,11 +276,13 @@ async def upload_cv(
         cv_cache_dir=str(user_cv_dir),
     )
 
+    cv_log.start(user_id_val, f"Received your {extension[1:].upper()} file")
     background_tasks.add_task(
         _ingest_cv_background,
         cast(UUID, cv_file.id),
         str(filepath),
         vector_manager,
+        replace_existing,
     )
     logger.info(f"[CV] Ingestion queued for file {cv_file.id}")
 

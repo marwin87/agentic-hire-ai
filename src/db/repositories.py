@@ -67,6 +67,31 @@ class CVFileRepository:
         )
         return result.scalar_one_or_none()
 
+    @staticmethod
+    async def get_latest_ingested(
+        session: AsyncSession, user_id: UUID
+    ) -> Optional[CVFile]:
+        """Get the last CV of a user that was read successfully."""
+        result = await session.execute(
+            select(CVFile)
+            .where(CVFile.user_id == user_id, CVFile.ingested_at.is_not(None))
+            .order_by(CVFile.ingested_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def list_older(
+        session: AsyncSession, user_id: UUID, file_path: str
+    ) -> List[CVFile]:
+        """CVs uploaded before this one. Stored names start with the upload time."""
+        result = await session.execute(
+            select(CVFile).where(
+                CVFile.user_id == user_id, CVFile.file_path < file_path
+            )
+        )
+        return list(result.scalars().all())
+
 
 class CVEmbeddingRepository:
     """Repository for CV embedding CRUD and vector search operations."""

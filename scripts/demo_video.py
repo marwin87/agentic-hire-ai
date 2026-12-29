@@ -91,10 +91,10 @@ def film(page: Page) -> None:
         click(page, field)
         field.press_sequentially(text, delay=60)
     click(page, page.get_by_role("button", name="Sign In"))
-    expect(page.get_by_text("Your crew awaits orders")).to_be_visible()
+    expect(page.get_by_text("find your")).to_be_visible()
     wait(page, 1.5)
 
-    caption(page, "Hand your crew the dossier: your CV, PDF or DOCX")
+    caption(page, "Add your CV: PDF or DOCX")
     with page.expect_file_chooser() as chooser:
         click(page, page.get_by_text("Drop your CV here"))
     cv: FilePayload = {
@@ -103,27 +103,27 @@ def film(page: Page) -> None:
         "buffer": b"%PDF",
     }
     chooser.value.set_files(cv)
-    expect(page.get_by_text("Dossier received")).to_be_visible()
+    expect(page.get_by_text("CV ready")).to_be_visible()
     wait(page, 1.5)
 
-    caption(page, "Brief them: which role should they hunt for?")
+    caption(page, "Say what job you are looking for")
     criteria = page.get_by_label("Job criteria")
     click(page, criteria)
     criteria.press_sequentially(s.CRITERIA, delay=30)
     wait(page, 0.5)
 
     caption(page, "Scout searches, Validator drops expired offers, and retries", 0.5)
-    click(page, page.get_by_role("button", name="Launch agents"))
+    click(page, page.get_by_role("button", name="Find jobs"))
     scroll_to(page, ".now")
     expect(page.locator(".agent.working")).to_contain_text("Scoring", timeout=60000)
     caption(page, "Orchestrator scores each offer against your CV", 0)
     scroll_to(page, ".stage")
     expect(page.locator(".agent.working")).to_contain_text("Writing", timeout=60000)
     caption(page, "Tailor writes a short verdict for every match", 0)
-    expect(page.get_by_role("button", name="Run again")).to_be_visible(timeout=60000)
-    caption(page, "Mission report: what fits, what is missing, is it worth it", 4)
+    expect(page.get_by_role("button", name="Search again")).to_be_visible(timeout=60000)
+    caption(page, "The results: what fits, what is missing, is it worth it", 4)
     page.mouse.wheel(0, 500)
-    caption(page, "The raw agent log stays open: filter it by agent", 1.5)
+    caption(page, "The activity log stays open: filter it by agent", 1.5)
     tools = page.get_by_role("group", name="Filter log")
     click(page, tools.get_by_role("button", name="Validator"))
     wait(page, 1.5)
@@ -135,10 +135,10 @@ def film(page: Page) -> None:
     expect(page.get_by_text(f"{len(s.JOBS)} positions total")).to_be_visible()
     caption(page, "Every discovered job is kept with its match score", 3)
 
-    click(page, page.get_by_role("button", name="Mission Control"))
-    expect(page.get_by_role("button", name="Run again")).to_be_visible()
+    click(page, page.get_by_role("button", name="Search", exact=True))
+    expect(page.get_by_role("button", name="Search again")).to_be_visible()
     caption(page, "Light, Dark and Cyber themes", 0.5)
-    for theme in ("Dark", "Cyber", "Light"):
+    for theme in ("Light", "Cyber", "Dark"):
         click(page, page.get_by_role("button", name=theme, exact=True))
         wait(page, 1.2)
     wait(page, 1)

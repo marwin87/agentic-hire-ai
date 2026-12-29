@@ -18,10 +18,12 @@ const themeBootstrapScript = `
   try {
     var t = localStorage.getItem("theme");
     if (t !== "light" && t !== "dark" && t !== "cyber") {
-      t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      t = "dark";
     }
     document.documentElement.setAttribute("data-theme", t);
-  } catch (e) {}
+  } catch (e) {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
 })();
 `;
 

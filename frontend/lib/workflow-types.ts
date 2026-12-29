@@ -13,7 +13,7 @@ export interface BoardJob {
 
 export interface LogLine {
   at: number; // seconds since the run started
-  node: NodeName | null;
+  node: NodeName | "cv" | null;
   message: string;
 }
 

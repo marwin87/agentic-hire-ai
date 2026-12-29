@@ -11,26 +11,26 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 <table>
   <tr>
     <td align="center">
-      <img src="data/preview/prev_main.jpg" width="420" alt="Mission Control — the four agents waiting for a CV and search orders" /><br/>
-      <em>Mission Control — hand over your CV, brief the crew, launch</em>
+      <img src="data/preview/prev_main.jpg" width="420" alt="The search screen — four agents waiting for a CV and a job description" /><br/>
+      <em>Add your CV, say what you are looking for, start the search</em>
     </td>
     <td align="center">
-      <img src="data/preview/prev_mission.jpg" width="420" alt="A mission in progress — the Validator checking offers in the second search round" /><br/>
-      <em>A mission in progress — see which agent is working and on what</em>
+      <img src="data/preview/prev_mission.jpg" width="420" alt="A search in progress — the Validator checking offers in the second search round" /><br/>
+      <em>A search in progress — see which agent is working and on what</em>
     </td>
   </tr>
 </table>
 <table>
   <tr>
     <td align="center">
-      <img src="data/preview/prev_results_light.jpg" width="260" alt="Finished mission with job board, report and agent log — Light theme" />
-      <img src="data/preview/prev_results_dark.jpg" width="260" alt="Finished mission with job board, report and agent log — Dark theme" />
-      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Finished mission with job board, report and agent log — Cyber theme" />
+      <img src="data/preview/prev_results_light.jpg" width="260" alt="Finished search with job board, report and agent log — Light theme" />
+      <img src="data/preview/prev_results_dark.jpg" width="260" alt="Finished search with job board, report and agent log — Dark theme" />
+      <img src="data/preview/prev_results_cyber.jpg" width="260" alt="Finished search with job board, report and agent log — Cyber theme" />
     </td>
   </tr>
   <tr>
     <td align="center">
-      <em>Job board, mission report and agent log — shown in the three themes</em>
+      <em>Job board, results and activity log — shown in the three themes</em>
     </td>
   </tr>
 </table>
@@ -91,9 +91,9 @@ Generates a concise final evaluation per shortlisted job using orchestrator reas
 Full-featured web interface with:
 - JWT-based authentication (sign up, login, sign out)
 - CV upload (PDF or DOCX) with persistence across sessions
-- Mission Control screen: a three-step briefing, the four agents on stage (the one at work lights up), and a live job board — Discovered → Verified → Scored → Your matches
-- Mission report with a match score, matching and missing skills, and the Tailor's verdict for each shortlisted job
-- Raw agent log with per-agent filtering and copy; results restored on navigation and reload
+- Search screen: three simple steps, the four agents on stage (the one at work lights up), and a live job board — Discovered → Verified → Scored → Your matches
+- Results with a match score, matching and missing skills, and the Tailor's verdict for each shortlisted job
+- Activity log with per-agent filtering and copy; results restored on navigation and reload
 - CV upload, search criteria, and score threshold lock while a workflow is running; a run can be stopped
 - Light, Dark, and Cyber themes, switchable from the nav bar and persisted per session
 - Configurable score threshold per search

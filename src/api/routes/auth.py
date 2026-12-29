@@ -68,7 +68,7 @@ async def signup(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Database error checking existing user: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Database error checking existing user: {e}")
         raise HTTPException(status_code=500, detail="Database error")
 
     # Hash password and create user
@@ -82,7 +82,7 @@ async def signup(
         logger.info(f"User registered: {new_user.id}")
     except Exception as e:
         await db.rollback()
-        logger.error(f"Error creating user: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Error creating user: {e}")
         if "unique" in str(e).lower():
             raise HTTPException(status_code=409, detail="Email already registered")
         raise HTTPException(status_code=500, detail="Error creating user")
@@ -128,7 +128,7 @@ async def login(
         result = await db.execute(select(User).where(User.email == request.email))
         user = result.scalar_one_or_none()
     except Exception as e:
-        logger.error(f"Database error querying user: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Database error querying user: {e}")
         raise HTTPException(status_code=500, detail="Database error")
 
     # Check if user exists and verify password (use generic message to prevent email enumeration)
@@ -205,7 +205,7 @@ async def refresh(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Database error during token refresh: {e}", exc_info=e)
+        logger.opt(exception=e).error(f"Database error during token refresh: {e}")
         raise HTTPException(status_code=500, detail="Database error")
 
     logger.info(f"Token refreshed for user: {email}")

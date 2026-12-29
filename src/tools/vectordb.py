@@ -3,6 +3,7 @@ import base64
 import hashlib
 import re
 import asyncio
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from typing import Any
@@ -28,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
 from pydantic import BaseModel, Field
+from src.utils import cv_log
 from src.db.repositories import CVEmbeddingRepository, CVFileRepository
 from src.db.models import CVEmbedding
 from src.db.database import get_session_factory
@@ -61,11 +63,6 @@ class CVVectorManager:
         self.user_id = user_id
         self.cv_cache_dir = cv_cache_dir
         os.makedirs(self.cv_cache_dir, exist_ok=True)
-
-        # Cache files stored locally for Vision LLM output (text fallback)
-        self.cv_text_cache_path = os.path.join(
-            self.cv_cache_dir, f"cv_text_{user_id}.md"
-        )
 
     def _run_async(self, coro: Any) -> Any:
         """Run an async coroutine from a synchronous context.
@@ -213,6 +210,7 @@ class CVVectorManager:
             ]
         )
         response = self.vision_model.invoke([system_msg, human_msg])
+        cv_log.add(self.user_id, f"Page {i + 1}/{total} transcribed")
         content = response.content
         if isinstance(content, str):
             return content
@@ -233,16 +231,21 @@ class CVVectorManager:
 
         new_hash = self._calculate_file_hash(file_path)
 
-        # Check if file hash is cached and embeddings exist in pgvector
-        if os.path.exists(self.cv_text_cache_path):
+        # Cache of the text read from this exact file: a new file must not reuse it
+        cache_path = os.path.join(
+            self.cv_cache_dir, f"cv_text_{self.user_id}_{new_hash}.md"
+        )
+        if os.path.exists(cache_path):
             logger.info(
                 "[VECTOR_DB] CV unchanged. Re-embedding from text cache (skipping Vision LLM)..."
             )
-            with open(self.cv_text_cache_path, "r") as f:
+            with open(cache_path, "r") as f:
                 full_text = f.read()
             logger.info(f"[VECTOR_DB] Text loaded from cache ({len(full_text)} chars)")
+            cv_log.add(self.user_id, "Using the saved text of this exact file")
         elif os.path.splitext(file_path)[1].lower() == ".docx":
             logger.info("[VECTOR_DB] Reading CV via docx text extraction...")
+            cv_log.add(self.user_id, "Extracting text from the DOCX file")
             try:
                 full_text = self._docx_to_markdown(file_path)
             except PackageNotFoundError as e:
@@ -255,35 +258,49 @@ class CVVectorManager:
                 )
 
             logger.info("[VECTOR_DB] Verifying document is a CV...")
-            self._detect_if_cv_from_text(full_text)
+            await asyncio.to_thread(self._detect_if_cv_from_text, full_text)
+            cv_log.add(self.user_id, "✓ This looks like a CV")
 
             full_text = self._normalize_bullets(full_text)
 
-            with open(self.cv_text_cache_path, "w") as f:
+            with open(cache_path, "w") as f:
                 f.write(full_text)
         else:
             logger.info("[VECTOR_DB] Reading CV via Vision model...")
-            base64_images = self._pdf_to_base64_images(file_path)
+            base64_images = await asyncio.to_thread(
+                self._pdf_to_base64_images, file_path
+            )
+            cv_log.add(
+                self.user_id,
+                f"Reading {len(base64_images)} page(s) with the vision model",
+            )
 
             logger.info("[VECTOR_DB] Verifying document is a CV...")
-            self._detect_if_cv(base64_images[0])
+            await asyncio.to_thread(self._detect_if_cv, base64_images[0])
+            cv_log.add(self.user_id, "✓ This looks like a CV")
 
             page_data = [
                 (i, img, len(base64_images)) for i, img in enumerate(base64_images)
             ]
 
             with ThreadPoolExecutor() as executor:
-                clean_text_parts = list(
-                    executor.map(self._process_single_page, page_data)
+                loop = asyncio.get_running_loop()
+                clean_text_parts = await asyncio.gather(
+                    *(
+                        loop.run_in_executor(executor, self._process_single_page, page)
+                        for page in page_data
+                    )
                 )
 
             full_text = "\n\n".join(clean_text_parts)
             full_text = self._normalize_bullets(full_text)
 
-            with open(self.cv_text_cache_path, "w") as f:
+            with open(cache_path, "w") as f:
                 f.write(full_text)
 
             logger.info(f"[VECTOR_DB] Text reconstructed ({len(full_text)} chars)")
+
+        cv_log.add(self.user_id, f"Text ready ({len(full_text)} characters)")
 
         # --- Markdown Header Split ---
         headers_to_split_on = [
@@ -351,6 +368,16 @@ class CVVectorManager:
         if not final_chunks:
             raise RuntimeError("No chunks generated from CV.")
 
+        sections = Counter(
+            str(doc.metadata.get("section", "other")).title() for doc in final_chunks
+        )
+        cv_log.add(
+            self.user_id,
+            f"Split into {len(final_chunks)} chunks: "
+            + ", ".join(f"{name} {n}" for name, n in sections.most_common()),
+        )
+        cv_log.add(self.user_id, f"Embedding {len(final_chunks)} chunks")
+
         # --- Generate embeddings and store in pgvector ---
         factory = get_session_factory()
         async with factory() as session:
@@ -360,7 +387,9 @@ class CVVectorManager:
             # Create CVEmbedding objects with embeddings
             embeddings_list: list[CVEmbedding] = []
             for doc_chunk in final_chunks:
-                embedding_vector = self.embeddings.embed_query(doc_chunk.page_content)
+                embedding_vector = await asyncio.to_thread(
+                    self.embeddings.embed_query, doc_chunk.page_content
+                )
                 cv_embedding = CVEmbedding(
                     user_id=self.user_id,
                     chunk_text=doc_chunk.page_content,
@@ -372,6 +401,7 @@ class CVVectorManager:
             await CVEmbeddingRepository.bulk_insert(session, embeddings_list)
             await session.commit()
 
+        cv_log.add(self.user_id, "✓ Saved to pgvector, ready to search")
         logger.info(
             f"[VECTOR_DB] Stored {len(final_chunks)} structured chunks in pgvector."
         )

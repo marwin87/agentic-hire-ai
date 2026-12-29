@@ -135,7 +135,7 @@ export default function CrewStage({
             </div>
             <div className="plate">
               <h3>{agent.label}</h3>
-              <span>{working ? agent.working : finished ? "Done" : "Standing by"}</span>
+              <span>{working ? agent.working : finished ? "Done" : "Waiting"}</span>
             </div>
           </div>
         );

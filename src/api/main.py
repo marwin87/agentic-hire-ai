@@ -80,9 +80,8 @@ async def logging_middleware(request: Request, call_next: Any) -> Any:
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Global exception handler returning structured JSON error responses."""
-    logger.error(
-        f"Unhandled exception in {request.method} {request.url.path}: {exc}",
-        exc_info=exc,
+    logger.opt(exception=exc).error(
+        f"Unhandled exception in {request.method} {request.url.path}: {exc}"
     )
     # In production, don't expose implementation details; log the full error server-side
     detail = "Internal server error"

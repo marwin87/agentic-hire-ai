@@ -68,9 +68,8 @@ async def scout_search(
                 cv_warning = "CV not uploaded; results based on criteria only"
                 logger.warning(f"No CV found for user {user.id}")
         except Exception as e:
-            logger.error(
-                f"CV context retrieval failed for user {user.id}: {type(e).__name__}: {repr(e)}",
-                exc_info=True,
+            logger.opt(exception=True).error(
+                f"CV context retrieval failed for user {user.id}: {type(e).__name__}: {repr(e)}"
             )
             cv_context = ""
             cv_warning = "CV context unavailable; results based on criteria only"
@@ -160,7 +159,7 @@ async def scout_search(
         }
 
     except Exception as e:
-        logger.error("Error in scout_search endpoint", exc_info=True)
+        logger.opt(exception=True).error("Error in scout_search endpoint")
         await session.rollback()
 
         # Return graceful error response (200 with empty results + detail)

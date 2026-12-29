@@ -42,6 +42,8 @@
 .mc .range { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .mc .range input { flex: 1; min-width: 60px; accent-color: var(--accent); }
 .mc .range output { font-weight: 800; color: var(--text); min-width: 4ch; text-align: right; }
+/* two lines are always reserved, so moving the slider never shifts the page */
+.mc .hint { min-height: 36px; margin-top: -4px; font-size: 12.5px; line-height: 18px; color: var(--muted); }
 .mc .launch { align-items: center; text-align: center; }
 .mc .launch h2 { align-self: flex-start; }
 .mc .go { margin-top: auto; border: 0; border-radius: 99px; background: var(--accent); color: var(--on); font-weight: 700; font-size: 17px; padding: 20px 34px; white-space: nowrap; }
@@ -222,6 +224,7 @@
   .mc .figure { height: 290px; }
   .mc [data-a="1"] .figure { height: 194px; }
   .mc .holo, .mc .wire, .mc .fx, .mc .beam { display: none; }
+  .mc .hint { min-height: 54px; }
   .mc .stage { overflow: hidden; }
   .mc .agent { min-width: 0; }
   .mc .disc { width: 140px; height: 140px; margin-left: -70px; margin-bottom: -33px; }

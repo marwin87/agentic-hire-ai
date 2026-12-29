@@ -1,3 +1,4 @@
+import re
 from src.schema.state import AgenticHireState, JobOffer
 from src.tools.vectordb import CVVectorManager
 from src.utils.progress import emit, emit_job
@@ -48,6 +49,15 @@ class MatchRating(BaseModel):
     gaps: list[str] = Field(
         default_factory=list, description="At most 1 requirement the CV lacks"
     )
+
+
+def describe_context(context: str) -> str:
+    """One log line about what RAG returned: how much and from which sections."""
+    if not context:
+        return "No CV context found, scoring the offer alone"
+    found = re.findall(r"^## (.+?)\s*$", context, flags=re.MULTILINE)
+    sections = f" ({', '.join(dict.fromkeys(found))})" if found else ""
+    return f"Retrieved {context.count(chr(10) + '---' + chr(10)) + 1} CV fragments{sections}"
 
 
 class OrchestratorAgent:
@@ -105,6 +115,7 @@ class OrchestratorAgent:
                 relevant_cv_parts = ""
 
             logger.debug(f"RAG retrieved context length: {len(relevant_cv_parts)}")
+            await emit("orchestrator", describe_context(relevant_cv_parts))
 
             # 2. Evaluation Step: Compare Job vs. CV Evidence
             prompt = _MATCH_PROMPT_TEMPLATE.format(

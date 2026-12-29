@@ -139,6 +139,12 @@ class CVStatusResponse(BaseModel):
     ingestion_error: Optional[str] = Field(
         None, description="LLM rejection message or server error if ingestion failed"
     )
+    previous_filename: Optional[str] = Field(
+        None, description="CV still in use when the latest upload failed"
+    )
+    log: list[dict[str, int | str]] = Field(
+        default_factory=list, description="Progress lines of the latest ingestion"
+    )
 
 
 # Orchestrate endpoint schemas

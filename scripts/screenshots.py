@@ -216,7 +216,7 @@ def steps(page: Page) -> None:
     page.goto("/dashboard")
     expect(page.get_by_text(CV_NAME)).to_be_visible()
     page.get_by_label("Job criteria").fill(CRITERIA)
-    page.get_by_role("button", name="Launch agents").click()
+    page.get_by_role("button", name="Find jobs").click()
 
     # agents in action: the Validator in the second round, effects left running
     expect(page.get_by_text("Round 2/5")).to_be_visible(timeout=60000)
@@ -225,7 +225,7 @@ def steps(page: Page) -> None:
     page.screenshot(path=OUT_DIR / "prev_mission.jpg", quality=90)
     print("saved", OUT_DIR / "prev_mission.jpg")
 
-    expect(page.get_by_role("button", name="Run again")).to_be_visible(timeout=60000)
+    expect(page.get_by_role("button", name="Search again")).to_be_visible(timeout=60000)
     page.evaluate("window.scrollTo(0, 0)")
     for button, suffix in (("Light", "light"), ("Dark", "dark"), ("Cyber", "cyber")):
         page.get_by_role("button", name=button, exact=True).click()

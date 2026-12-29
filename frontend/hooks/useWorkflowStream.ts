@@ -10,7 +10,7 @@ import {
 } from "@/lib/workflow-types";
 
 const SESSION_KEY = "ah_last_workflow";
-const DROPPED = "The connection dropped before the mission finished.";
+const DROPPED = "The connection dropped before the search finished.";
 
 // Whatever is stored (including by an older version of the app) is defaulted field by field
 function loadSession(): Partial<WorkflowState> {

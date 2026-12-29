@@ -259,9 +259,8 @@ class ScoutAgent:
                         )
                     await asyncio.sleep(config.scout_rate_limit_delay)
                 except Exception as e:
-                    logger.error(
-                        f"Tool execution failed: {type(e).__name__}: {repr(e)}",
-                        exc_info=True,
+                    logger.opt(exception=True).error(
+                        f"Tool execution failed: {type(e).__name__}: {repr(e)}"
                     )
                     messages.append(
                         ToolMessage(
@@ -300,9 +299,8 @@ class ScoutAgent:
                 ]
                 logger.debug(f"Parsed {len(all_found_jobs)} jobs from messages.")
             except Exception as e:
-                logger.error(
-                    f"Parser failed: {type(e).__name__}: {repr(e)}. Continuing with empty results.",
-                    exc_info=True,
+                logger.opt(exception=True).error(
+                    f"Parser failed: {type(e).__name__}: {repr(e)}. Continuing with empty results."
                 )
                 all_found_jobs = []
 
@@ -333,9 +331,8 @@ class ScoutAgent:
                 ]
                 logger.debug(f"Parsed {len(all_found_jobs)} jobs from fallback search.")
             except Exception as e:
-                logger.error(
-                    f"Fallback search failed: {type(e).__name__}: {repr(e)}",
-                    exc_info=True,
+                logger.opt(exception=True).error(
+                    f"Fallback search failed: {type(e).__name__}: {repr(e)}"
                 )
                 all_found_jobs = []
 

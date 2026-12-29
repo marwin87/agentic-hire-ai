@@ -50,7 +50,7 @@ function Match({ job, best }: { job: OrchestrateJobResult; best: boolean }) {
               <Image src="/images/tailor_avatar.png" alt="" width={229} height={305} />
             </i>
             <p>
-              <b>Tailor&apos;s verdict</b>
+              <b>Tailor&apos;s take</b>
               {verdict(job.evaluation)}
             </p>
           </blockquote>
@@ -80,7 +80,7 @@ export default function MissionReport({
     <section className="results" ref={ref}>
       <header className="report">
         <h2>
-          Mission report, <b>Commander.</b>
+          Here&apos;s what <b>we found.</b>
         </h2>
         <dl>
           <div>
@@ -99,7 +99,7 @@ export default function MissionReport({
       </header>
       {matches.length === 0 ? (
         <p className="glass none">
-          No offer reached your threshold. Try lowering it or broadening your orders.
+          No offer reached your threshold. Try lowering it or broadening your search.
         </p>
       ) : (
         <div className={`matches${matches.length === 1 ? " single" : ""}`}>

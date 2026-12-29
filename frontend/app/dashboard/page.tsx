@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AgentLog from "@/components/mission/AgentLog";
 import Briefing from "@/components/mission/Briefing";
 import CrewStage from "@/components/mission/CrewStage";
@@ -15,7 +15,7 @@ import { AGENTS } from "@/lib/agent-config";
 
 export default function DashboardPage() {
   const { state, startWorkflow, abortWorkflow, clearResults } = useWorkflowStream();
-  const { status: cv, upload } = useCvUpload();
+  const { status: cv, upload, log: cvLog } = useCvUpload();
   const { register } = useWorkflowState();
   const [criteria, setCriteria] = useState("");
   const [percent, setPercent] = useState(60);
@@ -69,10 +69,14 @@ export default function DashboardPage() {
     startWorkflow(orders, percent / 100);
   }
 
-  const last = state.log[state.log.length - 1];
+  const fullLog = useMemo(() => [...cvLog, ...state.log], [cvLog, state.log]);
+  const last = (cv.type === "processing" ? cvLog : state.log).at(-1);
   const speaker = AGENTS.find((a) => a.node === last?.node)?.label;
+  const readingCv = cv.type === "processing";
   const tag = state.error
     ? "Alert"
+    : readingCv
+      ? "Reading CV"
     : state.finalResult
       ? "Complete"
       : state.round
@@ -83,7 +87,7 @@ export default function DashboardPage() {
     <div className="mc">
       <Sky focus={AGENTS.findIndex((a) => a.node === state.active)} />
       <h1>
-        Your crew awaits orders, <b>Commander.</b>
+        Let&apos;s find your <b>next job.</b>
       </h1>
       <Briefing
         cv={cv}
@@ -102,14 +106,14 @@ export default function DashboardPage() {
       />
       <p className="now glass" role="status">
         <b>{tag}</b>
-        {state.error ?? (last ? `${speaker}: ${last.message}` : "Your crew is standing by.")}
+        {state.error ?? (last ? (speaker ? `${speaker}: ${last.message}` : last.message) : "Your team is ready when you are.")}
       </p>
       <CrewStage active={state.active} done={state.done} log={state.log} hail={hail} />
       <JobBoard jobs={state.jobs} />
       {state.finalResult && (
         <MissionReport ref={report} result={state.finalResult} jobs={state.jobs} />
       )}
-      <AgentLog log={state.log} />
+      <AgentLog log={fullLog} />
     </div>
   );
 }

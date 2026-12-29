@@ -2,17 +2,31 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ALLOWED_CV_MIME_TYPES, CV_TYPE_ERROR_MESSAGE } from "@/lib/cv-upload";
+import { LogLine } from "@/lib/workflow-types";
 
 export type CvStatus =
     | { type: "idle" }
     | { type: "checking" }
     | { type: "uploading" }
     | { type: "processing"; filename: string }
-    | { type: "success"; filename: string }
+    | { type: "success"; filename: string; warning?: string }
     | { type: "error"; message: string };
+
+// A failed upload leaves the previous CV in place, so the search stays available
+function failedStatus(data: { ingestion_error?: string; previous_filename?: string }): CvStatus {
+    const message = data.ingestion_error ?? "CV processing failed. Please try again.";
+    return data.previous_filename
+        ? {type: "success", filename: data.previous_filename, warning: `${message} Still using this CV.`}
+        : {type: "error", message};
+}
+
+function cvLines(data: { log?: { at: number; message: string }[] }): LogLine[] {
+    return (data.log ?? []).map((line) => ({...line, node: "cv"}));
+}
 
 export function useCvUpload() {
     const [status, setStatus] = useState<CvStatus>({type: "checking"});
+    const [log, setLog] = useState<LogLine[]>([]);
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     function stopPolling() {
@@ -29,12 +43,13 @@ export function useCvUpload() {
                 const res = await fetch("/api/cv/status", {cache: "no-store"});
                 if (!res.ok) return;
                 const data = await res.json();
+                setLog(cvLines(data));
                 if (data.ingestion_status === "completed") {
                     stopPolling();
                     setStatus({type: "success", filename: data.filename ?? filename});
                 } else if (data.ingestion_status === "failed") {
                     stopPolling();
-                    setStatus({type: "error", message: data.ingestion_error ?? "CV processing failed. Please try again."});
+                    setStatus(failedStatus(data));
                 }
             } catch { /* network blip — keep polling */ }
         }, 2500);
@@ -45,12 +60,13 @@ export function useCvUpload() {
         fetch("/api/cv/status")
             .then((r) => r.json())
             .then((data) => {
+                setLog(cvLines(data));
                 if (!data.has_cv) {
                     setStatus({type: "idle"});
                 } else if (data.ingestion_status === "completed") {
                     setStatus({type: "success", filename: data.filename ?? "resume"});
                 } else if (data.ingestion_status === "failed") {
-                    setStatus({type: "idle"});
+                    setStatus(data.previous_filename ? failedStatus(data) : {type: "idle"});
                 } else {
                     // still processing from a previous session
                     const filename = data.filename ?? "resume";
@@ -76,6 +92,7 @@ export function useCvUpload() {
             return;
         }
         setStatus({type: "uploading"});
+        setLog([]);
         stopPolling();
         const formData = new FormData();
         formData.append("file", file);
@@ -95,5 +112,5 @@ export function useCvUpload() {
     }
 
     const hasCv = status.type === "success";
-    return {status, upload, hasCv};
+    return {status, upload, hasCv, log};
 }

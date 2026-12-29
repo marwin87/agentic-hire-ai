@@ -34,7 +34,7 @@ export default function NavLinks() {
   return (
     <>
       <button onClick={() => navigate("/dashboard")} className={linkClass("/dashboard")}>
-        Mission Control
+        Search
       </button>
       <button onClick={() => navigate("/dashboard/jobs")} className={linkClass("/dashboard/jobs")}>
         My Jobs

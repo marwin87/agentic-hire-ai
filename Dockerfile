@@ -30,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     poppler-utils \
     netcat-openbsd \
     curl \
+    libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Playwright's Chromium browser BEFORE copying .venv so this layer is only

@@ -62,9 +62,8 @@ async def job_search_tool(query: str) -> str:
             if attempt == max_retries - 1:
                 return f"Error connecting to OrioSearch: {str(e)}"
         except Exception as e:
-            logger.error(
-                f"[ORIO] Unexpected error on attempt {attempt + 1}: {str(e)}",
-                exc_info=True,
+            logger.opt(exception=True).error(
+                f"[ORIO] Unexpected error on attempt {attempt + 1}: {str(e)}"
             )
             if attempt == max_retries - 1:
                 return f"Error in job search: {str(e)}"

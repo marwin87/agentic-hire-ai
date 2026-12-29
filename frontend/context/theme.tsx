@@ -12,7 +12,7 @@ type ContextValue = {
 };
 
 const ThemeContext = createContext<ContextValue>({
-  theme: "light",
+  theme: "dark",
   setTheme: () => {},
 });
 
@@ -21,7 +21,7 @@ function isTheme(value: string | null): value is Theme {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>("dark");
 
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
