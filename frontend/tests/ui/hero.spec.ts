@@ -3,7 +3,7 @@ import { openDashboard } from "./stub";
 
 test.beforeEach(async ({ page, baseURL }) => {
   await openDashboard(page, baseURL!);
-  await page.getByRole("heading", { name: /your next job/i }).waitFor();
+  await page.getByRole("heading", { name: /let agents do the searching/i }).waitFor();
 });
 
 for (const width of [1920, 1344, 1000, 390]) {

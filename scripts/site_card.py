@@ -1,6 +1,7 @@
 """Renders the LinkedIn card (assets/site.png) in the style of the app.
 
-Uses a real screenshot of site/index.html. Font: Space Grotesk (Google Fonts).
+Uses a real screenshot of site/index.html. The page shows its own headline, so the
+left column carries a different one. Font: Space Grotesk (Google Fonts).
 
     uv run --project backend python scripts/site_card.py
 """
@@ -23,7 +24,7 @@ body{width:1200px;height:627px;overflow:hidden;position:relative;background:#eef
 .left{position:absolute;left:60px;top:0;height:627px;width:450px;display:flex;flex-direction:column;justify-content:center}
 .brand{font-size:24px;font-weight:700;white-space:nowrap}
 .brand b,h1 em{color:#0b7f96}
-h1{font-size:60px;line-height:1.08;letter-spacing:-.025em;margin:30px 0}
+h1{font-size:50px;line-height:1.1;letter-spacing:-.025em;margin:30px 0}
 h1 em{display:block;font-style:normal}
 p{font-size:21px;line-height:1.55;color:#4c5f6f}
 .win{position:absolute;left:530px;top:68px;width:830px;border-radius:18px;overflow:hidden;transform:rotate(-2deg);
@@ -32,7 +33,7 @@ p{font-size:21px;line-height:1.55;color:#4c5f6f}
 </style>
 <div class="left">
   <div class="brand">AGENTIC HIRE <b>AI</b></div>
-  <h1>Your next job. <em>Found by AI.</em></h1>
+  <h1>A team of agents <em>that job-hunts</em> for you.</h1>
   <p>AI agents that score jobs against your CV.<br>LangGraph · FastAPI · pgvector · Next.js</p>
 </div>
 <div class="win"><img src="shot.png"></div>"""
@@ -69,7 +70,7 @@ def render(work: Path) -> None:
             full_page=True,
             clip={"x": 0, "y": 0, "width": 1280, "height": 1000},
         )
-        (work / "card.html").write_text(CARD)
+        (work / "card.html").write_text(CARD, encoding="utf-8")
         card = browser.new_page(
             viewport={"width": 1200, "height": 627}, device_scale_factor=2
         )

@@ -39,7 +39,7 @@ h1{font-size:88px;line-height:1.04;letter-spacing:-.025em;margin:44px 0 28px} h1
 """
 
 TEXT = """<div class="t"><p class="logo">Agentic Hire <b>AI</b></p>
-<h1>Your next job.<b>Found by AI.</b></h1>
+<h1>Let agents do<b>the searching.</b></h1>
 <p class="s">A team of AI agents that searches, checks<br>and scores job offers against your CV.</p></div>
 """
 

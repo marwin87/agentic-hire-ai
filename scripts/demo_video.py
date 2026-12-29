@@ -1,4 +1,4 @@
-"""Records a short captioned demo video into assets/agentic-hire-ai-demo.mp4 (silent, 1280x800).
+"""Records a short captioned demo video into assets/agentic-hire-ai-demo.mp4 (silent, 1280x1080).
 
     uv run --project backend --with imageio-ffmpeg python scripts/demo_video.py
 
@@ -95,7 +95,7 @@ def film(page: Page) -> None:
         click(page, field)
         field.press_sequentially(text, delay=60)
     click(page, page.get_by_role("button", name="Sign In"))
-    expect(page.get_by_role("heading", name="Your next job")).to_be_visible()
+    expect(page.get_by_role("heading", name="Let agents do")).to_be_visible()
     wait(page, 1.5)
 
     caption(page, "Add your CV: PDF or DOCX")
@@ -110,6 +110,8 @@ def film(page: Page) -> None:
     expect(page.get_by_text("Your CV has been uploaded")).to_be_visible()
     wait(page, 1.5)
     click(page, page.get_by_role("button", name="Continue to preferences"))
+    scroll_to(page, "#workspace")
+    wait(page, 0.8)
 
     caption(page, "Say what job you are looking for")
     title = page.get_by_label("Job title")
@@ -120,6 +122,8 @@ def film(page: Page) -> None:
     location.press_sequentially("Warsaw, Poland", delay=30)
     click(page, page.get_by_role("button", name="Remote", exact=True))
     click(page, page.get_by_role("button", name="Continue to search settings"))
+    scroll_to(page, "#workspace")
+    wait(page, 0.8)
 
     caption(page, "Scout searches, Validator drops expired offers, and retries", 0.5)
     click(page, page.get_by_role("button", name="Find my next job"))
@@ -195,10 +199,10 @@ def main() -> None:
 
         context = browser.new_context(
             base_url=url,
-            viewport={"width": 1280, "height": 800},
+            viewport={"width": 1280, "height": 1080},
             locale="en-US",
             record_video_dir=videos,
-            record_video_size={"width": 1280, "height": 800},
+            record_video_size={"width": 1280, "height": 1080},
         )
         context.add_init_script(OVERLAY)
         context.add_init_script(screenshots.replay_stream(EVENT_DELAY_MS))

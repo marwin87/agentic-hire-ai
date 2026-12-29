@@ -96,3 +96,27 @@ test("the activity log spans the whole content width, under the team", async ({ 
   expect(log.x + log.width).toBeCloseTo(team.x + team.width, 0);
   expect(log.y).toBeGreaterThanOrEqual(team.y + team.height);
 });
+
+test("the team panel keeps its height whatever an agent reports", async ({ page }) => {
+  await page.setViewportSize({ width: 1344, height: 800 });
+  const panel = page.getByRole("complementary");
+  const height = async () => (await panel.boundingBox())!.height;
+  const idle = await height();
+
+  await page.evaluate(() => window.emit("scout", "log", { message: "Searching" }));
+  await expect(panel).toContainText("Working · Searching");
+  expect(await height()).toBe(idle);
+
+  const long = "Scraping: https://example.com/jobs/senior-python-developer-warsaw-remote-b2b-1234";
+  await page.evaluate((message) => window.emit("scout", "log", { message }), long.repeat(3));
+  await expect(panel).toContainText("Scraping");
+  expect(await height()).toBe(idle);
+
+  const rows = await panel.getByRole("listitem").all();
+  for (let index = 1; index < rows.length; index++) {
+    const above = (await rows[index - 1].boundingBox())!;
+    const gap = (await rows[index].boundingBox())!.y - (above.y + above.height);
+    expect(gap).toBeGreaterThanOrEqual(6);
+    expect(gap).toBeLessThanOrEqual(8);
+  }
+});

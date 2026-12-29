@@ -24,7 +24,7 @@ def login(page: Page) -> None:
     page.get_by_label("Email").fill(screenshots.EMAIL)
     page.get_by_label("Password", exact=True).fill(stack.PASSWORD)
     page.get_by_role("button", name="Sign In").click()
-    expect(page.get_by_role("heading", name="Your next job")).to_be_visible(
+    expect(page.get_by_role("heading", name="Let agents do")).to_be_visible(
         timeout=30000
     )
 

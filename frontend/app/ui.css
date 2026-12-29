@@ -1391,3 +1391,30 @@ label.btn:focus-within {
     gap: 4px;
   }
 }
+
+/* team panel: two lines are always kept for the report, so the panel never jumps */
+.agent + .agent {
+  margin-top: 7px;
+}
+.agent .status {
+  align-items: flex-start;
+  line-height: 1.4;
+  min-height: 2.8em;
+}
+.agent .status::before {
+  margin-top: calc(0.7em - 4px);
+}
+.agent .status > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 960px) {
+  .team ol {
+    gap: 8px;
+  }
+  .agent + .agent {
+    margin-top: 0;
+  }
+}

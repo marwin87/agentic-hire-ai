@@ -52,7 +52,9 @@ export default function TeamPanel({ state }: { state: WorkflowState }) {
               <div>
                 <h3>{agent.label}</h3>
                 <p>{agent.does}</p>
-                <span className="status">{note ? `${status} · ${note}` : status}</span>
+                <span className="status">
+                  <span>{note ? `${status} · ${note}` : status}</span>
+                </span>
               </div>
             </li>
           );

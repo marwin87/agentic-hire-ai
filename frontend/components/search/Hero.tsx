@@ -7,7 +7,7 @@ export default function Hero() {
       <div className="wrap">
         <div className="copy">
           <h1>
-            Your next job. <span>Found by AI.</span>
+            Let agents do <span>the searching.</span>
           </h1>
           <p>
             Upload your CV, tell us what you’re looking for, and let your AI team find, evaluate and

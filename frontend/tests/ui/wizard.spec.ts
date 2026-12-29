@@ -6,7 +6,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 test("guides through three steps and sends one criteria sentence", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: /your next job/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /let agents do the searching/i })).toBeVisible();
   await page.getByRole("button", { name: /continue to preferences/i }).click();
   await page.getByRole("button", { name: /continue to search settings/i }).click();
   await expect(page.getByText("Tell us the job title first.")).toBeVisible();
@@ -85,7 +85,7 @@ test("while the CV is processed the latest log line is shown", async ({ page }) 
 });
 
 test("the hero has no button of its own", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: /your next job/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /let agents do the searching/i })).toBeVisible();
   await expect(page.getByRole("link", { name: /start with your cv/i })).toHaveCount(0);
 });
 

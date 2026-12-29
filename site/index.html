@@ -113,7 +113,7 @@
       .win { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); }
       img, video { max-width: 100%; }
       .win img, .player { width: 100%; height: auto; display: block; }
-      .player { aspect-ratio: 16/10; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+      .player { aspect-ratio: 32/27; max-height: calc(100vh - 100px); object-fit: contain; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
       .note { color: var(--mut); font-size: 14px; margin-top: 14px; }
       section { padding-top: 96px; scroll-margin-top: 60px; }
       .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -175,8 +175,8 @@
     <header class="hero">
       <div>
         <h1>
-          <span lang="en">Your next job. <em>Found by AI.</em></span
-          ><span lang="pl">Nowa praca. <em>Znajdzie ją AI.</em></span>
+          <span lang="en">Let agents do <em>the searching.</em></span
+          ><span lang="pl">Niech szukają <em>agenci.</em></span>
         </h1>
         <p class="lead">
           <span lang="en"

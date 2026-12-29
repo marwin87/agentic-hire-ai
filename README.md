@@ -23,12 +23,14 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 <table>
   <tr>
     <td align="center">
-      <img src="assets/theme_light.jpg" width="260" alt="Search screen after a finished run — Light theme" />
-      <img src="assets/theme_dark.jpg" width="260" alt="Search screen after a finished run — Dark theme" />
+      <img src="assets/theme_light.jpg" width="420" alt="Search screen after a finished run — Light theme" />
+    </td>
+    <td align="center">
+      <img src="assets/theme_dark.jpg" width="420" alt="Search screen after a finished run — Dark theme" />
     </td>
   </tr>
   <tr>
-    <td align="center">
+    <td align="center" colspan="2">
       <em>Light and dark themes</em>
     </td>
   </tr>
