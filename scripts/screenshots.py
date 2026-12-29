@@ -1,15 +1,8 @@
-"""Regenerates the README screenshots into assets/preview/ (same file names the README uses).
+"""Demo data and helpers shared by the media scripts (site_screenshots.py, demo_video.py).
 
-Run (once before: `uv run --project backend playwright install chromium`, `cd frontend && npm ci`):
-
-    uv run --project backend python scripts/screenshots.py
-
-SHOTS_OUT=/some/dir writes there instead, leaving the README images untouched.
-
-Only the frontend is started (`next dev`, random port). Every /api/* call is answered
-in the browser with the demo data below: no database, OrioSearch or LLM calls, and
-real data is never touched. If the API or the SSE event format changes, update the
-demo data here. Look at the images after each run.
+Every /api/* call they mock is answered with the data below, and agent runs are replayed
+in the browser: no OrioSearch or LLM calls, and real data is never touched. If the API or
+the SSE event format changes, update the demo data here.
 """
 
 import base64
@@ -25,11 +18,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from playwright.sync_api import Page, Route, expect, sync_playwright
+from playwright.sync_api import Page, Route
 from playwright.sync_api._generated import SetCookieParam
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-OUT_DIR: Path = Path(os.environ.get("SHOTS_OUT", ROOT / "assets" / "preview"))
+OUT_DIR: Path = ROOT / "assets"
 WIDTH: int = 1440
 HEIGHT: int = 1000
 EMAIL: str = "demo@demo.com"
@@ -199,39 +192,6 @@ def shot(page: Page, name: str, full: bool = False, still: bool = True) -> None:
     print("saved", OUT_DIR / f"{name}.jpg")
 
 
-def steps(page: Page) -> None:
-    state = {"has_cv": False}
-    mock_api(page, state)
-    page.add_init_script(replay_stream(250))
-
-    page.goto("/dashboard")
-    expect(page.get_by_text("Drop your CV here")).to_be_visible()
-    shot(page, "prev_main")
-
-    page.goto("/dashboard/jobs")
-    expect(page.get_by_text(f"{len(JOBS)} positions total")).to_be_visible()
-    shot(page, "prev_my_jobs")
-
-    state["has_cv"] = True
-    page.goto("/dashboard")
-    expect(page.get_by_text(CV_NAME)).to_be_visible()
-    page.get_by_label("Job criteria").fill(CRITERIA)
-    page.get_by_role("button", name="Find jobs").click()
-
-    # agents in action: the Validator in the second round, effects left running
-    expect(page.get_by_text("Round 2/5")).to_be_visible(timeout=60000)
-    expect(page.locator(".agent.working")).to_contain_text("Checking", timeout=60000)
-    page.wait_for_timeout(1000)  # let the light and the screen fade in
-    page.screenshot(path=OUT_DIR / "prev_mission.jpg", quality=90)
-    print("saved", OUT_DIR / "prev_mission.jpg")
-
-    expect(page.get_by_role("button", name="Search again")).to_be_visible(timeout=60000)
-    page.evaluate("window.scrollTo(0, 0)")
-    for button, suffix in (("Light", "light"), ("Dark", "dark"), ("Cyber", "cyber")):
-        page.get_by_role("button", name=button, exact=True).click()
-        shot(page, f"prev_results_{suffix}", full=True)
-
-
 @contextmanager
 def frontend() -> Iterator[str]:
     """Run `next dev` on a random port and yield its URL; always stops it."""
@@ -265,25 +225,3 @@ def auth_cookie(url: str) -> SetCookieParam:
     payload = base64.urlsafe_b64encode(json.dumps({"email": EMAIL}).encode())
     token = f"x.{payload.decode().rstrip('=')}.x"
     return {"name": "access_token", "value": token, "url": url}
-
-
-def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    with frontend() as url, sync_playwright() as p:
-        browser = p.chromium.launch()
-        context = browser.new_context(
-            base_url=url, viewport={"width": WIDTH, "height": HEIGHT}
-        )
-        context.add_cookies([auth_cookie(url)])
-        context.add_init_script(
-            "document.addEventListener('DOMContentLoaded', () => {"
-            "const s = document.createElement('style');"
-            "s.textContent = 'nextjs-portal{display:none !important}';"
-            "document.head.appendChild(s); });"
-        )
-        steps(context.new_page())
-        browser.close()
-
-
-if __name__ == "__main__":
-    main()

@@ -24,7 +24,9 @@ def login(page: Page) -> None:
     page.get_by_label("Email").fill(s.EMAIL)
     page.get_by_label("Password").fill(stack.PASSWORD)
     page.get_by_role("button", name="Sign In").click()
-    expect(page.get_by_role("heading", name="find your")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("heading", name="do the searching")).to_be_visible(
+        timeout=30000
+    )
 
 
 def steps(browser: Browser) -> None:

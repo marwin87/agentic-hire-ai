@@ -11,11 +11,11 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 <table>
   <tr>
     <td align="center">
-      <img src="assets/preview/prev_main.jpg" width="420" alt="The search screen — four agents waiting for a CV and a job description" /><br/>
+      <img src="assets/search.jpg" width="420" alt="The search screen — CV added and the job described, ready to start" /><br/>
       <em>Add your CV, say what you are looking for, start the search</em>
     </td>
     <td align="center">
-      <img src="assets/preview/prev_mission.jpg" width="420" alt="A search in progress — the Validator checking offers in the second search round" /><br/>
+      <img src="assets/agents.jpg" width="420" alt="A search in progress — the Validator checking offers in the second search round" /><br/>
       <em>A search in progress — see which agent is working and on what</em>
     </td>
   </tr>
@@ -23,19 +23,23 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 <table>
   <tr>
     <td align="center">
-      <img src="assets/preview/prev_results_light.jpg" width="260" alt="Finished search with job board, report and agent log — Light theme" />
-      <img src="assets/preview/prev_results_dark.jpg" width="260" alt="Finished search with job board, report and agent log — Dark theme" />
-      <img src="assets/preview/prev_results_cyber.jpg" width="260" alt="Finished search with job board, report and agent log — Cyber theme" />
+      <img src="assets/theme_light.jpg" width="260" alt="Search screen after a finished run — Light theme" />
+      <img src="assets/theme_dark.jpg" width="260" alt="Search screen after a finished run — Dark theme" />
+      <img src="assets/theme_cyber.jpg" width="260" alt="Search screen after a finished run — Cyber theme" />
     </td>
   </tr>
   <tr>
     <td align="center">
-      <em>Job board, results and activity log — shown in the three themes</em>
+      <em>Light, Dark and Cyber themes</em>
     </td>
   </tr>
 </table>
 <p align="center">
-  <img src="assets/preview/prev_my_jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
+  <img src="assets/results.jpg" width="420" alt="Results with match scores, matching skills, gaps and a verdict" /><br/>
+  <em>Results — what fits, what is missing, is it worth it</em>
+</p>
+<p align="center">
+  <img src="assets/jobs.jpg" width="420" alt="Job history — discovered jobs with match scores and per-job actions" /><br/>
   <em>My Jobs — match scores and per-job actions</em>
 </p>
 

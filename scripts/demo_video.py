@@ -1,4 +1,4 @@
-"""Records a short captioned demo video into assets/demo.mp4 (silent, 1280x800).
+"""Records a short captioned demo video into assets/agentic-hire-ai-demo.mp4 (silent, 1280x800).
 
     uv run --project backend --with imageio-ffmpeg python scripts/demo_video.py
 
@@ -19,7 +19,7 @@ from playwright.sync_api._generated import FilePayload
 
 import screenshots as s
 
-OUT: Path = s.ROOT / "assets" / "demo.mp4"
+OUT: Path = s.ROOT / "assets" / "agentic-hire-ai-demo.mp4"
 WORK_DIR: Path = s.ROOT / "build" / "demo"
 EVENT_DELAY_MS: int = 400
 
@@ -91,7 +91,7 @@ def film(page: Page) -> None:
         click(page, field)
         field.press_sequentially(text, delay=60)
     click(page, page.get_by_role("button", name="Sign In"))
-    expect(page.get_by_text("find your")).to_be_visible()
+    expect(page.get_by_text("do the searching")).to_be_visible()
     wait(page, 1.5)
 
     caption(page, "Add your CV: PDF or DOCX")

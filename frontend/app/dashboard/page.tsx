@@ -106,7 +106,7 @@ export default function DashboardPage() {
         </p>
       )}
       <h1>
-        Let&apos;s find your <b>next job.</b>
+        Let agents do <b>the searching.</b>
       </h1>
       <Briefing
         cv={cv}
