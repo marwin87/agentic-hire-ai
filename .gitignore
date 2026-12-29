@@ -1,7 +1,7 @@
 .venv/
 /.env
 /backend/.env.test
-/backend/data/cv/
+/data/cv/
 __pycache__/
 /.idea/
 

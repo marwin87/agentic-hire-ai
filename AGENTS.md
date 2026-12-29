@@ -12,7 +12,7 @@
 
 ## Project Structure
 
-Python lives in `backend/`; the `src/`, `tests/`, `alembic/` and `data/` paths below are inside it. `.env` and `docker-compose.yml` stay in the root.
+Python lives in `backend/`; the `src/`, `tests/` and `alembic/` paths below are inside it. `.env`, `docker-compose.yml` and `data/` stay in the root.
 
 - `src/agents/` → Scout, Orchestrator, Tailor (bound via `AgentFactory` singleton).
 - `src/tools/` → job_search, scrape_webpage, job_validator, CVVectorManager (RAG).

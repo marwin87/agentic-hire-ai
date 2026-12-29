@@ -28,7 +28,7 @@ async def seed(email: str, jobs: list[tuple[str, str, float]]) -> None:
         session.add(
             CVFile(
                 user_id=user_id,
-                file_path=f"data/cv/{user_id}/demo_cv.pdf",
+                file_path=f"{config.cv_upload_dir}/{user_id}/demo_cv.pdf",
                 file_hash="demo",
                 ingested_at=now - timedelta(days=3),
             )

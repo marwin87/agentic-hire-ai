@@ -54,6 +54,7 @@ COPY docker-entrypoint.sh ./
 RUN chmod +x /app/docker-entrypoint.sh
 
 # Create data directories (cv will be mounted as a volume at runtime)
+ENV AGENTIC_HIRE_CV_UPLOAD_DIR=data/cv
 RUN mkdir -p /app/data/cv
 
 # Add .venv to PATH so `python`, `alembic` and `uvicorn` resolve to the virtualenv binaries

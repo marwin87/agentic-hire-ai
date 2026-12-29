@@ -212,7 +212,6 @@ agentic-hire-ai/
 │   ├── scripts/                # Demo database seeding
 │   ├── alembic/                # Database migrations
 │   ├── alembic.ini
-│   ├── data/cv/                # Uploaded CVs (PDF or DOCX, gitignored)
 │   ├── Dockerfile              # API multi-stage build
 │   ├── docker-entrypoint.sh
 │   └── pyproject.toml
@@ -229,6 +228,7 @@ agentic-hire-ai/
 │   └── Dockerfile
 ├── scripts/                    # Screenshots, demo video, demo stack
 ├── site/                       # GitHub Pages project page
+├── data/cv/                    # Uploaded CVs (PDF or DOCX, gitignored)
 ├── assets/                     # Images and demo video (README + site)
 ├── context/                    # Planning docs and change history
 ├── docker-compose.yml          # db + api + frontend services
@@ -298,7 +298,7 @@ docker compose down -v
 
 ### Option B — Local development
 
-**Prerequisites:** Python 3.13+, Node.js 20+, PostgreSQL 17 with pgvector, uv
+**Prerequisites:** Python 3.13+, Node.js 24+, PostgreSQL 17 with pgvector, uv
 
 ```bash
 # Python dependencies

@@ -34,7 +34,7 @@ services:
     ports: !override ["5462:5432"]
   api:
     container_name: {PROJECT}-api
-    env_file: {screenshots.ROOT / ".env.example"}
+    env_file: !override ["{screenshots.ROOT / ".env.example"}"]
     ports: !override ["8310:8000"]
     environment:
       AGENTIC_HIRE_ORIOSEARCH_BASE_URL: http://localhost:8000

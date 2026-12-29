@@ -55,7 +55,10 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
     )
 
     # CV upload
-    cv_upload_dir: str = Field("data/cv", description="Where uploaded CVs are stored.")
+    cv_upload_dir: str = Field(
+        "../data/cv",
+        description="Where uploaded CVs are stored, relative to backend/.",
+    )
     cv_max_file_bytes: int = Field(
         10 * 1024 * 1024, description="Largest CV accepted by the upload endpoint."
     )
