@@ -10,7 +10,7 @@ from langchain_core.messages import (
     ToolMessage,
     BaseMessage,
 )
-from src.schema.state import AgenticHireState, JobOffer
+from src.schema.state import AgenticHireState, JobOffer, build_job_id
 from src.tools.search import job_search_tool
 from src.tools.scrape import scrape_webpage_tool, JOB_LINKS_PREFIX, JOB_POSTING_PREFIX
 from src.tools.job_parser import JobParser
@@ -287,7 +287,7 @@ class ScoutAgent:
 
         if raw_text_to_parse:
             try:
-                parsed_jobs = self.parser.parse(raw_text_to_parse)
+                parsed_jobs = await self.parser.parse(raw_text_to_parse)
                 all_found_jobs = [
                     job
                     for job in parsed_jobs
@@ -319,7 +319,7 @@ class ScoutAgent:
                 logger.debug(
                     f"[SCOUT] Fallback search returned {len(str(raw_results))} characters"
                 )
-                parsed_fallback = self.parser.parse(str(raw_results))
+                parsed_fallback = await self.parser.parse(str(raw_results))
                 all_found_jobs = [
                     job
                     for job in parsed_fallback
@@ -335,6 +335,14 @@ class ScoutAgent:
                     f"Fallback search failed: {type(e).__name__}: {repr(e)}"
                 )
                 all_found_jobs = []
+
+        # The parser LLM invents ids; they end up as the database primary key
+        user_id = state.get("user_id")
+        if user_id:
+            all_found_jobs = [
+                job.model_copy(update={"id": build_job_id(user_id, job)})
+                for job in all_found_jobs
+            ]
 
         # Update seen_jobs with newly found jobs (normalized)
         new_seen = {

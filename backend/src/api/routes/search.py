@@ -88,6 +88,7 @@ async def scout_search(
         # Build state for Scout agent
         logger.debug("[SCOUT] Building AgenticHireState")
         state: AgenticHireState = {
+            "user_id": user.id,
             "resume_context": cv_context,
             "target_criteria": request.criteria,
             "found_jobs": [],

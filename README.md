@@ -345,7 +345,7 @@ All settings live in `backend/src/config/settings.py` (class `AppConfig`). Overr
 | Variable | Default | Description |
 |---|---|---|
 | `AGENTIC_HIRE_ORIOSEARCH_BASE_URL` | `http://localhost:8000` | OrioSearch job discovery service |
-| `AGENTIC_HIRE_MAX_VALID_OFFERS` | `3` | Target number of jobs per workflow run |
+| `AGENTIC_HIRE_MAX_VALID_OFFERS` | `10` | Target number of jobs per workflow run |
 | `AGENTIC_HIRE_MAX_SCOUT_RUNS` | `3` | Maximum rescout attempts |
 | `AGENTIC_HIRE_LOG_LEVEL` | `DEBUG` | Logging level (`DEBUG`, `INFO`, `ERROR`) |
 | `AGENTIC_HIRE_ENVIRONMENT` | `development` | Runtime environment: `development` or `production` |

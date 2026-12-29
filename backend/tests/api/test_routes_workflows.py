@@ -1,7 +1,9 @@
 """Tests for evaluation and job persistence in the workflow endpoint."""
 
 import asyncio
+import json
 import pytest
+from collections.abc import AsyncIterator
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -10,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_current_user, get_db
 from src.api.main import app
-from src.api.routes.workflows import search_jobs_workflow
+from src.api.routes.workflows import search_jobs_stream, search_jobs_workflow
 from src.api.schemas import OrchestrateRequest, OrchestrateResponse
 from src.schema.state import JobOffer
 
@@ -220,3 +222,66 @@ async def test_stream_endpoint_persists_evaluations_for_shortlisted_jobs(
         app.dependency_overrides.clear()
 
     assert mock_upsert.call_count == 2
+
+
+@pytest.mark.asyncio
+@patch("src.api.routes.workflows.get_graph")
+@patch("src.api.routes.workflows.AgentFactory")
+async def test_sync_workflow_passes_user_id_and_configured_offer_limit(
+    mock_factory_cls: MagicMock,
+    mock_get_graph: MagicMock,
+    mock_user: MagicMock,
+    mock_session: AsyncMock,
+) -> None:
+    mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+        return_value="cv"
+    )
+    mock_get_graph.return_value.ainvoke = AsyncMock(return_value=_graph_result([]))
+
+    with patch("src.api.routes.workflows.config.max_valid_offers", 7):
+        await search_jobs_workflow(
+            OrchestrateRequest(criteria="python"), mock_user, mock_session
+        )
+
+    state = mock_get_graph.return_value.ainvoke.call_args.args[0]
+    assert state["user_id"] == mock_user.id
+    assert state["max_offers"] == 7
+
+
+@pytest.mark.asyncio
+@patch("src.api.routes.workflows.get_graph")
+@patch("src.api.routes.workflows.AgentFactory")
+async def test_stream_reports_offers_scored_below_threshold(
+    mock_factory_cls: MagicMock,
+    mock_get_graph: MagicMock,
+    mock_user: MagicMock,
+    mock_session: AsyncMock,
+) -> None:
+    mock_factory_cls.return_value.vector_manager.get_context_async = AsyncMock(
+        return_value="cv"
+    )
+    expired = JobOffer(id="expired", title="Old", company="A", url="https://a.io/1")
+    weak = JobOffer(
+        id="weak",
+        title="Weak",
+        company="B",
+        url="https://b.io/1",
+        match_score=0.0,
+        analysis="no overlap",
+    )
+
+    async def updates(*args: object, **kwargs: object) -> AsyncIterator[dict]:
+        yield {"validate_jobs": {"rejected_jobs": [expired]}}
+        yield {"orchestrator": {"rejected_jobs": [weak]}}
+
+    mock_get_graph.return_value.astream = updates
+
+    response = await search_jobs_stream(
+        OrchestrateRequest(criteria="python"), mock_user, mock_session
+    )
+    events = [
+        json.loads(chunk.removeprefix("data: "))
+        async for chunk in response.body_iterator
+    ]
+
+    assert [job["id"] for job in events[-1]["data"]["rejected_jobs"]] == ["weak"]

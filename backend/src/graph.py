@@ -23,7 +23,7 @@ def should_rescout(state: AgenticHireState) -> str:
     """
     valid_jobs = state.get("valid_jobs", [])
     found_jobs = state.get("found_jobs", [])
-    max_offers = state.get("max_offers", 5)
+    max_offers = state.get("max_offers", config.max_valid_offers)
     scout_runs = state.get("scout_runs", 0)
 
     logger.info(
@@ -88,7 +88,7 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
     """
     factory = get_agent_factory(user_id=state.get("user_id"))
     found_jobs = state.get("found_jobs", [])
-    max_offers = state.get("max_offers", 5)
+    max_offers = state.get("max_offers", config.max_valid_offers)
 
     logger.info(
         f"[ORCHESTRATOR] Validating {len(found_jobs)} found jobs, targeting {max_offers} max"

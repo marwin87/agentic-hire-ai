@@ -1,9 +1,10 @@
 """Tests for async Scout agent."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
 from src.agents.scout import ScoutAgent
-from src.schema.state import AgenticHireState
+from src.schema.state import AgenticHireState, JobOffer
 
 
 @pytest.fixture
@@ -59,7 +60,7 @@ async def test_scout_agent_with_no_tool_calls(
     mock_response.content = "I found these jobs: Job1, Job2"
 
     scout_agent.llm.ainvoke = AsyncMock(return_value=mock_response)
-    scout_agent.parser.parse = MagicMock(return_value=[])
+    scout_agent.parser.parse = AsyncMock(return_value=[])
 
     result = await scout_agent(initial_state)
 
@@ -79,7 +80,7 @@ async def test_scout_agent_increments_scout_runs(
     mock_response.content = ""
 
     scout_agent.llm.ainvoke = AsyncMock(return_value=mock_response)
-    scout_agent.parser.parse = MagicMock(return_value=[])
+    scout_agent.parser.parse = AsyncMock(return_value=[])
 
     # First call
     result1 = await scout_agent(initial_state)
@@ -89,3 +90,26 @@ async def test_scout_agent_increments_scout_runs(
     initial_state_2 = {**initial_state, "scout_runs": 1}
     result2 = await scout_agent(initial_state_2)
     assert result2["scout_runs"] == 2
+
+
+@pytest.mark.asyncio
+async def test_scout_job_ids_are_stable_and_scoped_to_user(
+    scout_agent: ScoutAgent, initial_state: AgenticHireState
+) -> None:
+    """The id is the database primary key, so two users must never share one."""
+    reply = MagicMock(tool_calls=[], type="ai", content="one job")
+    scout_agent.llm.ainvoke = AsyncMock(return_value=reply)
+    offer = JobOffer(
+        id="acme-dev", title="Dev", company="Acme", url="https://acme.io/jobs/1"
+    )
+    scout_agent.parser.parse = AsyncMock(return_value=[offer])
+
+    async def found_id(user_id: UUID) -> str:
+        state: AgenticHireState = {**initial_state, "user_id": user_id}
+        with patch("src.agents.scout.job_search_tool", AsyncMock()):
+            return (await scout_agent(state))["found_jobs"][0].id
+
+    first_user, second_user = uuid4(), uuid4()
+
+    assert await found_id(first_user) == await found_id(first_user)
+    assert await found_id(first_user) != await found_id(second_user)

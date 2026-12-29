@@ -1,6 +1,6 @@
 from typing import Annotated, TypedDict, Optional
 import operator
-from uuid import UUID
+from uuid import UUID, uuid5
 from pydantic import BaseModel, Field
 from pydantic.json_schema import SkipJsonSchema
 
@@ -21,15 +21,22 @@ class JobOffer(BaseModel):
     salary_range: Optional[str] = Field(
         default=None, description="Salary info if available"
     )
-    match_score: float = Field(
+    # Set by the orchestrator only; hidden from the schema the scout parser fills in
+    match_score: SkipJsonSchema[float] = Field(
         default=0.0, description="Semantic match score from 0 to 1"
     )
-    analysis: Optional[str] = Field(
+    analysis: SkipJsonSchema[Optional[str]] = Field(
         default=None, description="Orchestrator's reasoning for this match"
     )
-    # Set by the orchestrator only; hidden from the schema the scout parser fills in
     strengths: SkipJsonSchema[list[str]] = Field(default_factory=list)
     gaps: SkipJsonSchema[list[str]] = Field(default_factory=list)
+
+
+def build_job_id(user_id: UUID, job: JobOffer) -> str:
+    """Primary key of an offer: stable across searches, never shared between users."""
+    has_url = job.url and job.url != "N/A"
+    identity = job.url if has_url else f"{job.title}@{job.company}"
+    return str(uuid5(user_id, identity))
 
 
 def deduplicate_seen_jobs(existing: list[str], new: list[str]) -> list[str]:

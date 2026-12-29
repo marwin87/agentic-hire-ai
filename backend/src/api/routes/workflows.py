@@ -18,6 +18,7 @@ from src.api.schemas import (
     OrchestrateResponse,
     WorkflowStreamEvent,
 )
+from src.config.settings import config
 from src.db import EvaluationRepository, Job, JobRepository, User
 from src.graph import get_graph
 from src.schema.state import AgenticHireState
@@ -90,6 +91,7 @@ async def search_jobs_workflow(
 
         # Initialize state
         state: AgenticHireState = {
+            "user_id": user.id,
             "resume_context": cv_context,
             "target_criteria": request.criteria or "",
             "found_jobs": [],
@@ -98,7 +100,9 @@ async def search_jobs_workflow(
             "rejected_jobs": [],
             "applications": {},
             "status": "Starting orchestration...",
-            "max_offers": len(request.jobs) if request.jobs else 10,
+            "max_offers": len(request.jobs)
+            if request.jobs
+            else config.max_valid_offers,
             "scout_runs": 0,
             "seen_jobs": [],
             "score_threshold": request.score_threshold,
@@ -356,7 +360,7 @@ async def search_jobs_stream(
         "rejected_jobs": [],
         "applications": {},
         "status": "Starting streaming orchestration...",
-        "max_offers": len(request.jobs) if request.jobs else 10,
+        "max_offers": len(request.jobs) if request.jobs else config.max_valid_offers,
         "scout_runs": 0,
         "search_queries": [],
         "seen_jobs": [],
@@ -463,10 +467,8 @@ async def search_jobs_stream(
                     all_job_results.append(result)
                     shortlisted_results.append(result)
                 for job in acc["rejected_jobs"]:
-                    score = getattr(job, "match_score", 0.0)
-                    # Skip validation-rejected jobs (score == 0.0, never actually scored)
-                    # so they don't appear as "0% match" cards in the UI.
-                    if score == 0.0:
+                    # Validation-rejected jobs were never scored: leave them out
+                    if job.analysis is None:
                         continue
                     all_job_results.append(
                         OrchestrateJobResult(
@@ -474,8 +476,8 @@ async def search_jobs_stream(
                             title=job.title,
                             company=job.company,
                             url=job.url,
-                            match_score=score,
-                            analysis=getattr(job, "analysis", None),
+                            match_score=job.match_score,
+                            analysis=job.analysis,
                             evaluation=None,
                             error=None,
                         )

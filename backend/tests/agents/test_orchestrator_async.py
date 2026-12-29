@@ -173,3 +173,17 @@ async def test_orchestrator_handles_empty_valid_jobs(
 
     assert len(result.get("shortlisted_jobs", [])) == 0
     assert "Orchestrator skipped" in result.get("status", "")
+
+
+@pytest.mark.asyncio
+async def test_rejected_job_keeps_its_score(
+    orchestrator: OrchestratorAgent, sample_state: AgenticHireState
+) -> None:
+    orchestrator.judge.ainvoke = AsyncMock(
+        return_value=MatchRating(score=0.3, reasoning="weak")
+    )
+
+    result = await orchestrator(sample_state)
+
+    rejected = result["rejected_jobs"][0]
+    assert (rejected.match_score, rejected.analysis) == (0.3, "weak")

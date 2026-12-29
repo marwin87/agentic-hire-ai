@@ -136,22 +136,23 @@ class OrchestratorAgent:
                 shortlisted=rating.score >= threshold,
             )
 
+            scored_job = job.model_copy(
+                update={
+                    "match_score": rating.score,
+                    "analysis": rating.reasoning,
+                    "strengths": rating.strengths[:3],
+                    "gaps": rating.gaps[:1],
+                }
+            )
+
             # 3. Decision Step: Add to shortlist if it's a strong match
             if rating.score >= threshold:
-                scored_job = job.model_copy(
-                    update={
-                        "match_score": rating.score,
-                        "analysis": rating.reasoning,
-                        "strengths": rating.strengths[:3],
-                        "gaps": rating.gaps[:1],
-                    }
-                )
                 shortlisted_jobs.append(scored_job)
                 await emit("orchestrator", f"  → {int(rating.score * 100)}% match ✅")
                 logger.info(f"✅ Match accepted! Score: {rating.score}")
                 logger.info(f"[ORCHESTRATOR] Reasoning: {rating.reasoning}")
             else:
-                rejected_jobs.append(job)
+                rejected_jobs.append(scored_job)
                 await emit(
                     "orchestrator",
                     f"  → {int(rating.score * 100)}% match ❌ (below threshold)",

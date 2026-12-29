@@ -30,7 +30,7 @@ class JobParser:
 
         self.structured_llm = self.llm.with_structured_output(JobOfferList)
 
-    def parse(self, raw_search_results: str) -> List[JobOffer]:
+    async def parse(self, raw_search_results: str) -> List[JobOffer]:
         """
         Processes raw text and returns a list of JobOffer objects.
         """
@@ -45,7 +45,7 @@ class JobParser:
 
         try:
             # The result is automatically an instance of JobOfferList (Pydantic)
-            response = self.structured_llm.invoke(
+            response = await self.structured_llm.ainvoke(
                 [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": human_prompt},

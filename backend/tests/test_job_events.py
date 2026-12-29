@@ -128,6 +128,8 @@ async def test_fit_and_gaps_default_to_empty() -> None:
 def test_scout_parser_schema_has_no_fit_fields() -> None:
     properties = JobOffer.model_json_schema()["properties"]
     assert "strengths" not in properties and "gaps" not in properties
+    # scoring fields belong to the orchestrator: a parser LLM must not invent them
+    assert "match_score" not in properties and "analysis" not in properties
 
 
 @pytest.mark.asyncio

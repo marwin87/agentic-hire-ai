@@ -56,7 +56,7 @@ All settings in `backend/src/config/settings.py` (class `AppConfig`). Override v
 - `AGENTIC_HIRE_ORIOSEARCH_BASE_URL`: Typically `http://localhost:8000` (OrioSearch must run locally)
 
 **Key config fields**:
-- `max_valid_offers`: Target number of jobs to process (default: 3)
+- `max_valid_offers`: Target number of jobs to process (default: 10)
 - `max_scout_runs`: Maximum rescout attempts (default: 3)
 - `*_model_name`: Different models per agent (scout uses faster model, tailor uses higher temperature)
 

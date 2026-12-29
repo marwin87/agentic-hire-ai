@@ -41,7 +41,7 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
 
     # Workflow settings
     max_valid_offers: int = Field(
-        3, description="Maximum number of valid job offers to process."
+        10, description="Maximum number of valid job offers to process."
     )
     max_scout_runs: int = Field(
         3, description="Maximum number of iterations for the job scout agent."
