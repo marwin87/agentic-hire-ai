@@ -134,3 +134,30 @@ async def test_tailor_handles_exception(
     # The tailor should not catch exceptions, they bubble up to the endpoint
     with pytest.raises(ValueError, match="LLM error"):
         await tailor(sample_state)
+
+
+@pytest.mark.parametrize(
+    ("score", "verdict"),
+    [
+        (0.95, "Worth applying"),
+        (0.8, "Worth applying"),
+        (0.6, "Worth applying, with gaps"),
+        (0.4, "A stretch"),
+    ],
+)
+async def test_verdict_follows_the_match_score(
+    tailor: TailorAgent,
+    sample_state: AgenticHireState,
+    sample_job: JobOffer,
+    score: float,
+    verdict: str,
+) -> None:
+    tailor.llm.ainvoke = AsyncMock(return_value=MagicMock(content="Your Python fits."))
+    job = sample_job.model_copy(update={"match_score": score, "gaps": ["Kubernetes"]})
+
+    result = await tailor({**sample_state, "shortlisted_jobs": [job]})
+
+    text = result["applications"]["job-001"]["found_job_offer"]
+    assert text.endswith(f"\n\n{verdict} — Your Python fits.")
+    prompt = tailor.llm.ainvoke.await_args.args[0][1].content
+    assert verdict in prompt and "Kubernetes" in prompt

@@ -6,11 +6,13 @@ from urllib.parse import urlparse
 from loguru import logger
 from typing import Any
 
-_ADVISOR_SYSTEM_PROMPT = "You are a highly critical and skeptical Career Advisor."
+_ADVISOR_SYSTEM_PROMPT = "You are a candid Career Advisor."
 
 _EVALUATION_PROMPT_TEMPLATE = """\
-You are a highly critical and skeptical Career Advisor.
-Your goal is to evaluate if it's genuinely worth applying for this job, returning ONLY a single sentence.
+The candidate's match with this job has already been assessed. Explain that verdict;
+do not judge it again.
+
+VERDICT: {verdict}
 
 CANDIDATE CV CONTEXT:
 {resume_context}
@@ -23,15 +25,25 @@ Description: {description}
 MATCH REASONING (from Orchestrator):
 {analysis}
 
+MAIN GAP: {gaps}
+
 INSTRUCTIONS:
-1. Analyze the match between the CV and the job description.
-2. Be skeptical. Look for reasons why it might NOT be a great fit (e.g., missing skills, seniority mismatch).
-3. Write EXACTLY ONE concise sentence stating whether it's worth applying or not, and briefly why.
+Write EXACTLY ONE concise sentence: what in the CV speaks for this job and, if there is
+a gap, what to prepare before applying. Be honest about gaps without advising against
+the verdict. The verdict is shown before your sentence, so do not repeat it.
 
 EXAMPLE OUTPUT:
-"Worth applying — your 3 years of Python backend experience directly covers the required stack, though the Senior title may require salary negotiation."
-"Not worth applying — the role requires 5+ years of Go experience and the CV shows no Go; the skill gap is too large to bridge at application time."\
+"Your 3 years of Python backend work covers the required stack; prepare an example of running services on Kubernetes."\
 """
+
+
+def _verdict(score: float) -> str:
+    """Decided by the match score, so the text can never contradict it."""
+    if score >= 0.8:
+        return "Worth applying"
+    if score >= 0.6:
+        return "Worth applying, with gaps"
+    return "A stretch"
 
 
 class TailorAgent:
@@ -69,12 +81,15 @@ class TailorAgent:
                 f"[TAILOR] Generating application materials for: {job.title} at {job.company}..."
             )
 
+            verdict = _verdict(job.match_score)
             prompt = _EVALUATION_PROMPT_TEMPLATE.format(
+                verdict=verdict,
                 resume_context=resume_context,
                 title=job.title,
                 company=job.company,
                 description=job.description or "",
                 analysis=job.analysis or "",
+                gaps=", ".join(job.gaps) or "none named",
             )
 
             # Generate the content
@@ -94,7 +109,7 @@ class TailorAgent:
                 except Exception as error:
                     logger.debug(f"Failed to parse URL {job.url}: {error}")
 
-            found_job_offer = f"{portal} -> {job.url}\n\n{response.content}"
+            found_job_offer = f"{portal} -> {job.url}\n\n{verdict} — {response.content}"
 
             applications[job.id] = {
                 "found_job_offer": found_job_offer,

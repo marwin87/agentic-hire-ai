@@ -56,6 +56,8 @@ def test_evaluation_prompt_has_placeholders() -> None:
         "{company}",
         "{description}",
         "{analysis}",
+        "{verdict}",
+        "{gaps}",
     ):
         assert placeholder in _EVALUATION_PROMPT_TEMPLATE
 
