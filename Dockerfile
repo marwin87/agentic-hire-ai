@@ -25,10 +25,9 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
-# Install only runtime dependencies (poppler-utils for pdf2image, netcat for health checks)
+# Install only runtime dependencies (poppler-utils for pdf2image, curl for health checks)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     poppler-utils \
-    netcat-openbsd \
     curl \
     libatomic1 \
     && rm -rf /var/lib/apt/lists/*
@@ -58,7 +57,7 @@ RUN chmod +x /app/docker-entrypoint.sh
 # Create data directories (cv will be mounted as a volume at runtime)
 RUN mkdir -p /app/data/cv
 
-# Add .venv to PATH so `python` and `streamlit` resolve to the virtualenv binaries
+# Add .venv to PATH so `python`, `alembic` and `uvicorn` resolve to the virtualenv binaries
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

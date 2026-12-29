@@ -1,9 +1,8 @@
 """Tests for database models."""
 
-import pytest
 from datetime import datetime, UTC
 from uuid import uuid4
-from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation
+from src.db.models import User, CVFile, Job, Evaluation
 
 
 def test_user_model_creation() -> None:

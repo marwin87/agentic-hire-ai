@@ -1,7 +1,6 @@
 """Unit tests for GET /jobs endpoint."""
 
 from datetime import datetime
-from typing import Optional
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 

@@ -3,7 +3,6 @@
 import pytest
 from typing import Any, cast
 from unittest.mock import MagicMock, patch, AsyncMock
-from uuid import uuid4
 
 from src.graph import (
     should_rescout,
@@ -217,7 +216,7 @@ def test_build_graph_structure(
     mock_factory = MagicMock()
     mock_get_factory.return_value = mock_factory
 
-    compiled_graph = build_graph()
+    build_graph()
 
     # Verify nodes were added
     assert (

@@ -1,7 +1,6 @@
 """Tests for AgentFactory initialization and get_agent_factory cache."""
 
-import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 from uuid import uuid4
 
 from src.agents.agents import AgentFactory, get_agent_factory

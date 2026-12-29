@@ -12,7 +12,7 @@ from uuid import UUID
 # OS Dependencies Check
 try:
     from pdf2image import convert_from_path
-    from PIL import Image
+    from PIL import Image  # noqa: F401 - availability check
 except ImportError:
     print("❌ ERROR: Missing dependencies. Run: pip install pdf2image pillow")
     raise
@@ -25,12 +25,11 @@ from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
     MarkdownHeaderTextSplitter,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
 from pydantic import BaseModel, Field
 from src.utils import cv_log
-from src.db.repositories import CVEmbeddingRepository, CVFileRepository
+from src.db.repositories import CVEmbeddingRepository
 from src.db.models import CVEmbedding
 from src.db.database import get_session_factory
 from src.config.settings import config
@@ -253,8 +252,7 @@ class CVVectorManager:
 
             if len(full_text.strip()) < MIN_DOCX_TEXT_LENGTH:
                 raise ValueError(
-                    "This DOCX has no extractable text — try exporting as "
-                    "PDF instead."
+                    "This DOCX has no extractable text — try exporting as PDF instead."
                 )
 
             logger.info("[VECTOR_DB] Verifying document is a CV...")

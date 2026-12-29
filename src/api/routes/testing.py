@@ -4,7 +4,6 @@ Never register this router in production. The single guard is debug_mode:
 if it is False the router raises 404 on every request.
 """
 
-from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException

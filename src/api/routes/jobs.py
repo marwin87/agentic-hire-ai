@@ -1,7 +1,7 @@
 """Job listing endpoints - retrieve user's discovered and evaluated jobs."""
 
 import math
-from typing import Any, cast
+from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, HTTPException

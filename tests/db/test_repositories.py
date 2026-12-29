@@ -15,7 +15,7 @@ from src.db.repositories import (
     EvaluationRepository,
     SearchSessionRepository,
 )
-from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation, SearchSession
+from src.db.models import User, CVEmbedding, Job, Evaluation, SearchSession
 
 
 @pytest.mark.asyncio
@@ -135,18 +135,6 @@ async def test_job_repository_count_by_user() -> None:
     """Test JobRepository.count_by_user()."""
     session = AsyncMock(spec=AsyncSession)
     user_id = uuid4()
-    jobs = [
-        Job(
-            id=f"job-{i}",
-            user_id=user_id,
-            title=f"Job {i}",
-            company="Tech Corp",
-            url=f"https://example.com/job{i}",
-            discovered_at=datetime.now(UTC),
-            created_at=datetime.now(UTC),
-        )
-        for i in range(3)
-    ]
 
     mock_result = MagicMock()
     mock_result.scalar.return_value = 3  # SQL COUNT returns single aggregate value

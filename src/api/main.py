@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI) -> Any:
 
     # Startup: initialize agent factory singleton
     logger.info("FastAPI startup: initializing AgentFactory...")
-    factory = get_agent_factory()
+    get_agent_factory()
     logger.info(
         f"AgentFactory initialized with LLM models: scout={config.scout_model_name}, orchestrator={config.orchestrator_model_name}, tailor={config.tailor_model_name}"
     )

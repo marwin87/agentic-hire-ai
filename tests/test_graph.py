@@ -188,7 +188,6 @@ async def test_validate_and_limit_jobs_node_some_invalid(
     initial_state: AgenticHireState,
     mock_job_offer: JobOffer,
 ) -> None:
-    from unittest.mock import AsyncMock
 
     job1 = mock_job_offer.model_copy(update={"id": "job1"})
     job2 = mock_job_offer.model_copy(update={"id": "job2"})

@@ -114,8 +114,8 @@ Full-featured web interface with:
                         ▼
 ╔══════════════════════════════════════════════════════════════╗
 ║                    FastAPI (port 8001)                        ║
-║  /auth  /cv  /workflows/stream  /api/jobs                    ║
-║  /api/search  /api/validation  /api/internal                 ║
+║  /api/signup  /api/login  /api/upload_cv  /api/jobs          ║
+║  /api/workflows/search-jobs[/stream]  /api/scout             ║
 ╚═══════════════════════╦══════════════════════════════════════╝
                         ║
                         ▼
@@ -149,7 +149,8 @@ Full-featured web interface with:
 ║                      PERSISTENCE                             ║
 ╠══════════════════════════════════════════════════════════════╣
 ║  PostgreSQL 17 + pgvector                                    ║
-║  • users, cv_files, jobs, evaluations tables                 ║
+║  • users, cv_files, cv_embeddings, jobs, evaluations,        ║
+║    search_sessions tables                                    ║
 ║  • CV embeddings via pgvector                                ║
 ║  • match scores + tailor summaries persisted after each run  ║
 ╚══════════════════════════════════════════════════════════════╝
@@ -179,12 +180,12 @@ agentic-hire-ai/
 │   │   ├── dependencies.py     # FastAPI dependency injection
 │   │   ├── middleware.py       # Request middleware
 │   │   └── routes/
-│   │       ├── auth.py         # /signup, /login, /logout
-│   │       ├── cv.py           # /api/cv/upload, /api/cv/status
-│   │       ├── workflows.py    # /api/workflows/stream (SSE)
+│   │       ├── auth.py         # /api/signup, /login, /refresh, /logout
+│   │       ├── cv.py           # /api/upload_cv, /api/cv/status
+│   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
 │   │       ├── jobs.py         # /api/jobs (list, delete)
-│   │       ├── search.py       # /api/search
-│   │       ├── validation.py   # /api/validation
+│   │       ├── search.py       # /api/scout, /api/search/status
+│   │       ├── validation.py   # /api/validate_jobs
 │   │       └── testing.py      # /api/internal (internal test endpoints)
 │   ├── auth/
 │   │   └── utils.py            # JWT helpers
@@ -206,7 +207,7 @@ agentic-hire-ai/
 │   └── graph.py                # LangGraph definition + conditional logic
 ├── frontend/                   # Next.js 16 App Router
 │   ├── app/
-│   │   ├── dashboard/          # Main workflow page + jobs history
+│   │   ├── dashboard/          # Search page, CV page, jobs history
 │   │   ├── login/              # Auth pages
 │   │   ├── signup/
 │   │   └── api/                # Proxy route handlers
@@ -214,8 +215,7 @@ agentic-hire-ai/
 │   ├── lib/                    # agent-config, workflow-types, workflow-events, score-badge, api helpers
 │   ├── components/             # UI components (mission/ dashboard, NavLinks, ThemeToggle, LogoutButton)
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
-│   ├── Dockerfile
-│   └── docker-entrypoint.sh
+│   └── Dockerfile
 ├── tests/                      # pytest; mirrors src/, plus integration/
 ├── scripts/                    # Seeding, screenshots, demo video
 ├── site/                       # GitHub Pages project page
@@ -226,8 +226,6 @@ agentic-hire-ai/
 ├── main.py                     # CLI entry point
 ├── Dockerfile                  # API multi-stage build
 ├── docker-compose.yml          # db + api + frontend services
-├── docker-compose.dev.yml      # Local development overrides
-├── docker-compose.prod.yml     # Production overrides
 ├── data/
 │   └── cv/                     # Resume storage (PDF or DOCX)
 └── pyproject.toml
@@ -307,6 +305,7 @@ cd frontend && npm ci && cd ..
 
 # Copy and configure env
 cp .env.example .env
+# In .env change the database host from `db` to `localhost` in AGENTIC_HIRE_DATABASE_URL
 
 # Run database migrations
 uv run alembic upgrade head
@@ -324,6 +323,9 @@ cd frontend && npm run dev
 ```bash
 uv run python main.py
 ```
+
+The CLI reads `data/cv/sample_cv.pdf`, which is not in the repository. Put your own CV
+there or set `AGENTIC_HIRE_CV_FILE_PATH`.
 
 ---
 
@@ -344,18 +346,22 @@ All settings live in `src/config/settings.py` (class `AppConfig`). Override via 
 | Variable | Default | Description |
 |---|---|---|
 | `AGENTIC_HIRE_ORIOSEARCH_BASE_URL` | `http://localhost:8000` | OrioSearch job discovery service |
-| `AGENTIC_HIRE_MAX_VALID_OFFERS` | `1` | Target number of jobs per workflow run |
-| `AGENTIC_HIRE_MAX_SCOUT_RUNS` | `5` | Maximum rescout attempts |
-| `AGENTIC_HIRE_LOG_LEVEL` | `INFO` | Logging level (`DEBUG`, `INFO`, `ERROR`) |
-| `AGENTIC_HIRE_ENVIRONMENT` | `development` | `development` enables auto-reload |
+| `AGENTIC_HIRE_MAX_VALID_OFFERS` | `3` | Target number of jobs per workflow run |
+| `AGENTIC_HIRE_MAX_SCOUT_RUNS` | `3` | Maximum rescout attempts |
+| `AGENTIC_HIRE_LOG_LEVEL` | `DEBUG` | Logging level (`DEBUG`, `INFO`, `ERROR`) |
+| `AGENTIC_HIRE_ENVIRONMENT` | `development` | Runtime environment: `development` or `production` |
 
 ---
 
 ## Development
 
 ### Run tests
+
+Tests in `tests/integration/` need a running PostgreSQL.
+
 ```bash
 uv run pytest
+uv run pytest --ignore=tests/integration      # no database needed
 uv run pytest tests/test_graph.py -v          # single file
 uv run pytest tests/test_graph.py::test_name  # single test
 ```
@@ -363,8 +369,15 @@ uv run pytest tests/test_graph.py::test_name  # single test
 ### Type check & lint
 ```bash
 uv run mypy src/
-uv run black src/ tests/ main.py
+uv run ruff format .
+uv run ruff check .
 cd frontend && npm run type-check
+```
+
+### Pre-commit hooks
+```bash
+uv tool install pre-commit
+pre-commit install
 ```
 
 ### Database migrations
@@ -378,9 +391,3 @@ uv run alembic revision --autogenerate -m "description"  # create new migration
 ## OrioSearch
 
 The Scout Agent requires a locally running [OrioSearch](https://www.oriosearch.org/) instance for job discovery. Start it on port 8000 before running the workflow. When using Docker Compose, the API container reaches it via `host.docker.internal:8000`.
-
----
-
-## License
-
-MIT License — see [LICENSE](LICENSE) for details.

@@ -63,9 +63,9 @@ async def test_job_list_scoped_to_authenticated_user(
 
     # User B must see zero jobs — user A's job must be invisible to them.
     data_b = await _get_jobs(user_b, real_session)
-    assert (
-        data_b["jobs"] == []
-    ), "User B can see user A's jobs — list isolation is broken"
+    assert data_b["jobs"] == [], (
+        "User B can see user A's jobs — list isolation is broken"
+    )
 
     # User A must see their own job (sanity check that the seed succeeded).
     data_a = await _get_jobs(user_a, real_session)

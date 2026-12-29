@@ -1,19 +1,11 @@
 """Integration tests for database models and data access patterns."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 from uuid import uuid4
 from datetime import datetime, UTC
-from sqlalchemy import select
 
 from src.db import User, CVFile, CVEmbedding, Job, Evaluation
-from src.db.repositories import (
-    UserRepository,
-    CVFileRepository,
-    CVEmbeddingRepository,
-    JobRepository,
-    EvaluationRepository,
-)
 
 
 @pytest.mark.asyncio

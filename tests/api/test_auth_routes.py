@@ -133,7 +133,9 @@ async def test_login_wrong_password_raises_401() -> None:
     mock_user.password_hash = "hashed"
 
     request = LoginRequest(email="a@example.com", password="WrongPass!")
-    with (patch("src.api.routes.auth.verify_password", return_value=False),):
+    with (
+        patch("src.api.routes.auth.verify_password", return_value=False),
+    ):
         with pytest.raises(HTTPException) as exc:
             await login(request, db=_mock_db(existing_user=mock_user))
     assert exc.value.status_code == 401

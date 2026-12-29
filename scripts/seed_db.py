@@ -4,11 +4,10 @@ import asyncio
 from datetime import datetime, UTC
 from uuid import uuid4
 
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.settings import config
 from src.db import init_db, close_db, get_session_factory
-from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation
+from src.db.models import User, CVFile, Job, Evaluation
 
 
 async def seed_database() -> None:
@@ -96,7 +95,7 @@ async def seed_database() -> None:
         for job in jobs:
             session.add(job)
         await session.flush()
-        print(f"✓ Created 3 sample jobs")
+        print("✓ Created 3 sample jobs")
 
         # Create sample evaluations
         evaluations = [
@@ -132,14 +131,14 @@ async def seed_database() -> None:
         for evaluation in evaluations:
             session.add(evaluation)
         await session.flush()
-        print(f"✓ Created 3 sample evaluations")
+        print("✓ Created 3 sample evaluations")
 
         # Commit
         await session.commit()
         print("\n✅ Database seeding complete!")
-        print(f"   Users: alice@example.com, bob@example.com")
-        print(f"   Jobs: 3 positions (2 for alice, 1 for bob)")
-        print(f"   Evaluations: 3 scores created")
+        print("   Users: alice@example.com, bob@example.com")
+        print("   Jobs: 3 positions (2 for alice, 1 for bob)")
+        print("   Evaluations: 3 scores created")
 
 
 async def main() -> None:

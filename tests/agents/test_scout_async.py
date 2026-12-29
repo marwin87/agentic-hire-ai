@@ -1,9 +1,9 @@
 """Tests for async Scout agent."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from src.agents.scout import ScoutAgent
-from src.schema.state import AgenticHireState, JobOffer
+from src.schema.state import AgenticHireState
 
 
 @pytest.fixture

@@ -135,7 +135,7 @@ class ScoutAgent:
 
         human_msg = HumanMessage(
             content=(
-                f"Candidate CV:\n{resume_context}\n\n" f"Preferences: {target_criteria}"
+                f"Candidate CV:\n{resume_context}\n\nPreferences: {target_criteria}"
             )
         )
 

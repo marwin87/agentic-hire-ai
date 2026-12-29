@@ -177,7 +177,7 @@ async def refresh(
     # Decode refresh token
     try:
         payload = decode_token(request.refresh_token)
-    except Exception as e:
+    except Exception:
         logger.warning("Invalid refresh token attempt")
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
 

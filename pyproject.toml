@@ -45,10 +45,16 @@ disallow_untyped_defs = true
 
 [dependency-groups]
 dev = [
-    "black[d]>=26.3.1",
     "mypy>=2.1.0",
     "pytest>=9.0.3",
     "pytest-asyncio>=0.24.0",
     "pytest-cov>=7.1.0",
     "pytest-mock>=3.14.0",
+    "ruff>=0.17.8",
 ]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]  # ruff's defaults, pinned so user-level config doesn't apply
+
+[tool.ruff]
+extend-exclude = ["context"]  # planning docs and immutable archive

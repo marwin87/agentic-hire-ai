@@ -5,7 +5,6 @@ import os
 from logging.config import fileConfig
 
 from sqlalchemy import pool
-from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 
 from alembic import context
@@ -23,6 +22,7 @@ if config.config_file_name is not None:
 # Import models here so Alembic can auto-detect table changes
 try:
     from src.db.models import Base
+
     target_metadata = Base.metadata
 except ImportError:
     target_metadata = None

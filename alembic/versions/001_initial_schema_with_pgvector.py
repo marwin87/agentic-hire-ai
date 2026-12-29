@@ -55,7 +55,9 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("chunk_text", sa.Text(), nullable=False),
-        sa.Column("embedding", postgresql.UUID(as_uuid=True), nullable=False),  # Will be vector(1536) after migration
+        sa.Column(
+            "embedding", postgresql.UUID(as_uuid=True), nullable=False
+        ),  # Will be vector(1536) after migration
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
@@ -98,13 +100,11 @@ def upgrade() -> None:
     op.create_index("ix_evaluations_job_id", "evaluations", ["job_id"])
 
     # Add pgvector column after table creation
-    op.execute(
-        """
+    op.execute("""
         ALTER TABLE cv_embeddings
         DROP COLUMN embedding,
         ADD COLUMN embedding vector(1536) NOT NULL
-        """
-    )
+        """)
 
 
 def downgrade() -> None:

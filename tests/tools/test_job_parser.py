@@ -3,8 +3,7 @@ from pydantic import SecretStr
 from unittest.mock import MagicMock, patch, ANY
 from src.schema.state import JobOffer
 from src.tools.job_parser import JobOfferList, JobParser
-from typing import Generator, Tuple, Any
-from unittest.mock import MagicMock as MagicMockType
+from typing import Generator, Tuple
 
 
 # Fixture to mock the config module

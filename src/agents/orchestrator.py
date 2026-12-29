@@ -1,5 +1,5 @@
 import re
-from src.schema.state import AgenticHireState, JobOffer
+from src.schema.state import AgenticHireState
 from src.tools.vectordb import CVVectorManager
 from src.utils.progress import emit, emit_job
 from src.config.settings import config

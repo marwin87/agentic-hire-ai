@@ -56,8 +56,8 @@ All settings in `src/config/settings.py` (class `AppConfig`). Override via:
 - `AGENTIC_HIRE_ORIOSEARCH_BASE_URL`: Typically `http://localhost:8000` (OrioSearch must run locally)
 
 **Key config fields**:
-- `max_valid_offers`: Target number of jobs to process (default: 1)
-- `max_scout_runs`: Maximum rescout attempts (default: 5)
+- `max_valid_offers`: Target number of jobs to process (default: 3)
+- `max_scout_runs`: Maximum rescout attempts (default: 3)
 - `initial_prompt`: Target criteria for job filtering (free-form text)
 - `cv_file_path`: Path to CV PDF (default: `data/cv/sample_cv.pdf`)
 - `*_model_name`: Different models per agent (scout uses faster model, tailor uses higher temperature)
@@ -220,9 +220,10 @@ API keys for LangFuse already in `.env` (LANGFUSE_*). Hook into LangChain callba
 
 ## Linting & Code Style
 
-**Black** is installed (via `black[d]` in dependencies). No explicit pre-commit hooks configured, but you can lint manually:
+**Ruff** (format + lint) runs as pre-commit hooks (`.pre-commit-config.yaml`, see AGENTS.md). Manually:
 ```bash
-uv run black src/ tests/ main.py
+uv run ruff format .
+uv run ruff check .
 ```
 
 ## Notes for Future Development

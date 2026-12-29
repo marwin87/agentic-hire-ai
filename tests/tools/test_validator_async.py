@@ -68,7 +68,6 @@ async def test_validator_with_http_error(
     validator: JobValidator, sample_job: JobOffer
 ) -> None:
     """Test validator handles HTTP errors gracefully."""
-    import httpx
 
     with patch("src.tools.job_validator.httpx.AsyncClient") as mock_client_class:
         mock_client = AsyncMock()

@@ -64,7 +64,7 @@ async def scout_search(
 
         logger.debug(f"[SCOUT] Initializing AgentFactory for user {user.id}")
         factory = AgentFactory(user_id=user.id)
-        logger.debug(f"[SCOUT] AgentFactory initialized successfully")
+        logger.debug("[SCOUT] AgentFactory initialized successfully")
 
         # Retrieve CV context asynchronously from pgvector
         cv_context = ""
@@ -124,9 +124,9 @@ async def scout_search(
                 url=job_offer.url,
                 salary_range=job_offer.salary_range,
             )
-            assert (
-                job_db.user_id == user.id
-            ), f"Job user_id mismatch: {job_db.user_id} != {user.id}"
+            assert job_db.user_id == user.id, (
+                f"Job user_id mismatch: {job_db.user_id} != {user.id}"
+            )
             await JobRepository.create_or_update(session, job_db)
 
         # Log search session

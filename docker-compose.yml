@@ -85,8 +85,8 @@ services:
       # Optional: OrioSearch job discovery service (external, on host machine on port 8000)
       AGENTIC_HIRE_ORIOSEARCH_BASE_URL: http://host.docker.internal:8000
 
-      # Optional: Logging level (INFO, DEBUG, ERROR) - set to DEBUG for detailed logging during development
-      AGENTIC_HIRE_LOG_LEVEL: DEBUG
+      # Optional: Logging level (INFO, DEBUG, ERROR), override in .env
+      AGENTIC_HIRE_LOG_LEVEL: ${AGENTIC_HIRE_LOG_LEVEL:-DEBUG}
 
       # Optional: Environment mode (development or production) - development enables auto-reload
       AGENTIC_HIRE_ENVIRONMENT: ${AGENTIC_HIRE_ENVIRONMENT:-development}
@@ -96,7 +96,7 @@ services:
       - ./data/cv:/app/data/cv
 
     # Health check for FastAPI API only (port 8000 inside container, 8001 on host)
-    # Note: OrioSearch is checked once at startup in docker-entrypoint.sh
+    # Note: OrioSearch is not checked here
     # This checks that FastAPI itself is responding on /health endpoint
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

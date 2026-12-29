@@ -18,7 +18,6 @@ which uses `docker compose stop` (sends SIGTERM without triggering restart polic
 
 import os
 import subprocess
-import time
 
 import pytest
 
@@ -38,9 +37,9 @@ def test_docker_compose_up_wait() -> None:
     """Services reach healthy state within the timeout window."""
     try:
         result = run("docker compose up -d --wait --timeout 60")
-        assert (
-            result.returncode == 0
-        ), f"docker compose up --wait failed:\n{result.stderr}"
+        assert result.returncode == 0, (
+            f"docker compose up --wait failed:\n{result.stderr}"
+        )
     finally:
         run("docker compose down", check=False)
 
@@ -56,18 +55,18 @@ def test_graceful_shutdown_api() -> None:
         run("docker compose stop")
 
         ps_output = run("docker compose ps -a").stdout
-        assert (
-            " Up " not in ps_output
-        ), f"Containers still running after docker compose stop:\n{ps_output}"
+        assert " Up " not in ps_output, (
+            f"Containers still running after docker compose stop:\n{ps_output}"
+        )
 
         # Exit code 137 = force-killed (SIGKILL) — means uvicorn ignored SIGTERM
         api_exit = run(
             "docker inspect agentic-hire-api --format='{{.State.ExitCode}}'",
             check=False,
         ).stdout.strip()
-        assert (
-            api_exit != "137"
-        ), "API was force-killed (exit 137) — uvicorn did not respond to SIGTERM within grace period"
+        assert api_exit != "137", (
+            "API was force-killed (exit 137) — uvicorn did not respond to SIGTERM within grace period"
+        )
     finally:
         run("docker compose down", check=False)
 

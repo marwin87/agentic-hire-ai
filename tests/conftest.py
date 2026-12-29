@@ -1,6 +1,5 @@
 """Pytest fixtures for database and integration tests."""
 
-import pytest
 import pytest_asyncio
 from datetime import datetime, UTC
 from uuid import uuid4

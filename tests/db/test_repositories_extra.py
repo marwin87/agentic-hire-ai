@@ -1,11 +1,10 @@
 """Tests for repository methods not covered by test_repositories.py."""
 
 import pytest
-from datetime import datetime, UTC
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
-from src.db.models import CVEmbedding, CVFile, Evaluation, Job, User
+from src.db.models import CVFile, Evaluation, Job, User
 from src.db.repositories import (
     CVEmbeddingRepository,
     CVFileRepository,

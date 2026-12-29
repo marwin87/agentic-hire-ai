@@ -1,0 +1,43 @@
+default_install_hook_types: [ pre-commit, commit-msg, pre-push ]
+
+repos:
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.4.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [ commit-msg ]
+
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [ python ]
+        files: ^(src|tests)/|^scripts/screenshots\.py$
+        stages: [ pre-commit ]
+
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix
+        language: system
+        types: [ python ]
+        files: ^(src|tests)/|^scripts/screenshots\.py$
+        stages: [ pre-commit ]
+
+      - id: mypy
+        name: mypy
+        entry: uv run mypy src scripts/screenshots.py
+        language: system
+        pass_filenames: false
+        files: ^(src|tests)/|^scripts/screenshots\.py$
+        stages: [ pre-commit ]
+
+      # tests/integration needs a running PostgreSQL; CI covers it
+      - id: pytest
+        name: pytest
+        entry: uv run pytest -q --ignore=tests/integration
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [ pre-push ]

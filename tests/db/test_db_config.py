@@ -1,6 +1,5 @@
 """Tests for database configuration."""
 
-import pytest
 from src.config.settings import AppConfig
 
 

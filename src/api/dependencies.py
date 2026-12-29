@@ -1,16 +1,11 @@
 """FastAPI dependency injection utilities."""
 
-from typing import Any
-
 from fastapi import HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 import jwt as pyjwt
 
-from src.agents.agents import get_agent_factory
-from src.config.settings import config
-from src.db import get_session_factory, get_db, User
+from src.db import get_session_factory, get_db, User  # noqa: F401 - re-exports get_db
 from src.auth import decode_token
 
 security = HTTPBearer()

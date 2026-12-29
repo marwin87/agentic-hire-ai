@@ -9,7 +9,7 @@ from sqlalchemy import select, and_, cast, func, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation
+from src.db.models import User, CVFile, CVEmbedding, Job, Evaluation, SearchSession
 
 try:
     from pgvector.sqlalchemy import Vector  # type: ignore[import, import-untyped]
@@ -340,10 +340,8 @@ class SearchSessionRepository:
     @staticmethod
     async def create(
         session: AsyncSession, user_id: UUID, criteria: str, found_count: int = 0
-    ) -> "SearchSession":  # type: ignore[name-defined]
+    ) -> SearchSession:
         """Create a new search session record."""
-        from src.db.models import SearchSession
-
         search_session = SearchSession(
             user_id=user_id, criteria=criteria, found_count=found_count
         )
@@ -354,10 +352,8 @@ class SearchSessionRepository:
     @staticmethod
     async def get_by_user(
         session: AsyncSession, user_id: UUID, limit: int = 20, offset: int = 0
-    ) -> List["SearchSession"]:  # type: ignore[name-defined]
+    ) -> List[SearchSession]:
         """Retrieve search sessions for a user with pagination, most recent first."""
-        from src.db.models import SearchSession
-
         result = await session.execute(
             select(SearchSession)
             .where(SearchSession.user_id == user_id)

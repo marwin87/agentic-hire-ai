@@ -21,12 +21,20 @@ def main() -> None:
     backend_env = {
         **os.environ,
         "DATABASE_URL": f"sqlite:///{data_dir}/olibilo.db",
-        "JWT_SECRET": secrets.token_urlsafe(48),  # throw-away: the database is temporary too
+        "JWT_SECRET": secrets.token_urlsafe(
+            48
+        ),  # throw-away: the database is temporary too
         "ENVIRONMENT": "development",
         "ALLOWED_ORIGINS": json.dumps([f"http://127.0.0.1:{web_port}"]),
     }
     uv = ["uv", "run", "--project", str(ROOT / "backend")]
-    subprocess.run([*uv, "alembic", "upgrade", "head"], cwd=ROOT / "backend", env=backend_env, check=True)
+    subprocess.run(
+        [*uv, "alembic", "upgrade", "head"],
+        cwd=ROOT / "backend",
+        env=backend_env,
+        check=True,
+    )
+
     def start_web() -> subprocess.Popen[bytes]:
         return subprocess.Popen(
             ["npm", "run", "dev", "--", "-p", web_port, "-H", "127.0.0.1"],
@@ -47,8 +55,13 @@ def main() -> None:
     def stop(*_: object) -> None:
         for p in procs:
             try:
-                os.killpg(p.pid, signal.SIGKILL)  # nothing to save: the data is a temp folder
-            except (ProcessLookupError, PermissionError):  # already gone (macOS: a zombie leader)
+                os.killpg(
+                    p.pid, signal.SIGKILL
+                )  # nothing to save: the data is a temp folder
+            except (
+                ProcessLookupError,
+                PermissionError,
+            ):  # already gone (macOS: a zombie leader)
                 pass
         sys.exit(0)
 

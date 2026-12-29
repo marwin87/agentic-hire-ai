@@ -62,9 +62,9 @@ async def test_rag_returns_domain_relevant_chunk_over_decoy(
 
     assert len(results) == 1, f"Expected 1 result, got {len(results)}"
     top_chunk = results[0].chunk_text
-    assert (
-        "software" in top_chunk.lower()
-    ), f"Expected software-domain chunk as top result, got: {top_chunk!r}"
-    assert (
-        "pastry" not in top_chunk.lower()
-    ), f"Cooking decoy ranked above software chunk; got: {top_chunk!r}"
+    assert "software" in top_chunk.lower(), (
+        f"Expected software-domain chunk as top result, got: {top_chunk!r}"
+    )
+    assert "pastry" not in top_chunk.lower(), (
+        f"Cooking decoy ranked above software chunk; got: {top_chunk!r}"
+    )

@@ -23,7 +23,6 @@ def should_rescout(state: AgenticHireState) -> str:
     """
     valid_jobs = state.get("valid_jobs", [])
     found_jobs = state.get("found_jobs", [])
-    rejected_jobs = state.get("rejected_jobs", [])
     max_offers = state.get("max_offers", 5)
     scout_runs = state.get("scout_runs", 0)
 
@@ -104,11 +103,11 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
         is_valid = await factory.job_validator.is_job_valid(job)
         if is_valid:
             validated_jobs_with_status.append(job)
-            await emit("validate_jobs", f"  ✓ Active")
+            await emit("validate_jobs", "  ✓ Active")
             await emit_job("validate_jobs", job, "active")
         else:
             rejected_jobs.append(job)
-            await emit("validate_jobs", f"  ✗ Inactive or expired")
+            await emit("validate_jobs", "  ✗ Inactive or expired")
             await emit_job("validate_jobs", job, "expired")
 
     limited_jobs = validated_jobs_with_status

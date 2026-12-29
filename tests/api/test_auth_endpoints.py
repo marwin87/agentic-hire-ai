@@ -155,7 +155,6 @@ class TestAuthTokenGeneration:
 
     def test_access_token_structure(self) -> None:
         """Test that generated access token has correct structure and claims."""
-        import jwt as pyjwt
 
         user_id = str(uuid4())
         email = "test@example.com"

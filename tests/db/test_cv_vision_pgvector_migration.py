@@ -59,21 +59,12 @@ async def test_pgvector_user_isolation() -> None:
     """Verify that search results are filtered by user_id."""
     session = AsyncMock(spec=AsyncSession)
     user_id_1 = uuid4()
-    user_id_2 = uuid4()
 
     # Create embeddings for two different users
     embedding_user1 = CVEmbedding(
         id=uuid4(),
         user_id=user_id_1,
         chunk_text="User 1 experience",
-        embedding=[0.1] * 1536,
-        created_at=datetime.now(UTC),
-    )
-
-    embedding_user2 = CVEmbedding(
-        id=uuid4(),
-        user_id=user_id_2,
-        chunk_text="User 2 experience",
         embedding=[0.1] * 1536,
         created_at=datetime.now(UTC),
     )

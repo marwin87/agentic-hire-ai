@@ -55,7 +55,7 @@ jobs:
         run: uv sync
 
       - name: Check formatting
-        run: uv run black --check src tests main.py
+        run: uv run ruff format --check . && uv run ruff check .
 
       - name: Type check
         run: uv run mypy src

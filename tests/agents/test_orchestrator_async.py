@@ -1,7 +1,7 @@
 """Tests for async OrchestratorAgent."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 from src.agents.orchestrator import OrchestratorAgent, MatchRating
 from src.schema.state import JobOffer, AgenticHireState
@@ -89,7 +89,7 @@ async def test_orchestrator_calls_vector_retrieval(
     orchestrator.judge = MagicMock()
     orchestrator.judge.ainvoke = AsyncMock(return_value=rating)
 
-    result = await orchestrator(sample_state)
+    await orchestrator(sample_state)
 
     # Verify vector manager was called
     assert orchestrator.vector_manager.get_context_async.called
