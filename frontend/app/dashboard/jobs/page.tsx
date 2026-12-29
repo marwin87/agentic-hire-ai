@@ -21,11 +21,7 @@ interface JobsResponse {
 
 function ScoreBadge({ score }: { score: number | null }) {
   if (score === null) {
-    return (
-      <span className="text-xs px-2.5 py-1 rounded-full bg-surface-alt text-muted">
-        —
-      </span>
-    );
+    return <span className="text-xs px-2.5 py-1 rounded-full bg-surface-alt text-muted">—</span>;
   }
   const pct = Math.round(score * 100);
   return (
@@ -64,6 +60,8 @@ export default function JobsPage() {
   }, []);
 
   useEffect(() => {
+    // Fetching on page change: load() shows the spinner before it awaits
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load(page);
   }, [load, page]);
 
@@ -119,8 +117,9 @@ export default function JobsPage() {
           </p>
         </div>
 
-        {hasJobs && !loading && (
-          confirmClear ? (
+        {hasJobs &&
+          !loading &&
+          (confirmClear ? (
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-muted">Are you sure?</span>
               <button
@@ -144,8 +143,7 @@ export default function JobsPage() {
             >
               Clear all
             </button>
-          )
-        )}
+          ))}
       </div>
 
       {error && (

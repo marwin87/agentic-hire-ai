@@ -1,7 +1,7 @@
 """JWT and password utilities for authentication."""
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import datetime, timedelta, UTC
+from typing import Any
 import re
 
 import jwt
@@ -54,7 +54,7 @@ def encode_token(
     """
     to_encode = data.copy()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + timedelta(minutes=expires_in_minutes)
 
     to_encode.update(
@@ -94,7 +94,7 @@ def decode_token(token: str) -> dict[str, Any]:
     return payload
 
 
-def validate_password_strength(password: str) -> tuple[bool, Optional[str]]:
+def validate_password_strength(password: str) -> tuple[bool, str | None]:
     """Validate password strength based on configured rules.
 
     Args:

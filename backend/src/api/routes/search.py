@@ -1,7 +1,7 @@
 """Scout agent endpoint - search for jobs."""
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -55,7 +55,7 @@ async def scout_search(
     )
 
     search_id = str(uuid4())
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
 
     try:
         # Initialize AgentFactory with user_id for user-scoped embeddings
@@ -142,10 +142,10 @@ async def scout_search(
         try:
             async with asyncio.timeout(10):
                 await session.commit()
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error(f"Database commit timeout for user {user.id}")
             await session.rollback()
-            raise HTTPException(status_code=503, detail="Database timeout")
+            raise HTTPException(status_code=503, detail="Database timeout") from None
         logger.debug(f"Persisted {len(found_jobs)} jobs for user {user.id}")
 
         # Build response with search metadata

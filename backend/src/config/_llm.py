@@ -1,12 +1,11 @@
 from pydantic import BaseModel, Field, SecretStr
-from typing import Optional
 
 
 class LLMMixin(BaseModel):
     """LLM provider URLs, API keys, and per-agent model selections."""
 
     openrouter_base_url: str = Field("https://openrouter.ai/api/v1")
-    openrouter_api_key: Optional[SecretStr] = None
+    openrouter_api_key: SecretStr | None = None
     orchestrator_model_name: str = Field("openai/gpt-4o-mini")
     scout_model_name: str = Field("google/gemini-3-flash-preview")
     tailor_model_name: str = Field("openai/gpt-4o-mini")

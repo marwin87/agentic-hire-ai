@@ -1,13 +1,8 @@
 import { cookies } from "next/headers";
-import { NextRequest, NextResponse } from "next/server";
-import {
-  ACCESS_TOKEN_COOKIE,
-  API_URL,
-  AUTH_COOKIE_OPTIONS,
-  REFRESH_TOKEN_COOKIE,
-} from "@/lib/api";
+import { NextResponse } from "next/server";
+import { ACCESS_TOKEN_COOKIE, API_URL, AUTH_COOKIE_OPTIONS, REFRESH_TOKEN_COOKIE } from "@/lib/api";
 
-export async function POST(_request: NextRequest) {
+export async function POST() {
   const cookieStore = await cookies();
   const token = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
 

@@ -37,7 +37,7 @@ async def _validate_single_job(
             factory.job_validator.validate_job_with_reason(job),
             timeout=_PER_JOB_TIMEOUT_S,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return None, RejectedJob(
             id=job.id,
             title=job.title,

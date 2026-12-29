@@ -29,13 +29,10 @@ export async function GET(request: NextRequest) {
   const page_size = searchParams.get("page_size") ?? "10";
 
   try {
-    const res = await fetch(
-      `${API_URL}/api/jobs?page=${page}&page_size=${page_size}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      }
-    );
+    const res = await fetch(`${API_URL}/api/jobs?page=${page}&page_size=${page_size}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

@@ -20,9 +20,11 @@ def _user() -> MagicMock:
 @pytest.mark.asyncio
 async def test_get_jobs_db_error_raises_503() -> None:
     session = AsyncMock()
-    with patch.object(JobRepository, "count_by_user", side_effect=Exception("DB down")):
-        with pytest.raises(HTTPException) as exc:
-            await get_jobs(page=1, page_size=10, user=_user(), session=session)
+    with (
+        patch.object(JobRepository, "count_by_user", side_effect=Exception("DB down")),
+        pytest.raises(HTTPException) as exc,
+    ):
+        await get_jobs(page=1, page_size=10, user=_user(), session=session)
     assert exc.value.status_code == 503
 
 
@@ -30,11 +32,13 @@ async def test_get_jobs_db_error_raises_503() -> None:
 async def test_delete_job_not_found_raises_404() -> None:
     session = AsyncMock()
     session.commit = AsyncMock()
-    with patch.object(
-        JobRepository, "delete_by_id", new_callable=AsyncMock, return_value=False
+    with (
+        patch.object(
+            JobRepository, "delete_by_id", new_callable=AsyncMock, return_value=False
+        ),
+        pytest.raises(HTTPException) as exc,
     ):
-        with pytest.raises(HTTPException) as exc:
-            await delete_job(job_id="missing", user=_user(), session=session)
+        await delete_job(job_id="missing", user=_user(), session=session)
     assert exc.value.status_code == 404
 
 

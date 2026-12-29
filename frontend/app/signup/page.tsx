@@ -69,12 +69,8 @@ export default function SignupPage() {
       style={{ background: "var(--gradient-auth)" }}
     >
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md p-10">
-        <h1 className="text-3xl font-bold text-center text-foreground mb-2">
-          AgenticHire AI
-        </h1>
-        <p className="text-center text-muted mb-8 text-sm">
-          Create your account
-        </p>
+        <h1 className="text-3xl font-bold text-center text-foreground mb-2">AgenticHire AI</h1>
+        <p className="text-center text-muted mb-8 text-sm">Create your account</p>
 
         {error && (
           <div className="mb-4 rounded-lg bg-danger-soft border border-danger px-4 py-3 text-sm text-danger">
@@ -118,11 +114,7 @@ export default function SignupPage() {
                 ].map(({ key, label }) => (
                   <li
                     key={key}
-                    className={
-                      hints[key as keyof typeof hints]
-                        ? "text-success"
-                        : "text-danger"
-                    }
+                    className={hints[key as keyof typeof hints] ? "text-success" : "text-danger"}
                   >
                     {hints[key as keyof typeof hints] ? "✓" : "✗"} {label}
                   </li>
@@ -132,7 +124,10 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="confirm-password" className="block text-sm font-medium text-muted-strong mb-1">
+            <label
+              htmlFor="confirm-password"
+              className="block text-sm font-medium text-muted-strong mb-1"
+            >
               Confirm Password
             </label>
             <input
@@ -156,10 +151,7 @@ export default function SignupPage() {
 
         <p className="mt-6 text-center text-sm text-muted">
           Already have an account?{" "}
-          <Link
-            href="/login"
-            className="font-semibold text-accent hover:underline"
-          >
+          <Link href="/login" className="font-semibold text-accent hover:underline">
             Sign in
           </Link>
         </p>

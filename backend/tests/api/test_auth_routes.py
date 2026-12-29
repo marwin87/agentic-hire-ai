@@ -79,9 +79,11 @@ async def test_signup_unique_constraint_on_commit_raises_409() -> None:
     request = SignupRequest(
         email="a@example.com", password="Secure123!", password_confirm="Secure123!"
     )
-    with patch("src.api.routes.auth.hash_password", return_value="h"):
-        with pytest.raises(HTTPException) as exc:
-            await signup(request, db=db)
+    with (
+        patch("src.api.routes.auth.hash_password", return_value="h"),
+        pytest.raises(HTTPException) as exc,
+    ):
+        await signup(request, db=db)
     assert exc.value.status_code == 409
 
 
@@ -110,9 +112,11 @@ async def test_signup_db_insert_error_raises_500() -> None:
     db = _mock_db()
     db.commit = AsyncMock(side_effect=Exception("DB write failed"))
 
-    with patch("src.api.routes.auth.hash_password", return_value="hashed_pw"):
-        with pytest.raises(HTTPException) as exc:
-            await signup(request, db=db)
+    with (
+        patch("src.api.routes.auth.hash_password", return_value="hashed_pw"),
+        pytest.raises(HTTPException) as exc,
+    ):
+        await signup(request, db=db)
     assert exc.value.status_code in (500, 409)
 
 
@@ -135,9 +139,9 @@ async def test_login_wrong_password_raises_401() -> None:
     request = LoginRequest(email="a@example.com", password="WrongPass!")
     with (
         patch("src.api.routes.auth.verify_password", return_value=False),
+        pytest.raises(HTTPException) as exc,
     ):
-        with pytest.raises(HTTPException) as exc:
-            await login(request, db=_mock_db(existing_user=mock_user))
+        await login(request, db=_mock_db(existing_user=mock_user))
     assert exc.value.status_code == 401
 
 

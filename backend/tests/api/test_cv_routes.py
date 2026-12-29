@@ -2,7 +2,7 @@
 
 import hashlib
 import pytest
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -74,7 +74,7 @@ async def test_cv_status_no_cv_returns_has_cv_false() -> None:
 async def test_cv_status_completed_ingestion() -> None:
     cv_file = MagicMock()
     cv_file.file_path = "/data/cv/user123/resume_20260101.pdf"
-    cv_file.ingested_at = datetime.now(timezone.utc)
+    cv_file.ingested_at = datetime.now(UTC)
     cv_file.ingestion_error = None
 
     with patch(

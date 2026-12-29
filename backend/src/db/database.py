@@ -1,6 +1,6 @@
 """Database session management and FastAPI dependency injection."""
 
-from typing import AsyncGenerator, Optional
+from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import (
 from src.config.settings import AppConfig
 
 # Global engine instance
-_engine: Optional[AsyncEngine] = None
-_session_factory: Optional[async_sessionmaker] = None
+_engine: AsyncEngine | None = None
+_session_factory: async_sessionmaker | None = None
 
 
 async def init_db(config: AppConfig) -> None:
@@ -49,7 +49,7 @@ def get_session_factory() -> async_sessionmaker:
     return _session_factory
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+async def get_db() -> AsyncGenerator[AsyncSession]:
     """FastAPI dependency for getting a database session.
 
     Usage in routes:

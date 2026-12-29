@@ -21,9 +21,7 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
   });
 
   return (
-    <WorkflowStateContext.Provider
-      value={{ registration, register: setRegistration }}
-    >
+    <WorkflowStateContext.Provider value={{ registration, register: setRegistration }}>
       {children}
     </WorkflowStateContext.Provider>
   );

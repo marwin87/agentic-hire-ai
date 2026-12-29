@@ -83,9 +83,7 @@ test.describe("user data isolation — jobs and CV surfaces", () => {
     });
   });
 
-  test("User B's jobs page shows no jobs when only User A has jobs", async ({
-    browser,
-  }) => {
+  test("User B's jobs page shows no jobs when only User A has jobs", async ({ browser }) => {
     // Load User B's auth state at test-run time (file exists after beforeAll)
     const ctx = await browser.newContext({ storageState: STORAGE_STATE });
     const page = await ctx.newPage();
@@ -102,9 +100,7 @@ test.describe("user data isolation — jobs and CV surfaces", () => {
     await ctx.close();
   });
 
-  test("User B's dashboard shows no CV when only User A has a CV", async ({
-    browser,
-  }) => {
+  test("User B's dashboard shows no CV when only User A has a CV", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: STORAGE_STATE });
     const page = await ctx.newPage();
 

@@ -1,9 +1,8 @@
 """Async repository classes for database CRUD operations."""
 
-from typing import List, Optional
 from uuid import UUID
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from sqlalchemy import select, cast, func, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -29,13 +28,13 @@ class UserRepository:
         return user
 
     @staticmethod
-    async def get_by_email(session: AsyncSession, email: str) -> Optional[User]:
+    async def get_by_email(session: AsyncSession, email: str) -> User | None:
         """Retrieve user by email address."""
         result = await session.execute(select(User).where(User.email == email))
         return result.scalar_one_or_none()
 
     @staticmethod
-    async def get_by_id(session: AsyncSession, user_id: UUID) -> Optional[User]:
+    async def get_by_id(session: AsyncSession, user_id: UUID) -> User | None:
         """Retrieve user by ID."""
         result = await session.execute(select(User).where(User.id == user_id))
         return result.scalar_one_or_none()
@@ -55,9 +54,7 @@ class CVFileRepository:
         return cv_file
 
     @staticmethod
-    async def get_latest_by_user(
-        session: AsyncSession, user_id: UUID
-    ) -> Optional[CVFile]:
+    async def get_latest_by_user(session: AsyncSession, user_id: UUID) -> CVFile | None:
         """Get the latest CV file for a user."""
         result = await session.execute(
             select(CVFile)
@@ -70,7 +67,7 @@ class CVFileRepository:
     @staticmethod
     async def get_latest_ingested(
         session: AsyncSession, user_id: UUID
-    ) -> Optional[CVFile]:
+    ) -> CVFile | None:
         """Get the last CV of a user that was read successfully."""
         result = await session.execute(
             select(CVFile)
@@ -83,7 +80,7 @@ class CVFileRepository:
     @staticmethod
     async def list_older(
         session: AsyncSession, user_id: UUID, file_path: str
-    ) -> List[CVFile]:
+    ) -> list[CVFile]:
         """CVs uploaded before this one. Stored names start with the upload time."""
         result = await session.execute(
             select(CVFile).where(
@@ -97,7 +94,7 @@ class CVEmbeddingRepository:
     """Repository for CV embedding CRUD and vector search operations."""
 
     @staticmethod
-    async def bulk_insert(session: AsyncSession, embeddings: List[CVEmbedding]) -> None:
+    async def bulk_insert(session: AsyncSession, embeddings: list[CVEmbedding]) -> None:
         """Bulk insert CV embeddings."""
         session.add_all(embeddings)
         await session.flush()
@@ -106,9 +103,9 @@ class CVEmbeddingRepository:
     async def search_by_user_and_query(
         session: AsyncSession,
         user_id: UUID,
-        query_embedding: List[float],
+        query_embedding: list[float],
         limit: int = 5,
-    ) -> List[CVEmbedding]:
+    ) -> list[CVEmbedding]:
         """Search CV embeddings using vector similarity (cosine distance)."""
         if Vector is None:
             return []
@@ -163,7 +160,7 @@ class JobRepository:
     @staticmethod
     async def get_by_id(
         session: AsyncSession, job_id: str, user_id: UUID
-    ) -> Optional[Job]:
+    ) -> Job | None:
         """Retrieve a job by ID, scoped to the owning user."""
         result = await session.execute(
             select(Job).where(Job.id == job_id, Job.user_id == user_id)
@@ -181,7 +178,7 @@ class JobRepository:
     @staticmethod
     async def get_jobs_with_scores(
         session: AsyncSession, user_id: UUID, limit: int = 20, offset: int = 0
-    ) -> List[tuple[Job, Optional[float]]]:
+    ) -> list[tuple[Job, float | None]]:
         """Retrieve jobs with optional match scores for a user.
 
         Uses LEFT OUTER JOIN with Evaluation table so jobs without evaluations
@@ -243,8 +240,8 @@ class EvaluationRepository:
         user_id: UUID,
         job_id: str,
         match_score: float,
-        orchestrator_reasoning: Optional[str],
-        tailor_summary: Optional[str],
+        orchestrator_reasoning: str | None,
+        tailor_summary: str | None,
     ) -> None:
         """Insert or update an evaluation row for (user_id, job_id).
 
@@ -266,7 +263,7 @@ class EvaluationRepository:
                     "match_score": match_score,
                     "orchestrator_reasoning": orchestrator_reasoning,
                     "tailor_summary": tailor_summary,
-                    "evaluated_at": datetime.now(timezone.utc),
+                    "evaluated_at": datetime.now(UTC),
                 },
             )
         )

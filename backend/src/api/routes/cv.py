@@ -1,7 +1,7 @@
 """CV upload and management endpoints."""
 
 import hashlib
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from io import BytesIO
 from pathlib import Path
 from typing import Any, cast
@@ -77,7 +77,7 @@ async def _ingest_cv_background(
         async with factory() as session:
             cv_file = await session.get(CVFile, file_id)
             if cv_file:
-                cv_file.ingested_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+                cv_file.ingested_at = datetime.now(UTC)  # type: ignore[assignment]
                 await session.commit()
         logger.info(f"[CV] Background ingestion completed for file {file_id}")
         if replace_existing:
@@ -209,7 +209,7 @@ async def upload_cv(
             raise HTTPException(
                 status_code=400,
                 detail="Invalid file. Only PDF and DOCX files are allowed.",
-            )
+            ) from e
 
     # Create user CV directory
     user_id_val = cast(UUID, user.id)
@@ -227,7 +227,7 @@ async def upload_cv(
         logger.info(f"CV file saved to {filepath} for user {user_id_val}")
     except Exception as e:
         logger.opt(exception=e).error(f"Error writing CV file: {e}")
-        raise HTTPException(status_code=500, detail="Error saving file")
+        raise HTTPException(status_code=500, detail="Error saving file") from e
 
     # Calculate file hash
     file_hash = await calculate_file_hash(content)
@@ -244,7 +244,9 @@ async def upload_cv(
         logger.info(f"CVFile metadata created: {cv_file.id}")
     except Exception as e:
         logger.opt(exception=e).error(f"Error creating CVFile record: {e}")
-        raise HTTPException(status_code=500, detail="Error storing file metadata")
+        raise HTTPException(
+            status_code=500, detail="Error storing file metadata"
+        ) from e
 
     # Commit file record before starting background work
     try:
@@ -252,7 +254,9 @@ async def upload_cv(
     except Exception as e:
         await db.rollback()
         logger.opt(exception=e).error(f"Error committing CV record: {e}")
-        raise HTTPException(status_code=500, detail="Error storing file metadata")
+        raise HTTPException(
+            status_code=500, detail="Error storing file metadata"
+        ) from e
 
     # Build vector manager and enqueue ingestion — returns immediately
     api_key: SecretStr | None = config.openrouter_api_key

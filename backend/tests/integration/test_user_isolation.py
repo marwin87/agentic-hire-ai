@@ -8,7 +8,7 @@ Test 2 — write protection: create_or_update with user B's identity and user A'
   job ID leaves user A's row unchanged (regression guard for the Phase 2 fix).
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
@@ -29,8 +29,8 @@ def _make_job_orm(job_id: str, user_id, title: str = "Test Job") -> Job:
         description="A test job",
         url=f"https://example.com/{job_id}",
         salary_range="$100k",
-        discovered_at=datetime.now(timezone.utc),
-        created_at=datetime.now(timezone.utc),
+        discovered_at=datetime.now(UTC),
+        created_at=datetime.now(UTC),
     )
 
 

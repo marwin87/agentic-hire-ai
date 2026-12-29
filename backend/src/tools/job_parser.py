@@ -1,5 +1,4 @@
 from src.config.settings import config
-from typing import List
 from pydantic import BaseModel, SecretStr
 from langchain_openai import ChatOpenAI
 from src.schema.state import JobOffer
@@ -9,7 +8,7 @@ from loguru import logger
 class JobOfferList(BaseModel):
     """A collection of job offers extracted from search results."""
 
-    offers: List[JobOffer]
+    offers: list[JobOffer]
 
 
 class JobParser:
@@ -30,7 +29,7 @@ class JobParser:
 
         self.structured_llm = self.llm.with_structured_output(JobOfferList)
 
-    async def parse(self, raw_search_results: str) -> List[JobOffer]:
+    async def parse(self, raw_search_results: str) -> list[JobOffer]:
         """
         Processes raw text and returns a list of JobOffer objects.
         """

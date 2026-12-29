@@ -4,7 +4,7 @@ import { API_URL, ACCESS_TOKEN_COOKIE } from "@/lib/api";
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ jobId: string }> }
+  { params }: { params: Promise<{ jobId: string }> },
 ) {
   const cookieStore = await cookies();
   const token = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;

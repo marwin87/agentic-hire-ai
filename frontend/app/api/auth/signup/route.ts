@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  ACCESS_TOKEN_COOKIE,
-  API_URL,
-  AUTH_COOKIE_OPTIONS,
-  REFRESH_TOKEN_COOKIE,
-} from "@/lib/api";
+import { ACCESS_TOKEN_COOKIE, API_URL, AUTH_COOKIE_OPTIONS, REFRESH_TOKEN_COOKIE } from "@/lib/api";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();

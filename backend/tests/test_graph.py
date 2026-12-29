@@ -274,11 +274,11 @@ async def test_validate_and_limit_jobs_node_no_jobs(
 @patch("src.graph.StateGraph")
 @patch("src.graph.logger")
 def test_build_graph_compiles_and_adds_nodes_edges(
-    mock_logger: Any, MockStateGraph: Any, mock_get_agent_factory: Any
+    mock_logger: Any, mock_state_graph: Any, mock_get_agent_factory: Any
 ) -> None:
     # Mock the workflow object that StateGraph() returns
     mock_workflow = MagicMock(spec=StateGraph)
-    MockStateGraph.return_value = mock_workflow
+    mock_state_graph.return_value = mock_workflow
 
     # Create a mock factory instance that the getter will return
     mock_factory_instance = MagicMock()
@@ -288,7 +288,7 @@ def test_build_graph_compiles_and_adds_nodes_edges(
     compiled_graph = build_graph()
 
     # Assert that StateGraph was initialized
-    MockStateGraph.assert_called_once_with(AgenticHireState)
+    mock_state_graph.assert_called_once_with(AgenticHireState)
 
     # Assert nodes were added using the mock_factory_instance
     mock_workflow.add_node.assert_any_call("scout", mock_factory_instance.scout)

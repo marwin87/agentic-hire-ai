@@ -1,4 +1,4 @@
-from typing import Annotated, TypedDict, Optional
+from typing import Annotated, TypedDict
 import operator
 from uuid import UUID, uuid5
 from pydantic import BaseModel, Field
@@ -14,18 +14,18 @@ class JobOffer(BaseModel):
     id: str = Field(..., description="Unique identifier for the job post")
     title: str = Field(description="Job title")
     company: str = Field(description="Company name")
-    description: Optional[str] = Field(
+    description: str | None = Field(
         default=None, description="Full text of the job description"
     )
     url: str = Field(description="Direct link to the posting")
-    salary_range: Optional[str] = Field(
+    salary_range: str | None = Field(
         default=None, description="Salary info if available"
     )
     # Set by the orchestrator only; hidden from the schema the scout parser fills in
     match_score: SkipJsonSchema[float] = Field(
         default=0.0, description="Semantic match score from 0 to 1"
     )
-    analysis: SkipJsonSchema[Optional[str]] = Field(
+    analysis: SkipJsonSchema[str | None] = Field(
         default=None, description="Orchestrator's reasoning for this match"
     )
     strengths: SkipJsonSchema[list[str]] = Field(default_factory=list)

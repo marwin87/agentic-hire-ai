@@ -48,9 +48,7 @@ test.describe("user data isolation — authentication boundary", () => {
     await page.waitForURL("**/login");
 
     // Business outcome: unauthenticated users cannot reach evaluation data
-    await expect(
-      page.getByRole("heading", { name: /agentichire ai/i })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /agentichire ai/i })).toBeVisible();
   });
 
   test("valid credentials grant access to the job-search dashboard", async ({ page }) => {
@@ -65,9 +63,7 @@ test.describe("user data isolation — authentication boundary", () => {
     await page.waitForURL("**/dashboard");
 
     // Business outcome: authenticated user sees their own workflow entry point
-    await expect(
-      page.getByRole("main").getByRole("button", { name: /find jobs/i })
-    ).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: /find jobs/i })).toBeVisible();
 
     // Persist auth state — tests that need an authenticated context load
     // playwright/.auth/user.json via storageState in playwright.config.ts

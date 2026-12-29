@@ -21,7 +21,7 @@ export default function Sky({ focus }: { focus: number }) {
               width: size,
               height: size,
               animationDuration: `${t}s`,
-              animationDelay: `-${(i * 37) % (t * 10) / 10}s`,
+              animationDelay: `-${((i * 37) % (t * 10)) / 10}s`,
             }}
           />
         );

@@ -131,7 +131,11 @@ export default function Briefing({
             <path className="up" d="M24 36V22m-7 7 7-7 7 7" />
           </svg>
           <strong>{title}</strong>
-          <span className={cv.type === "error" || (cv.type === "success" && cv.warning) ? "bad" : undefined}>
+          <span
+            className={
+              cv.type === "error" || (cv.type === "success" && cv.warning) ? "bad" : undefined
+            }
+          >
             {note}
           </span>
         </label>

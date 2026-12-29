@@ -44,6 +44,8 @@ export default function DashboardPage() {
   // Last orders, restored after mount so server and client render agree
   useEffect(() => {
     try {
+      // Browser-only value: reading it during render would break hydration
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCriteria(sessionStorage.getItem("ah_last_criteria") ?? "");
       const stored = parseFloat(sessionStorage.getItem("ah_last_threshold") ?? "");
       if (stored >= 0 && stored <= 1) setPercent(Math.round(stored * 100));
@@ -90,19 +92,19 @@ export default function DashboardPage() {
     ? "Alert"
     : readingCv
       ? "Reading CV"
-    : state.finalResult
-      ? "Complete"
-      : state.round
-        ? `Round ${state.round.run}/${state.round.max}`
-        : "Ready";
+      : state.finalResult
+        ? "Complete"
+        : state.round
+          ? `Round ${state.round.run}/${state.round.max}`
+          : "Ready";
 
   return (
     <div className="mc">
       <Sky focus={AGENTS.findIndex((a) => a.node === state.active)} />
       {searchDown && (
         <p className="warning" role="alert">
-          <b>⚠ Job search is offline.</b> OrioSearch is not responding, so results will be
-          very limited and may be unreliable. Start it and this message will disappear.
+          <b>⚠ Job search is offline.</b> OrioSearch is not responding, so results will be very
+          limited and may be unreliable. Start it and this message will disappear.
         </p>
       )}
       <h1>
@@ -125,7 +127,12 @@ export default function DashboardPage() {
       />
       <p className="now glass" role="status">
         <b>{tag}</b>
-        {state.error ?? (last ? (speaker ? `${speaker}: ${last.message}` : last.message) : "Your team is ready when you are.")}
+        {state.error ??
+          (last
+            ? speaker
+              ? `${speaker}: ${last.message}`
+              : last.message
+            : "Your team is ready when you are.")}
       </p>
       <CrewStage active={state.active} done={state.done} log={state.log} hail={hail} />
       <JobBoard jobs={state.jobs} />

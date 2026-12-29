@@ -5,7 +5,7 @@ Four surfaces tested independently via dependency overrides and mocked graph cal
 """
 
 import json
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -31,7 +31,7 @@ def _make_mock_user() -> User:
     return user
 
 
-async def _mock_get_db() -> AsyncGenerator[AsyncSession, None]:
+async def _mock_get_db() -> AsyncGenerator[AsyncSession]:
     yield AsyncMock(spec=AsyncSession)  # type: ignore[misc]
 
 

@@ -98,6 +98,10 @@ jobs:
         working-directory: frontend
         run: npm run type-check
 
+      - name: Lint and check formatting
+        working-directory: frontend
+        run: npm run lint && npm run format:check
+
   integration:
     name: Integration & E2E
     # Playwright 1.60 has no Chromium build for the newer image behind ubuntu-latest

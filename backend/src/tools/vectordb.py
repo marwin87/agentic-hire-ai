@@ -222,7 +222,7 @@ class CVVectorManager:
             logger.info(
                 "[VECTOR_DB] CV unchanged. Re-embedding from text cache (skipping Vision LLM)..."
             )
-            with open(cache_path, "r") as f:
+            with open(cache_path) as f:
                 full_text = f.read()
             logger.info(f"[VECTOR_DB] Text loaded from cache ({len(full_text)} chars)")
             cv_log.add(self.user_id, "Using the saved text of this exact file")

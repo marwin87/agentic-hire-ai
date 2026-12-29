@@ -34,6 +34,8 @@ export function useWorkflowStream() {
 
   // After mount, so server and first client render agree
   useEffect(() => {
+    // Browser-only value: reading it during render would break hydration
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setState((prev) => ({ ...prev, ...loadSession() }));
   }, []);
 

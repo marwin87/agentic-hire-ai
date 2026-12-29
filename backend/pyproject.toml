@@ -54,4 +54,10 @@ dev = [
 ]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]  # ruff's defaults, pinned so user-level config doesn't apply
+# pinned so user-level config doesn't apply: ruff's defaults, then modern syntax (UP),
+# likely bugs (B), simplifications (SIM), naming (N) and ambiguous names (E741)
+select = ["E4", "E7", "E9", "F", "UP", "B", "SIM", "N", "E741"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares dependencies as argument defaults
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Query"]

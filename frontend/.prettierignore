@@ -1,0 +1,10 @@
+.next
+playwright-report
+test-results
+playwright/.auth
+package-lock.json
+next-env.d.ts
+public
+AGENTS.md
+CLAUDE.md
+tests/e2e/e2e-rules.md

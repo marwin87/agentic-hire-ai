@@ -69,7 +69,7 @@ async def signup(
         raise
     except Exception as e:
         logger.opt(exception=e).error(f"Database error checking existing user: {e}")
-        raise HTTPException(status_code=500, detail="Database error")
+        raise HTTPException(status_code=500, detail="Database error") from e
 
     # Hash password and create user
     password_hash = hash_password(request.password)
@@ -84,8 +84,10 @@ async def signup(
         await db.rollback()
         logger.opt(exception=e).error(f"Error creating user: {e}")
         if "unique" in str(e).lower():
-            raise HTTPException(status_code=409, detail="Email already registered")
-        raise HTTPException(status_code=500, detail="Error creating user")
+            raise HTTPException(
+                status_code=409, detail="Email already registered"
+            ) from e
+        raise HTTPException(status_code=500, detail="Error creating user") from e
 
     # Generate tokens
     access_token = encode_token(
@@ -129,7 +131,7 @@ async def login(
         user = result.scalar_one_or_none()
     except Exception as e:
         logger.opt(exception=e).error(f"Database error querying user: {e}")
-        raise HTTPException(status_code=500, detail="Database error")
+        raise HTTPException(status_code=500, detail="Database error") from e
 
     # Check if user exists and verify password (use generic message to prevent email enumeration)
     if not user or not verify_password(request.password, str(user.password_hash)):
@@ -179,7 +181,9 @@ async def refresh(
         payload = decode_token(request.refresh_token)
     except Exception:
         logger.warning("Invalid refresh token attempt")
-        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+        raise HTTPException(
+            status_code=401, detail="Invalid or expired refresh token"
+        ) from None
 
     # Verify token type is refresh
     if payload.get("type") != "refresh":
@@ -206,7 +210,7 @@ async def refresh(
         raise
     except Exception as e:
         logger.opt(exception=e).error(f"Database error during token refresh: {e}")
-        raise HTTPException(status_code=500, detail="Database error")
+        raise HTTPException(status_code=500, detail="Database error") from e
 
     logger.info(f"Token refreshed for user: {email}")
 

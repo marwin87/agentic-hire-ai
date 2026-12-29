@@ -36,7 +36,9 @@ function Match({ job, best }: { job: OrchestrateJobResult; best: boolean }) {
         </p>
         {((job.strengths?.length ?? 0) > 0 || (job.gaps?.length ?? 0) > 0) && (
           <ul className="fit">
-            {job.strengths?.map((s) => <li key={s}>✓ {s}</li>)}
+            {job.strengths?.map((s) => (
+              <li key={s}>✓ {s}</li>
+            ))}
             {job.gaps?.map((g) => (
               <li key={g} className="gap">
                 ! {g}

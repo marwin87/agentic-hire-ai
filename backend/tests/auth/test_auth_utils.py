@@ -1,7 +1,7 @@
 """Unit tests for auth utilities (password hashing, JWT encoding/decoding)."""
 
 import pytest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from typing import Any
 import jwt as pyjwt
 
@@ -141,7 +141,7 @@ class TestJWTEncoding:
         """Test that decode_token raises error for expired token."""
         data: dict[str, str] = {"user_id": "123"}
         # Create a token that expired 1 second ago
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         to_encode: dict[str, Any] = data.copy()
         to_encode.update(
             {
@@ -188,12 +188,12 @@ class TestJWTEncoding:
         """Test that token expiration is set correctly."""
         data: dict[str, str] = {"user_id": "123"}
         expire_minutes = 60
-        before_encode = datetime.now(timezone.utc)
+        before_encode = datetime.now(UTC)
         token = encode_token(data, expires_in_minutes=expire_minutes)
-        after_encode = datetime.now(timezone.utc)
+        after_encode = datetime.now(UTC)
 
         decoded = decode_token(token)
-        exp_datetime = datetime.fromtimestamp(decoded["exp"], tz=timezone.utc)
+        exp_datetime = datetime.fromtimestamp(decoded["exp"], tz=UTC)
 
         # Token expiration should be approximately expire_minutes from encoding time
         expected_min = before_encode + timedelta(minutes=expire_minutes - 1)

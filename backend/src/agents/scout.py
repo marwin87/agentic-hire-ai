@@ -2,7 +2,7 @@ import asyncio
 import urllib.parse
 import uuid
 from datetime import datetime
-from typing import Any, List, Optional, Set, cast
+from typing import Any, cast
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
@@ -48,7 +48,7 @@ class ScoutAgent:
         return normalized
 
     async def __call__(
-        self, state: AgenticHireState, cv_context: Optional[str] = None
+        self, state: AgenticHireState, cv_context: str | None = None
     ) -> dict[str, Any]:
         scout_runs = state.get("scout_runs", 0) + 1
         logger.info(f"--- [NODE] EXECUTING SCOUT AGENT (Run {scout_runs}) ---")
@@ -69,7 +69,7 @@ class ScoutAgent:
         )
 
         # Deduplication state (normalize URLs)
-        seen_jobs: Set[str] = {
+        seen_jobs: set[str] = {
             self._normalize_url(url) for url in state.get("seen_jobs", [])
         }
 
@@ -139,7 +139,7 @@ class ScoutAgent:
             )
         )
 
-        messages: List[BaseMessage] = [system_msg, human_msg]
+        messages: list[BaseMessage] = [system_msg, human_msg]
 
         # Pre-seed: run one targeted search per preferred portal so those domains
         # are guaranteed to appear in the conversation regardless of what OrioSearch
@@ -176,7 +176,7 @@ class ScoutAgent:
             except Exception as e:
                 logger.warning(f"[SCOUT] Pre-seed search failed for {domain}: {e}")
 
-        all_found_jobs: List[JobOffer] = []
+        all_found_jobs: list[JobOffer] = []
 
         logger.info(
             f"[SCOUT] Starting LLM interaction loop (max {config.scout_max_iterations} iterations)."
@@ -280,10 +280,9 @@ class ScoutAgent:
         raw_text_to_parse = ""
         for msg in messages:
             if getattr(msg, "type", "") == "ai" and not getattr(msg, "tool_calls", []):
-                if hasattr(msg, "content") and msg.content:
-                    content = msg.content
-                    if isinstance(content, str):
-                        raw_text_to_parse += content + "\n\n"
+                content = getattr(msg, "content", None)
+                if content and isinstance(content, str):
+                    raw_text_to_parse += content + "\n\n"
 
         if raw_text_to_parse:
             try:

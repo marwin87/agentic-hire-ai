@@ -1,7 +1,7 @@
 """Tests for auth endpoint request/response schemas and basic validation."""
 
 import pytest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -199,16 +199,16 @@ class TestAuthTokenGeneration:
         user_id = str(uuid4())
         email = "test@example.com"
 
-        before_encode = datetime.now(timezone.utc)
+        before_encode = datetime.now(UTC)
         access_token = encode_token(
             {"user_id": user_id, "email": email},
             expires_in_minutes=config.jwt_access_token_expire_minutes,
             token_type="access",
         )
-        after_encode = datetime.now(timezone.utc)
+        after_encode = datetime.now(UTC)
 
         decoded = decode_token(access_token)
-        exp_datetime = datetime.fromtimestamp(decoded["exp"], tz=timezone.utc)
+        exp_datetime = datetime.fromtimestamp(decoded["exp"], tz=UTC)
 
         # Token should expire in approximately jwt_access_token_expire_minutes
         expected_min = before_encode + timedelta(

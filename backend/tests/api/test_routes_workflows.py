@@ -205,17 +205,19 @@ async def test_stream_endpoint_persists_evaluations_for_shortlisted_jobs(
     app.dependency_overrides[get_current_user] = lambda: mock_user
     app.dependency_overrides[get_db] = override_get_db
     try:
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as client:
-            async with client.stream(
+        async with (
+            AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client,
+            client.stream(
                 "POST",
                 "/api/workflows/search-jobs/stream",
                 json={"criteria": "Python engineer remote"},
-            ) as response:
-                # Consume the full SSE stream so run_graph() completes
-                async for _ in response.aiter_lines():
-                    pass
+            ) as response,
+        ):
+            # Consume the full SSE stream so run_graph() completes
+            async for _ in response.aiter_lines():
+                pass
         # Allow the background task to finish
         await asyncio.sleep(0.1)
     finally:

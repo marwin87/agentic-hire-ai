@@ -22,9 +22,7 @@ export default function ThemeToggle() {
             aria-pressed={active}
             onClick={() => setTheme(option.value)}
             className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-              active
-                ? "bg-accent text-accent-contrast"
-                : "text-muted hover:text-foreground"
+              active ? "bg-accent text-accent-contrast" : "text-muted hover:text-foreground"
             }`}
           >
             {option.label}

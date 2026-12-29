@@ -1,6 +1,7 @@
 """Workflow endpoints - primary orchestration API."""
 
 import asyncio
+import contextlib
 from collections.abc import AsyncGenerator
 from typing import Any
 from uuid import UUID
@@ -366,7 +367,7 @@ async def search_jobs_stream(
         "score_threshold": request.score_threshold,
     }
 
-    async def event_generator() -> AsyncGenerator[str, None]:
+    async def event_generator() -> AsyncGenerator[str]:
         # Single queue receives both progress log events (from agents via emit())
         # and node-completion events (pushed by run_graph below).
         q: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
@@ -542,10 +543,8 @@ async def search_jobs_stream(
         finally:
             if not task.done():
                 task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError, Exception):
                 await asyncio.shield(task)
-            except (asyncio.CancelledError, Exception):
-                pass
 
     return StreamingResponse(
         event_generator(),

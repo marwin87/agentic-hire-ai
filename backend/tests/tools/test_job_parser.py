@@ -3,12 +3,12 @@ from pydantic import SecretStr
 from unittest.mock import AsyncMock, MagicMock, patch, ANY
 from src.schema.state import JobOffer
 from src.tools.job_parser import JobOfferList, JobParser
-from typing import Generator, Tuple
+from collections.abc import Generator
 
 
 # Fixture to mock the config module
 @pytest.fixture
-def mock_config() -> Generator[MagicMock, None, None]:
+def mock_config() -> Generator[MagicMock]:
     with patch("src.tools.job_parser.config") as mock_cfg:
         mock_cfg.openrouter_base_url = "http://mock-openrouter.com"
         mock_cfg.openrouter_api_key = SecretStr("mock-key")
@@ -17,7 +17,7 @@ def mock_config() -> Generator[MagicMock, None, None]:
 
 # Fixture to mock ChatOpenAI
 @pytest.fixture
-def mock_chat_openai() -> Generator[Tuple[MagicMock, MagicMock], None, None]:
+def mock_chat_openai() -> Generator[tuple[MagicMock, MagicMock]]:
     with patch("src.tools.job_parser.ChatOpenAI") as mock_llm_class:
         mock_llm_instance = MagicMock()
         mock_llm_class.return_value = mock_llm_instance
@@ -28,7 +28,7 @@ def mock_chat_openai() -> Generator[Tuple[MagicMock, MagicMock], None, None]:
 
 
 def test_job_parser_initialization(
-    mock_config: MagicMock, mock_chat_openai: Tuple[MagicMock, MagicMock]
+    mock_config: MagicMock, mock_chat_openai: tuple[MagicMock, MagicMock]
 ) -> None:
     mock_llm_class, mock_llm_instance = mock_chat_openai
 
@@ -48,7 +48,7 @@ def test_job_parser_initialization(
 
 
 async def test_job_parser_parse_success(
-    mock_config: MagicMock, mock_chat_openai: Tuple[MagicMock, MagicMock]
+    mock_config: MagicMock, mock_chat_openai: tuple[MagicMock, MagicMock]
 ) -> None:
     _, mock_llm_instance = mock_chat_openai
 
@@ -97,7 +97,7 @@ async def test_job_parser_parse_success(
 
 
 async def test_job_parser_parse_error_handling(
-    mock_config: MagicMock, mock_chat_openai: Tuple[MagicMock, MagicMock]
+    mock_config: MagicMock, mock_chat_openai: tuple[MagicMock, MagicMock]
 ) -> None:
     _, mock_llm_instance = mock_chat_openai
 

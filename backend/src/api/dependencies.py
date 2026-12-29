@@ -34,7 +34,9 @@ async def get_current_user(
     try:
         payload = decode_token(token)
     except (pyjwt.ExpiredSignatureError, pyjwt.DecodeError, pyjwt.InvalidTokenError):
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=401, detail="Invalid or expired token"
+        ) from None
 
     # Extract user_id from token
     user_id = payload.get("user_id")

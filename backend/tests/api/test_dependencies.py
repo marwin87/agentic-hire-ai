@@ -85,9 +85,11 @@ async def test_get_current_user_user_not_in_db_raises_401() -> None:
     creds = _make_credentials(token)
 
     mock_factory = _make_session_factory(None)  # no user in DB
-    with patch("src.api.dependencies.get_session_factory", return_value=mock_factory):
-        with pytest.raises(HTTPException) as exc:
-            await get_current_user(credentials=creds)
+    with (
+        patch("src.api.dependencies.get_session_factory", return_value=mock_factory),
+        pytest.raises(HTTPException) as exc,
+    ):
+        await get_current_user(credentials=creds)
 
     assert exc.value.status_code == 401
     assert "not found" in exc.value.detail.lower()

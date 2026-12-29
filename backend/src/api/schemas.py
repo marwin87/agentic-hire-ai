@@ -1,6 +1,6 @@
 """Pydantic models for FastAPI request/response validation."""
 
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 
@@ -11,7 +11,7 @@ class SearchJobsRequest(BaseModel):
     """Request body for POST /search_jobs endpoint."""
 
     criteria: str = Field(..., description="Job search criteria")
-    max_results: Optional[int] = Field(
+    max_results: int | None = Field(
         default=10, description="Maximum number of results to return", ge=1, le=100
     )
 
@@ -77,7 +77,7 @@ class TokenResponse(BaseModel):
     """Response model for auth endpoints returning JWT tokens."""
 
     access_token: str = Field(..., description="JWT access token")
-    refresh_token: Optional[str] = Field(
+    refresh_token: str | None = Field(
         None, description="JWT refresh token (not included on refresh endpoint)"
     )
     token_type: str = Field(..., description="Token type (always 'bearer')")
@@ -100,15 +100,15 @@ class CVStatusResponse(BaseModel):
     """Response model for GET /api/cv/status endpoint."""
 
     has_cv: bool = Field(..., description="True if the user has an uploaded CV")
-    filename: Optional[str] = Field(None, description="Original filename if CV exists")
+    filename: str | None = Field(None, description="Original filename if CV exists")
     ingestion_status: str = Field(
         default="none",
         description="'none' | 'processing' | 'completed' | 'failed'",
     )
-    ingestion_error: Optional[str] = Field(
+    ingestion_error: str | None = Field(
         None, description="LLM rejection message or server error if ingestion failed"
     )
-    previous_filename: Optional[str] = Field(
+    previous_filename: str | None = Field(
         None, description="CV still in use when the latest upload failed"
     )
     log: list[dict[str, int | str]] = Field(
@@ -122,11 +122,11 @@ class CVStatusResponse(BaseModel):
 class OrchestrateRequest(BaseModel):
     """Request body for POST /orchestrate endpoint."""
 
-    criteria: Optional[str] = Field(
+    criteria: str | None = Field(
         None,
         description="Job search criteria for Scout agent (if omitted, use provided jobs)",
     )
-    jobs: Optional[list[JobOffer]] = Field(
+    jobs: list[JobOffer] | None = Field(
         None,
         description="Pre-found jobs to score directly (if omitted, run scout with criteria)",
     )
@@ -177,17 +177,17 @@ class OrchestrateJobResult(BaseModel):
     match_score: float = Field(
         ..., description="Match score from 0.0 to 1.0 (0 if not scored)"
     )
-    analysis: Optional[str] = Field(None, description="Orchestrator reasoning")
+    analysis: str | None = Field(None, description="Orchestrator reasoning")
     strengths: list[str] = Field(
         default_factory=list, description="Requirements the CV covers"
     )
     gaps: list[str] = Field(
         default_factory=list, description="Requirements the CV lacks"
     )
-    evaluation: Optional[str] = Field(
+    evaluation: str | None = Field(
         None, description="Tailor-generated evaluation (if shortlisted)"
     )
-    error: Optional[str] = Field(
+    error: str | None = Field(
         None, description="Error message if job failed to process"
     )
 
@@ -253,7 +253,7 @@ class JobListItemResponse(BaseModel):
     title: str = Field(..., description="Job title")
     company: str = Field(..., description="Company name")
     url: str = Field(..., description="Job posting URL")
-    match_score: Optional[float] = Field(
+    match_score: float | None = Field(
         None,
         description="Match score from 0.0 to 1.0, null if job not yet evaluated",
         ge=0.0,

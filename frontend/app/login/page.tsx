@@ -44,12 +44,8 @@ export default function LoginPage() {
       style={{ background: "var(--gradient-auth)" }}
     >
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md p-10">
-        <h1 className="text-3xl font-bold text-center text-foreground mb-2">
-          AgenticHire AI
-        </h1>
-        <p className="text-center text-muted mb-8 text-sm">
-          Sign in to your account
-        </p>
+        <h1 className="text-3xl font-bold text-center text-foreground mb-2">AgenticHire AI</h1>
+        <p className="text-center text-muted mb-8 text-sm">Sign in to your account</p>
 
         {error && (
           <div className="mb-4 rounded-lg bg-danger-soft border border-danger px-4 py-3 text-sm text-danger">
@@ -95,10 +91,7 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-muted">
           Don&apos;t have an account?{" "}
-          <Link
-            href="/signup"
-            className="font-semibold text-accent hover:underline"
-          >
+          <Link href="/signup" className="font-semibold text-accent hover:underline">
             Sign up
           </Link>
         </p>

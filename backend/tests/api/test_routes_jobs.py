@@ -70,17 +70,19 @@ def test_get_jobs_authenticated_returns_200_with_list(
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=2
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=2
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(job, None) for job in jobs],
-            ):
-                client = TestClient(app)
-                response = client.get("/api/jobs?page=1&page_size=10")
+            ),
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs?page=1&page_size=10")
 
         assert response.status_code == 200
         data = response.json()
@@ -109,17 +111,19 @@ def test_get_jobs_no_jobs_returns_empty_array(
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=0
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=0
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[],
-            ):
-                client = TestClient(app)
-                response = client.get("/api/jobs")
+            ),
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs")
 
         assert response.status_code == 200
         data = response.json()
@@ -152,17 +156,19 @@ def test_get_jobs_pagination_default_page_1(
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(job, None)],
-            ) as mock_get:
-                client = TestClient(app)
-                response = client.get("/api/jobs")
+            ) as mock_get,
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs")
 
         assert response.status_code == 200
         data = response.json()
@@ -200,17 +206,19 @@ def test_get_jobs_pagination_clamp_invalid_page(
 
     try:
         # Request page 999 when max is 1
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(job, None)],
-            ):
-                client = TestClient(app)
-                response = client.get("/api/jobs?page=999&page_size=10")
+            ),
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs?page=999&page_size=10")
 
         data = response.json()
         assert data["page"] == 1  # Clamped to max page
@@ -240,34 +248,38 @@ def test_get_jobs_match_score_included(test_user: User, mock_db: AsyncMock) -> N
 
     try:
         # Test with score
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(job, 0.85)],
-            ):
-                client = TestClient(app)
-                response = client.get("/api/jobs")
+            ),
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs")
 
         assert response.status_code == 200
         data = response.json()
         assert data["jobs"][0]["match_score"] == 0.85
 
         # Test with null score
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(job, None)],
-            ):
-                client = TestClient(app)
-                response = client.get("/api/jobs")
+            ),
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs")
 
         assert response.status_code == 200
         data = response.json()
@@ -309,17 +321,19 @@ def test_get_jobs_sorted_by_discovered_at_desc(
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=2
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=2
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(jobs[1], None), (jobs[0], None)],  # Newest first
-            ):
-                client = TestClient(app)
-                response = client.get("/api/jobs")
+            ),
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs")
 
         data = response.json()
         assert data["jobs"][0]["id"] == "job-2"  # Newest first
@@ -348,17 +362,19 @@ def test_get_jobs_user_isolation(test_user: User, mock_db: AsyncMock) -> None:
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        with patch.object(
-            JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
-        ):
-            with patch.object(
+        with (
+            patch.object(
+                JobRepository, "count_by_user", new_callable=AsyncMock, return_value=1
+            ),
+            patch.object(
                 JobRepository,
                 "get_jobs_with_scores",
                 new_callable=AsyncMock,
                 return_value=[(job, None)],
-            ) as mock_get:
-                client = TestClient(app)
-                response = client.get("/api/jobs")
+            ) as mock_get,
+        ):
+            client = TestClient(app)
+            response = client.get("/api/jobs")
 
         assert response.status_code == 200
         data = response.json()

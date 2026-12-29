@@ -26,6 +26,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
     if (isTheme(current)) {
+      // Browser-only value: reading it during render would break hydration
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setThemeState(current);
     }
   }, []);
@@ -40,11 +42,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.setAttribute("data-theme", next);
   }
 
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

@@ -37,6 +37,11 @@ uv run pytest                     # Run all tests (integration needs PostgreSQL)
 uv run pytest --ignore=tests/integration   # No database needed
 uv run pytest tests/test_graph.py::test_name -v  # Single test
 uv run uvicorn src.api.main:app --reload --port 8001  # API
+
+cd ../frontend
+npm run lint                      # ESLint
+npm run format                    # Prettier (CI runs format:check)
+npm run type-check
 ```
 
 ## Pre-commit Hooks

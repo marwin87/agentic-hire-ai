@@ -129,7 +129,7 @@ def demo_events() -> list[dict[str, Any]]:
             "evaluation": f"example.com -> https://example.com/jobs/{i}\n\n{text}",
             "error": None,
         }
-        for i, text, (strengths, gap) in zip((1, 2), EVALUATIONS, FIT)
+        for i, text, (strengths, gap) in zip((1, 2), EVALUATIONS, FIT, strict=True)
     ]
     result = {
         "all_jobs": shortlisted,
@@ -156,7 +156,7 @@ def replay_stream(delay_ms: int) -> str:
           c.close();
         }})));
       };
-    })();""" % (json.dumps(demo_events()), delay_ms)
+    })();""" % (json.dumps(demo_events()), delay_ms)  # noqa: UP031
 
 
 def mock_api(page: Page, state: dict[str, bool]) -> None:

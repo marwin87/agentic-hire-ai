@@ -1,7 +1,7 @@
 """Integration tests for complete auth flows and security scenarios."""
 
 import pytest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 import jwt as pyjwt
 
 from src.auth import encode_token, decode_token, hash_password, verify_password
@@ -130,7 +130,7 @@ class TestTokenExpiration:
 
     def test_token_invalid_after_expiration(self) -> None:
         """Test token is invalid after expiration."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         to_encode = {
             "user_id": "expired-test",
             "email": "expired@example.com",

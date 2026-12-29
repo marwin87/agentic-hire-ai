@@ -26,9 +26,7 @@ export default function NavLinks() {
 
   const linkClass = (href: string) =>
     `text-sm transition ${
-      pathname === href
-        ? "text-accent font-medium"
-        : "text-muted hover:text-accent"
+      pathname === href ? "text-accent font-medium" : "text-muted hover:text-accent"
     }`;
 
   return (
@@ -51,7 +49,8 @@ export default function NavLinks() {
               <div>
                 <p className="font-semibold text-foreground text-sm">Workflow in progress</p>
                 <p className="text-sm text-muted mt-1 leading-relaxed">
-                  The agents are still running. Leaving this page will stop the workflow and results will be lost.
+                  The agents are still running. Leaving this page will stop the workflow and results
+                  will be lost.
                 </p>
               </div>
             </div>

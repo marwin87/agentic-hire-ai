@@ -67,7 +67,7 @@ async def get_jobs(
         )
         raise HTTPException(
             status_code=503, detail="Job service temporarily unavailable"
-        )
+        ) from e
 
     # Build response
     jobs_list: list[JobListItemResponse] = [
