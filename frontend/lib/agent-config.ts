@@ -8,8 +8,8 @@ export interface AgentConfig {
 }
 
 export const AGENTS: AgentConfig[] = [
-  { node: "scout", label: "Scout", image: "/images/scout_avatar.png", working: "Searching" },
-  { node: "validate_jobs", label: "Validator", image: "/images/cpu_avatar.png", working: "Checking" },
-  { node: "orchestrator", label: "Orchestrator", image: "/images/orch_avatar.png", working: "Scoring" },
-  { node: "tailor", label: "Tailor", image: "/images/tailor_avatar.png", working: "Writing" },
+  { node: "scout", label: "Scout", image: "/images/scout_avatar.webp", working: "Searching" },
+  { node: "validate_jobs", label: "Validator", image: "/images/cpu_avatar.webp", working: "Checking" },
+  { node: "orchestrator", label: "Orchestrator", image: "/images/orch_avatar.webp", working: "Scoring" },
+  { node: "tailor", label: "Tailor", image: "/images/tailor_avatar.webp", working: "Writing" },
 ];

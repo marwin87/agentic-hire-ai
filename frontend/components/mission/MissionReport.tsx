@@ -47,7 +47,7 @@ function Match({ job, best }: { job: OrchestrateJobResult; best: boolean }) {
         {job.evaluation && (
           <blockquote>
             <i className="face" aria-hidden="true">
-              <Image src="/images/tailor_avatar.png" alt="" width={229} height={305} />
+              <Image src="/images/tailor_avatar.webp" alt="" width={229} height={305} unoptimized />
             </i>
             <p>
               <b>Tailor&apos;s take</b>

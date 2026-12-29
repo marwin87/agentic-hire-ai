@@ -122,8 +122,8 @@ export default function CrewStage({
               alt={agent.label}
               width={864}
               height={1152}
-              sizes="340px"
               loading="eager"
+              unoptimized // already sized WebP: resizing on request stalls in the container
             />
             <div className="holo" aria-hidden={!working}>
               {INSTRUMENTS[i]}
