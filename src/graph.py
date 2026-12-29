@@ -3,7 +3,7 @@ from langgraph.graph.state import CompiledStateGraph
 from src.schema.state import AgenticHireState, JobOffer
 from src.agents.agents import get_agent_factory
 from src.config.settings import config
-from src.utils.progress import emit
+from src.utils.progress import emit, emit_job
 from loguru import logger
 from typing import Any
 
@@ -105,9 +105,11 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
         if is_valid:
             validated_jobs_with_status.append(job)
             await emit("validate_jobs", f"  ✓ Active")
+            await emit_job("validate_jobs", job, "active")
         else:
             rejected_jobs.append(job)
             await emit("validate_jobs", f"  ✗ Inactive or expired")
+            await emit_job("validate_jobs", job, "expired")
 
     limited_jobs = validated_jobs_with_status
 

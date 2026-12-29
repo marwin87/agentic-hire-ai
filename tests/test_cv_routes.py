@@ -96,10 +96,17 @@ async def test_cv_status_failed_ingestion() -> None:
     cv_file.ingested_at = None
     cv_file.ingestion_error = "Not a CV"
 
-    with patch(
-        "src.api.routes.cv.CVFileRepository.get_latest_by_user",
-        new_callable=AsyncMock,
-        return_value=cv_file,
+    with (
+        patch(
+            "src.api.routes.cv.CVFileRepository.get_latest_by_user",
+            new_callable=AsyncMock,
+            return_value=cv_file,
+        ),
+        patch(
+            "src.api.routes.cv.CVFileRepository.get_latest_ingested",
+            new_callable=AsyncMock,
+            return_value=None,
+        ),
     ):
         result = await cv_status(user=_user(), db=AsyncMock())
 

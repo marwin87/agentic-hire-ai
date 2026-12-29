@@ -139,6 +139,12 @@ class CVStatusResponse(BaseModel):
     ingestion_error: Optional[str] = Field(
         None, description="LLM rejection message or server error if ingestion failed"
     )
+    previous_filename: Optional[str] = Field(
+        None, description="CV still in use when the latest upload failed"
+    )
+    log: list[dict[str, int | str]] = Field(
+        default_factory=list, description="Progress lines of the latest ingestion"
+    )
 
 
 # Orchestrate endpoint schemas
@@ -203,6 +209,12 @@ class OrchestrateJobResult(BaseModel):
         ..., description="Match score from 0.0 to 1.0 (0 if not scored)"
     )
     analysis: Optional[str] = Field(None, description="Orchestrator reasoning")
+    strengths: list[str] = Field(
+        default_factory=list, description="Requirements the CV covers"
+    )
+    gaps: list[str] = Field(
+        default_factory=list, description="Requirements the CV lacks"
+    )
     evaluation: Optional[str] = Field(
         None, description="Tailor-generated evaluation (if shortlisted)"
     )
@@ -245,7 +257,10 @@ class WorkflowStreamEvent(BaseModel):
     )
     status: str = Field(
         ...,
-        description="'complete' for normal node completion or 'error' for failures",
+        description=(
+            "'log' for a progress line, 'job' for one offer reaching a stage, "
+            "'complete' for node completion or 'error' for failures"
+        ),
     )
     data: dict[str, Any] = Field(
         ...,

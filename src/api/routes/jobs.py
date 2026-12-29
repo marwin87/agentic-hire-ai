@@ -62,9 +62,8 @@ async def get_jobs(
             session, user_id, limit=page_size, offset=offset
         )
     except Exception as e:
-        logger.error(
-            f"Database error in GET /jobs: {type(e).__name__}: {repr(e)}",
-            exc_info=True,
+        logger.opt(exception=True).error(
+            f"Database error in GET /jobs: {type(e).__name__}: {repr(e)}"
         )
         raise HTTPException(
             status_code=503, detail="Job service temporarily unavailable"

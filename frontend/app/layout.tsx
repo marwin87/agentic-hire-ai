@@ -17,11 +17,13 @@ const themeBootstrapScript = `
 (function() {
   try {
     var t = localStorage.getItem("theme");
-    if (t !== "light" && t !== "dark" && t !== "cyberpunk") {
-      t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    if (t !== "light" && t !== "dark" && t !== "cyber") {
+      t = "dark";
     }
     document.documentElement.setAttribute("data-theme", t);
-  } catch (e) {}
+  } catch (e) {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
 })();
 `;
 

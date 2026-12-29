@@ -1,6 +1,7 @@
+import re
 from src.schema.state import AgenticHireState, JobOffer
 from src.tools.vectordb import CVVectorManager
-from src.utils.progress import emit
+from src.utils.progress import emit, emit_job
 from src.config.settings import config
 from pydantic import BaseModel, Field
 from loguru import logger
@@ -30,7 +31,10 @@ FEW-SHOT EXAMPLES:
 • Score 1.0 — Job: "Senior Python Engineer, Django + PostgreSQL, 5+ yrs". CV: "6 yrs Django, PostgreSQL admin, DRF". All required tech and seniority align exactly.
 • Score 0.8 — Job: "ML Engineer, PyTorch, MLflow, AWS". CV: "Python ML, TensorFlow, DVC, GCP". Core ML skills match; different framework/cloud, both easily transferable.
 • Score 0.6 — Job: "Backend Developer, Go + gRPC, 3+ yrs". CV: "Python backend, REST APIs, 2 yrs". Foundation present; Go would need ramping, seniority close enough.
-• Score 0.3 — Job: "iOS Developer, Swift + SwiftUI, 4+ yrs". CV: "Python web developer, Django, React". No mobile, no Swift — fundamentally different stack.\
+• Score 0.3 — Job: "iOS Developer, Swift + SwiftUI, 4+ yrs". CV: "Python web developer, Django, React". No mobile, no Swift — fundamentally different stack.
+
+Also list up to 3 strengths (requirements the CV covers) and at most 1 gap (the most
+important requirement it lacks). Each is one to three words, e.g. "FastAPI".\
 """
 
 
@@ -39,6 +43,21 @@ class MatchRating(BaseModel):
 
     score: float = Field(description="Match score between 0.0 and 1.0")
     reasoning: str = Field(description="Brief explanation of why this score was given")
+    strengths: list[str] = Field(
+        default_factory=list, description="Up to 3 requirements the CV covers"
+    )
+    gaps: list[str] = Field(
+        default_factory=list, description="At most 1 requirement the CV lacks"
+    )
+
+
+def describe_context(context: str) -> str:
+    """One log line about what RAG returned: how much and from which sections."""
+    if not context:
+        return "No CV context found, scoring the offer alone"
+    found = re.findall(r"^## (.+?)\s*$", context, flags=re.MULTILINE)
+    sections = f" ({', '.join(dict.fromkeys(found))})" if found else ""
+    return f"Retrieved {context.count(chr(10) + '---' + chr(10)) + 1} CV fragments{sections}"
 
 
 class OrchestratorAgent:
@@ -96,6 +115,7 @@ class OrchestratorAgent:
                 relevant_cv_parts = ""
 
             logger.debug(f"RAG retrieved context length: {len(relevant_cv_parts)}")
+            await emit("orchestrator", describe_context(relevant_cv_parts))
 
             # 2. Evaluation Step: Compare Job vs. CV Evidence
             prompt = _MATCH_PROMPT_TEMPLATE.format(
@@ -108,10 +128,23 @@ class OrchestratorAgent:
             logger.debug("Requesting LLM match rating evaluation...")
             rating = await self.judge.ainvoke(prompt)
 
+            await emit_job(
+                "orchestrator",
+                job,
+                "scored",
+                score=rating.score,
+                shortlisted=rating.score >= threshold,
+            )
+
             # 3. Decision Step: Add to shortlist if it's a strong match
             if rating.score >= threshold:
                 scored_job = job.model_copy(
-                    update={"match_score": rating.score, "analysis": rating.reasoning}
+                    update={
+                        "match_score": rating.score,
+                        "analysis": rating.reasoning,
+                        "strengths": rating.strengths[:3],
+                        "gaps": rating.gaps[:1],
+                    }
                 )
                 shortlisted_jobs.append(scored_job)
                 await emit("orchestrator", f"  → {int(rating.score * 100)}% match ✅")

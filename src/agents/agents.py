@@ -35,6 +35,8 @@ class AgentFactory:
         vision_model = ChatOpenAI(
             model=config.vision_model_name,
             temperature=0,
+            # OpenRouter reserves credit for the whole allowance, per parallel page
+            max_completion_tokens=config.vision_max_tokens,
             base_url=config.openrouter_base_url,
             api_key=api_key,
         )

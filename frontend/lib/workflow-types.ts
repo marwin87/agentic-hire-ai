@@ -1,14 +1,20 @@
 export type NodeName = "scout" | "validate_jobs" | "orchestrator" | "tailor";
-export type TileStatus = "running" | "complete" | "error";
+export type JobStage = "found" | "active" | "expired" | "scored" | "ready";
 
-export interface AgentMessageData {
-  id: string;
-  node: NodeName;
-  runIndex: number;
-  status: TileStatus;
-  logs: string[];
-  summary: Record<string, unknown>;
-  errorMessage?: string;
+export interface BoardJob {
+  key: string;
+  title: string;
+  company: string;
+  url: string;
+  stage: JobStage;
+  score?: number;
+  shortlisted?: boolean;
+}
+
+export interface LogLine {
+  at: number; // seconds since the run started
+  node: NodeName | "cv" | null;
+  message: string;
 }
 
 export interface OrchestrateJobResult {
@@ -18,6 +24,8 @@ export interface OrchestrateJobResult {
   url: string;
   match_score: number;
   analysis: string | null;
+  strengths?: string[];
+  gaps?: string[];
   evaluation: string | null;
   error: string | null;
 }
@@ -30,20 +38,34 @@ export interface OrchestrateResponse {
   error_count: number;
 }
 
+export interface StreamEvent {
+  node: string;
+  status: string;
+  data: Record<string, unknown>;
+}
+
 export interface WorkflowState {
-  messages: AgentMessageData[];
+  jobs: BoardJob[];
+  log: LogLine[];
+  active: NodeName | null;
+  done: NodeName[];
+  round: { run: number; max: number } | null;
   finalResult: OrchestrateResponse | null;
   error: string | null;
   isStreaming: boolean;
 }
 
-export const NODE_ORDER: NodeName[] = [
-  "scout",
-  "validate_jobs",
-  "orchestrator",
-  "tailor",
-];
+export const NODE_ORDER: NodeName[] = ["scout", "validate_jobs", "orchestrator", "tailor"];
 
 export function makeInitialState(): WorkflowState {
-  return { messages: [], finalResult: null, error: null, isStreaming: false };
+  return {
+    jobs: [],
+    log: [],
+    active: null,
+    done: [],
+    round: null,
+    finalResult: null,
+    error: null,
+    isStreaming: false,
+  };
 }

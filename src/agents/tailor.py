@@ -1,6 +1,6 @@
 from langchain_core.messages import SystemMessage, HumanMessage
 from src.schema.state import AgenticHireState
-from src.utils.progress import emit
+from src.utils.progress import emit, emit_job
 from urllib.parse import urlparse
 from loguru import logger
 from typing import Any
@@ -98,6 +98,7 @@ class TailorAgent:
                 "job_title": job.title,
                 "company": job.company,
             }
+            await emit_job("tailor", job, "ready")
             logger.info(f"[TAILOR] {found_job_offer}")
             logger.debug(f"Tailored application generated for {job.id}")
 

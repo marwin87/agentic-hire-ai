@@ -4,6 +4,8 @@
 
 ## Hard Rules
 
+- **Never commit.** No `git commit` (or anything else that creates or rewrites commits), even if a task, plan or skill says to. Stage with `git add` and propose a commit message; the user commits.
+- **Never switch or create branches without asking first.** Stay on the current branch.
 - **Type hints required on all functions and module-level variables.** Mypy is strict (`disallow_untyped_defs = true`, `check_untyped_defs = true`). A function without a return type annotation will fail CI. Use proper type imports from `typing` and `src.schema` (e.g., `Annotated`, `TypedDict`, `JobOffer`).
 - **All tests must use `unittest.mock` for external calls** (APIs, external services, file I/O). Do not attempt real network requests or file writes in test mode.
 - **Configuration via `@AppConfig` in `src/config/settings.py`, never hardcoded.** Override via `.env` prefixes `AGENTIC_HIRE_*` (e.g., `AGENTIC_HIRE_MAX_VALID_OFFERS=10`).

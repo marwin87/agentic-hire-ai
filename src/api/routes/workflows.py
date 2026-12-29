@@ -84,9 +84,8 @@ async def search_jobs_workflow(
             logger.warning(f"CV not found for user {user.id}")
             cv_context = ""
         except Exception as e:
-            logger.error(
-                f"CV context retrieval failed: {type(e).__name__}: {repr(e)}",
-                exc_info=True,
+            logger.opt(exception=True).error(
+                f"CV context retrieval failed: {type(e).__name__}: {repr(e)}"
             )
             cv_context = ""
 
@@ -132,9 +131,8 @@ async def search_jobs_workflow(
             result = await graph.ainvoke(state)
             logger.info("[ORCHESTRATOR] Graph execution complete")
         except Exception as e:
-            logger.error(
-                f"Graph execution failed: {type(e).__name__}: {repr(e)}",
-                exc_info=True,
+            logger.opt(exception=True).error(
+                f"Graph execution failed: {type(e).__name__}: {repr(e)}"
             )
             return OrchestrateResponse(
                 all_jobs=[],
@@ -186,9 +184,8 @@ async def search_jobs_workflow(
             )
         except Exception as e:
             await session.rollback()
-            logger.error(
-                f"Persistence failed (non-critical): {type(e).__name__}: {repr(e)}",
-                exc_info=True,
+            logger.opt(exception=True).error(
+                f"Persistence failed (non-critical): {type(e).__name__}: {repr(e)}"
             )
 
         # Build response: aggregate all jobs with results
@@ -207,6 +204,8 @@ async def search_jobs_workflow(
                 url=job.url,
                 match_score=job.match_score,
                 analysis=job.analysis,
+                strengths=job.strengths,
+                gaps=job.gaps,
                 evaluation=evaluation,
                 error=None,
             )
@@ -257,9 +256,8 @@ async def search_jobs_workflow(
         raise
 
     except Exception as e:
-        logger.error(
-            f"Unexpected error in workflow: {type(e).__name__}: {repr(e)}",
-            exc_info=True,
+        logger.opt(exception=True).error(
+            f"Unexpected error in workflow: {type(e).__name__}: {repr(e)}"
         )
         return OrchestrateResponse(
             all_jobs=[],
@@ -345,9 +343,8 @@ async def search_jobs_stream(
         )
     except Exception as e:
         # CV retrieval failure is recoverable — log and continue with empty context
-        logger.error(
-            f"CV context retrieval failed (non-critical): {type(e).__name__}: {repr(e)}",
-            exc_info=True,
+        logger.opt(exception=True).error(
+            f"CV context retrieval failed (non-critical): {type(e).__name__}: {repr(e)}"
         )
 
     initial_state: AgenticHireState = {
@@ -444,9 +441,8 @@ async def search_jobs_stream(
                     )
                 except Exception as e:
                     await session.rollback()
-                    logger.error(
-                        f"[STREAM] Persistence failed (non-critical): {type(e).__name__}: {repr(e)}",
-                        exc_info=True,
+                    logger.opt(exception=True).error(
+                        f"[STREAM] Persistence failed (non-critical): {type(e).__name__}: {repr(e)}"
                     )
 
                 shortlisted_results: list[OrchestrateJobResult] = []
@@ -460,6 +456,8 @@ async def search_jobs_stream(
                         url=job.url,
                         match_score=job.match_score,
                         analysis=job.analysis,
+                        strengths=job.strengths,
+                        gaps=job.gaps,
                         evaluation=eval_data.get("found_job_offer", ""),
                         error=None,
                     )
@@ -504,9 +502,8 @@ async def search_jobs_stream(
                     {"type": "workflow_complete", "data": final_response.model_dump()}
                 )
             except Exception as e:
-                logger.error(
-                    f"[STREAM] Graph failed: {type(e).__name__}: {repr(e)}",
-                    exc_info=True,
+                logger.opt(exception=True).error(
+                    f"[STREAM] Graph failed: {type(e).__name__}: {repr(e)}"
                 )
                 await q.put(
                     {
@@ -529,8 +526,8 @@ async def search_jobs_stream(
                 node = item.get("node", "workflow")
                 data = item.get("data", {})
 
-                if item_type == "log":
-                    status = "log"
+                if item_type in ("log", "job"):
+                    status = item_type
                 elif item_type == "node_complete":
                     status = "complete"
                 elif item_type == "workflow_complete":

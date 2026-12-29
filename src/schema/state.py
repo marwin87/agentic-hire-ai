@@ -2,6 +2,7 @@ from typing import Annotated, TypedDict, Optional
 import operator
 from uuid import UUID
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 
 class JobOffer(BaseModel):
@@ -26,6 +27,9 @@ class JobOffer(BaseModel):
     analysis: Optional[str] = Field(
         default=None, description="Orchestrator's reasoning for this match"
     )
+    # Set by the orchestrator only; hidden from the schema the scout parser fills in
+    strengths: SkipJsonSchema[list[str]] = Field(default_factory=list)
+    gaps: SkipJsonSchema[list[str]] = Field(default_factory=list)
 
 
 def deduplicate_seen_jobs(existing: list[str], new: list[str]) -> list[str]:

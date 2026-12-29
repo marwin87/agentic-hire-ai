@@ -9,17 +9,32 @@ In non-streaming mode (ainvoke, CLI) the queue is None and emit is a no-op.
 
 import asyncio
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, Literal
+
+from src.schema.state import JobOffer
+
+JobStage = Literal["found", "active", "expired", "scored", "ready"]
 
 _queue_var: ContextVar[asyncio.Queue[Any] | None] = ContextVar(
     "progress_queue", default=None
 )
 
 
-async def emit(node: str, message: str) -> None:
+async def emit(node: str, message: str, **extra: object) -> None:
     q = _queue_var.get()
     if q is not None:
-        await q.put({"type": "log", "node": node, "data": {"message": message}})
+        data = {"message": message} | extra
+        await q.put({"type": "log", "node": node, "data": data})
+
+
+async def emit_job(node: str, job: JobOffer, stage: JobStage, **extra: object) -> None:
+    """Report one offer reaching a stage, for the dashboard job board."""
+    q = _queue_var.get()
+    if q is not None:
+        data = job.model_dump(include={"id", "title", "company", "url"})
+        await q.put(
+            {"type": "job", "node": node, "data": data | {"stage": stage} | extra}
+        )
 
 
 def set_progress_queue(q: asyncio.Queue[Any]) -> None:
