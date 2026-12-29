@@ -25,7 +25,13 @@ def test_match_prompt_covers_all_score_bands() -> None:
 
 
 def test_match_prompt_has_placeholders() -> None:
-    for placeholder in ("{title}", "{company}", "{description}", "{cv_context}"):
+    for placeholder in (
+        "{title}",
+        "{company}",
+        "{description}",
+        "{cv_context}",
+        "{criteria}",
+    ):
         assert placeholder in _MATCH_PROMPT_TEMPLATE
 
 

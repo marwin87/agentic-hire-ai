@@ -86,9 +86,6 @@ services:
       # Required: PostgreSQL connection string
       AGENTIC_HIRE_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-agentic_hire}:${POSTGRES_PASSWORD:-dev_password}@db:5432/${POSTGRES_DB:-agentic_hire}
 
-      # Optional: OrioSearch job discovery service (external, on host machine on port 8000)
-      AGENTIC_HIRE_ORIOSEARCH_BASE_URL: http://host.docker.internal:8000
-
       # Optional: Logging level (INFO, DEBUG, ERROR), override in .env
       AGENTIC_HIRE_LOG_LEVEL: ${AGENTIC_HIRE_LOG_LEVEL:-DEBUG}
 
@@ -109,7 +106,6 @@ services:
       - ./data/cv:/app/data/cv
 
     # Health check for FastAPI API only (port 8000 inside container, 8001 on host)
-    # Note: OrioSearch is not checked here
     # This checks that FastAPI itself is responding on /health endpoint
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

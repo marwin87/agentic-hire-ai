@@ -18,7 +18,6 @@ export default function DashboardPage() {
   const { state, startWorkflow, abortWorkflow, clearResults } = useWorkflowStream();
   const { status: cv, upload, log: cvLog } = useCvUpload();
   const { register } = useWorkflowState();
-  const [searchDown, setSearchDown] = useState(false);
   const toast = useToast();
   const [preferences, setPreferences] = useState<Preferences>(EMPTY_PREFERENCES);
   const [percent, setPercent] = useState(60);
@@ -118,18 +117,6 @@ export default function DashboardPage() {
     register({ isStreaming: state.isStreaming, abort: abortWorkflow });
   }, [state.isStreaming, abortWorkflow, register]);
 
-  // Warn while the search service is off; the check repeats so the warning clears itself
-  useEffect(() => {
-    const check = () =>
-      fetch("/api/search/status", { cache: "no-store" })
-        .then((response) => response.json())
-        .then((data) => setSearchDown(data.reachable === false))
-        .catch(() => {});
-    check();
-    const timer = setInterval(check, 15000);
-    return () => clearInterval(timer);
-  }, []);
-
   const fullLog = useMemo(() => [...cvLog, ...state.log], [cvLog, state.log]);
 
   return (
@@ -138,14 +125,6 @@ export default function DashboardPage() {
       <div className={`wrap layout${view === "searching" ? " searching" : ""}`} id="workspace">
         <TeamCenter state={state} scene={scene} actions={{ stop, retry: launch, back, change }} />
         <div>
-          {searchDown && (
-            <div className="hint warn" role="alert">
-              <span>
-                <b>Job search is offline.</b> OrioSearch is not responding, so results will be very
-                limited and may be unreliable.
-              </span>
-            </div>
-          )}
           {view === "wizard" && <Wizard {...wizardProps} />}
           {view === "searching" && (
             <SearchingPanel state={state} onStop={stop} onRetry={launch} onBack={back} />

@@ -14,7 +14,6 @@ def _patch_all() -> list:
         patch("src.agents.agents.ScoutAgent"),
         patch("src.agents.agents.OrchestratorAgent"),
         patch("src.agents.agents.TailorAgent"),
-        patch("src.agents.agents.JobValidator"),
     ]
 
 
@@ -26,7 +25,6 @@ def test_agent_factory_creates_all_agents() -> None:
         assert factory.scout is mocks[3].return_value
         assert factory.orchestrator is mocks[4].return_value
         assert factory.tailor is mocks[5].return_value
-        assert factory.job_validator is mocks[6].return_value
     finally:
         for patcher in patches:
             patcher.stop()

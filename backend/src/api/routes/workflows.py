@@ -12,6 +12,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.agents import AgentFactory
+from src.agents.scout import ScoutError
 from src.api.dependencies import get_current_user, get_db
 from src.api.schemas import (
     OrchestrateRequest,
@@ -86,6 +87,8 @@ async def search_jobs_workflow(
 
         try:
             results = await get_graph().ainvoke(state)
+        except ScoutError as error:
+            return _failed_response(str(error))
         except Exception as error:
             logger.opt(exception=True).error(
                 f"Graph execution failed: {type(error).__name__}: {error!r}"
@@ -112,7 +115,6 @@ def _extract_node_summary(
     if node_name == NodeName.SCOUT:
         return {
             "jobs_found": len(node_update.get("found_jobs", [])),
-            "scout_run": node_update.get("scout_runs", 0),
         }
     if node_name == NodeName.VALIDATE:
         return {
@@ -181,6 +183,10 @@ async def _run_workflow(
         )
         await progress_queue.put(
             {"type": "workflow_complete", "data": response.model_dump()}
+        )
+    except ScoutError as error:
+        await progress_queue.put(
+            {"type": "error", "node": NodeName.SCOUT, "data": {"message": str(error)}}
         )
     except Exception as error:
         logger.opt(exception=True).error(

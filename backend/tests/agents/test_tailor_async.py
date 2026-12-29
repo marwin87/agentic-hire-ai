@@ -44,14 +44,12 @@ def sample_state(sample_job: JobOffer) -> AgenticHireState:
             "shortlisted_jobs": [sample_job],
             "applications": {},
             "max_offers": 1,
-            "scout_runs": 0,
             "status": "Starting",
             "valid_jobs": [],
             "rejected_jobs": [],
             "found_jobs": [],
             "resume_context": "Sample CV context",
             "target_criteria": "",
-            "seen_jobs": [],
         },
     )
 
@@ -91,14 +89,12 @@ async def test_tailor_handles_empty_jobs(tailor: TailorAgent) -> None:
             "shortlisted_jobs": [],
             "applications": {},
             "max_offers": 0,
-            "scout_runs": 0,
             "status": "Starting",
             "valid_jobs": [],
             "rejected_jobs": [],
             "found_jobs": [],
             "resume_context": "",
             "target_criteria": "",
-            "seen_jobs": [],
         },
     )
 

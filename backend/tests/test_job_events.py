@@ -74,11 +74,9 @@ async def test_emit_job_without_queue_is_noop() -> None:
 @pytest.mark.asyncio
 async def test_validation_reports_active_and_expired() -> None:
     progress_queue = listen()
-    factory = MagicMock()
-    factory.job_validator.is_job_valid = AsyncMock(side_effect=[True, False])
-    other = JOB.model_copy(update={"id": "j2", "url": "http://x.test/2"})
-    with patch("src.graph.get_agent_factory", return_value=factory):
-        await validate_and_limit_jobs_node(state(found_jobs=[JOB, other], max_offers=5))
+    first = JOB.model_copy(update={"description": "d"})
+    other = first.model_copy(update={"id": "j2", "valid_through": "2000-01-01"})
+    await validate_and_limit_jobs_node(state(found_jobs=[first, other], max_offers=5))
     assert [(data["id"], data["stage"]) for data in job_data(progress_queue)] == [
         ("j1", "active"),
         ("j2", "expired"),

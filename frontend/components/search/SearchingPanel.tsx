@@ -24,7 +24,6 @@ export default function SearchingPanel({
       {!failed && (
         <p className="lead">
           This takes a few minutes. Keep this tab open: leaving the page stops the search.
-          {state.round && state.round.run > 1 && ` Round ${state.round.run} of ${state.round.max}.`}
         </p>
       )}
       {failed && <div className="hint bad">{state.error} Your CV and preferences are kept.</div>}

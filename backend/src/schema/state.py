@@ -39,6 +39,8 @@ class JobOffer(BaseModel):
     salary_range: str | None = Field(
         default=None, description="Salary info if available"
     )
+    # Read from the page, never written by a model
+    valid_through: SkipJsonSchema[str | None] = None
     # Set by the orchestrator only; hidden from the schema the scout parser fills in
     match_score: SkipJsonSchema[float] = Field(
         default=0.0, description="Semantic match score from 0 to 1"
@@ -57,11 +59,6 @@ def build_job_id(user_id: UUID, job: JobOffer) -> str:
     return str(uuid5(user_id, identity))
 
 
-def deduplicate_seen_jobs(existing: list[str], new: list[str]) -> list[str]:
-    """Reducer function to maintain a unique, insertion-ordered list of seen job URLs."""
-    return list(dict.fromkeys((existing or []) + (new or [])))
-
-
 class _AgenticHireStateRequired(TypedDict):
     """Fields that must be present when creating initial workflow state."""
 
@@ -73,9 +70,7 @@ class _AgenticHireStateRequired(TypedDict):
     applications: dict[str, Application]
     status: str
     max_offers: int
-    scout_runs: int
     rejected_jobs: Annotated[list[JobOffer], operator.add]
-    seen_jobs: Annotated[list[str], deduplicate_seen_jobs]
 
 
 class AgenticHireState(_AgenticHireStateRequired, total=False):

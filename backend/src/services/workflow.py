@@ -57,8 +57,6 @@ def build_initial_state(
         "applications": {},
         "status": "Starting orchestration...",
         "max_offers": config.max_valid_offers,
-        "scout_runs": 0,
-        "seen_jobs": [],
         "score_threshold": request.score_threshold,
     }
 

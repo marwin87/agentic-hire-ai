@@ -4,7 +4,6 @@ from src.agents.scout import ScoutAgent
 from src.agents.orchestrator import OrchestratorAgent
 from src.agents.tailor import TailorAgent
 from src.tools.vectordb import CVVectorManager
-from src.tools.job_validator import JobValidator
 from src.config.settings import config
 from src.llm import build_chat_model, build_embeddings
 from uuid import UUID, uuid4
@@ -35,7 +34,6 @@ class AgentFactory:
     scout: ScoutAgent
     orchestrator: OrchestratorAgent
     tailor: TailorAgent
-    job_validator: JobValidator
     vector_manager: CVVectorManager
 
     def __init__(self, user_id: UUID | None = None) -> None:
@@ -49,7 +47,6 @@ class AgentFactory:
         tailor_llm = build_chat_model(
             config.tailor_model_name, temperature=config.tailor_temperature
         )
-        validator_llm = build_chat_model(config.validator_model_name)
 
         # Inject them into the agents and tools
         self.scout = ScoutAgent(llm=scout_llm)
@@ -59,7 +56,6 @@ class AgentFactory:
             user_id=self.user_id,
         )
         self.tailor = TailorAgent(llm=tailor_llm)
-        self.job_validator = JobValidator(llm=validator_llm)
 
 
 @lru_cache(maxsize=config.agent_factory_cache_size)

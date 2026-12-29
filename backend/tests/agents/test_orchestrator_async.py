@@ -58,13 +58,11 @@ def sample_state(sample_job: JobOffer) -> AgenticHireState:
             "shortlisted_jobs": [],
             "rejected_jobs": [],
             "max_offers": 1,
-            "scout_runs": 0,
             "status": "Starting",
             "applications": {},
             "found_jobs": [],
             "resume_context": "",
             "target_criteria": "",
-            "seen_jobs": [],
         },
     )
 
@@ -201,3 +199,17 @@ async def test_threshold_defaults_to_configured_value(
         result = await orchestrator(sample_state)
 
     assert result["shortlisted_jobs"] == []
+
+
+async def test_user_preferences_reach_the_judge() -> None:
+    vectors = MagicMock()
+    vectors.get_context_async = AsyncMock(return_value="cv")
+    agent = OrchestratorAgent(llm=MagicMock(), vector_manager=vectors, user_id=uuid4())
+    agent.judge = MagicMock()
+    agent.judge.ainvoke = AsyncMock(return_value=MatchRating(score=0.9, reasoning="r"))
+    job = JobOffer(id="j", title="Dev", company="Acme", url="u")
+    state = {"valid_jobs": [job], "target_criteria": "python. Avoid: gambling."}
+
+    await agent(cast(AgenticHireState, state))
+
+    assert "Avoid: gambling." in agent.judge.ainvoke.await_args.args[0]

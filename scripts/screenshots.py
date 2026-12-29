@@ -1,7 +1,7 @@
 """Demo data and helpers shared by the media scripts (site_screenshots.py, demo_video.py).
 
 Every /api/* call they mock is answered with the data below, and agent runs are replayed
-in the browser: no OrioSearch or LLM calls, and real data is never touched. If the API or
+in the browser: no job portal or LLM calls, and real data is never touched. If the API or
 the SSE event format changes, update the demo data here.
 """
 
@@ -67,11 +67,11 @@ def job(index: int) -> dict[str, Any]:
 
 
 def demo_events() -> list[dict[str, Any]]:
-    """One finished run: scout, validate, rescout, score, write verdicts."""
+    """One finished run: scout, validate, score, write verdicts."""
     events: list[dict[str, Any]] = []
 
-    def log(node: str, message: str, **extra: int) -> None:
-        data = {"message": message, **extra}
+    def log(node: str, message: str) -> None:
+        data = {"message": message}
         events.append({"node": node, "status": "log", "data": data})
 
     def offer(node: str, index: int, stage: str, **extra: Any) -> None:
@@ -82,30 +82,17 @@ def demo_events() -> list[dict[str, Any]]:
     def complete(node: str) -> None:
         events.append({"node": node, "status": "complete", "data": {}})
 
-    def scout(run: int, url: str, found: tuple[int, int]) -> None:
-        log("scout", f"🔍 Scout starting (round {run})...", run=run, max_runs=5)
-        for site in ("pracuj.pl", "nofluffjobs.com"):
-            log("scout", f"Searching {site}...")
-        log("scout", f"Scraping: {url}")
-        for index in found:
-            offer("scout", index, "found")
-        log("scout", f"✓ Found {len(found)} job offer(s)")
-        complete("scout")
+    log("scout", "🔍 Scout starting...")
+    log("scout", 'Searching pracuj, nofluffjobs, justjoin for "python"')
+    for index in (1, 2, 3, 4):
+        offer("scout", index, "found")
+    log("scout", "✓ Found 4 job offer(s)")
+    complete("scout")
 
-    def validate(indexes: tuple[int, ...], footer: str) -> None:
-        for index in indexes:
-            log("validate_jobs", f"Checking: {JOBS[index][0]} @ {JOBS[index][1]}")
-            active = index in (1, 2)
-            log("validate_jobs", "✓ Active" if active else "✗ Inactive or expired")
-            offer("validate_jobs", index, "active" if active else "expired")
-        log("validate_jobs", footer)
-        complete("validate_jobs")
-
-    scout(1, "https://justjoin.it/warszawa/python/ai-ml", (1, 3))
-    validate((1, 3), "✓ 1 valid, 1 rejected — rescouting...")
-    scout(2, "https://nofluffjobs.com/pl/warszawa/ai", (2, 4))
-    # the validator re-checks every offer found so far
-    validate((1, 3, 2, 4), "✓ 2 valid, 2 rejected — proceeding")
+    for index in (1, 2, 3, 4):
+        offer("validate_jobs", index, "active" if index in (1, 2) else "expired")
+    log("validate_jobs", "✓ 2 valid, 2 rejected")
+    complete("validate_jobs")
 
     for index in (1, 2):
         title, company, score = JOBS[index]

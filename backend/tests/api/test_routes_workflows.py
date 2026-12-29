@@ -5,6 +5,7 @@ import json
 import pytest
 from collections.abc import AsyncIterator
 from unittest.mock import AsyncMock, MagicMock, patch
+from typing import Any
 from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
@@ -12,7 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_current_user, get_db
 from src.api.main import app
-from src.api.routes.workflows import search_jobs_stream, search_jobs_workflow
+from src.agents.scout import ScoutError
+from src.api.routes.workflows import (
+    _run_workflow,
+    search_jobs_stream,
+    search_jobs_workflow,
+)
 from src.api.schemas import OrchestrateRequest, OrchestrateResponse
 from src.schema.state import JobOffer
 
@@ -320,3 +326,16 @@ async def test_offers_rejected_without_scoring_differ_between_endpoints(
     assert [job.id for job in plain.rejected_jobs] == ["x"]
     assert events[-1]["data"]["rejected_jobs"] == []
     assert events[-1]["data"]["status"] == plain.status.replace("1 below", "0 below")
+
+
+async def test_scout_error_reaches_the_stream() -> None:
+    graph = MagicMock()
+    graph.astream.side_effect = ScoutError("justjoin: HTTP 500")
+    queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+    with patch("src.api.routes.workflows.get_graph", return_value=graph):
+        await _run_workflow(queue, MagicMock(), uuid4(), AsyncMock())
+    assert queue.get_nowait() == {
+        "type": "error",
+        "node": "scout",
+        "data": {"message": "justjoin: HTTP 500"},
+    }

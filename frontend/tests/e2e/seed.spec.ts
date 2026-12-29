@@ -10,7 +10,7 @@
  *   – test name  → name it after the risk, not the action
  *   – assertions → assert the business outcome, not the DOM shape
  *   – mocked boundaries → mock at the network layer (page.route) for
- *     external APIs (LLMs, OrioSearch); keep auth/routing/DB real
+ *     external APIs (LLMs, job portals); keep auth/routing/DB real
  */
 
 import { test, expect } from "@playwright/test";

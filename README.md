@@ -62,21 +62,18 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 | **RAG** | pgvector embeddings stored in PostgreSQL |
 | **CV Parsing** | pdf2image + Vision LLM OCR (PDF) · python-docx text extraction (DOCX) |
 | **Dependency Management** | uv (Python), npm (Node.js) |
-| **Job Discovery** | [OrioSearch](https://www.oriosearch.org/) |
-| **Web Scraping** | Playwright (headless Chromium, SPA rendering) |
+| **Job Discovery** | Adapters for pracuj.pl, NoFluffJobs and JustJoin (schema.org `JobPosting`) |
+| **Web Scraping** | httpx; Playwright (headless Chromium) for pracuj.pl |
 
 ---
 
 ## Key Features
 
 ### Autonomous Job Discovery
-A Scout Agent searches and scrapes job postings from external sources using search and scraping tools, with deduplication across retry cycles. The scraper uses Playwright (headless Chromium) to render JavaScript-heavy SPAs, extracts structured job data via Schema.org JSON-LD when available, and detects listing pages — returning individual job URLs for the agent to scrape one by one.
+The Scout Agent turns your criteria and CV into a search query and runs it on pracuj.pl, NoFluffJobs and JustJoin, using each portal's own filters. Title, company and description are read from the offer page's schema.org `JobPosting` data, never written by a model.
 
 ### Job Validation Layer
-Every discovered job is validated before further processing: checks URL reachability, detects expired/closed postings via LLM, and limits results to a configurable target count.
-
-### Controlled Agent Loop
-A safe retry mechanism tracks scout run counts and seen job URLs, re-running search if not enough valid jobs are found, stopping after configurable limits.
+Offers without a description or past their validity date are dropped, and the results are limited to a configurable target count.
 
 ### Orchestrator (Matchmaker)
 Evaluates job suitability using RAG-retrieved CV context, LLM-based scoring (0.0–1.0), and a configurable score threshold for shortlisting.
@@ -133,10 +130,9 @@ Full-featured web interface with:
 ║                                                              ║
 ║   ┌─────────────┐     ┌──────────────────┐                  ║
 ║   │ SCOUT AGENT │────▶│ VALIDATE JOBS    │                  ║
-║   │ job search  │     │ URL + LLM check  │                  ║
-║   │ scraping    │◀────│ should_rescout() │                  ║
+║   │ job portals │     │ expiry, content  │                  ║
 ║   └─────────────┘     └────────┬─────────┘                  ║
-║                                │ proceed                     ║
+║                                │                             ║
 ║                                ▼                             ║
 ║                       ┌─────────────────┐                   ║
 ║                       │  ORCHESTRATOR   │                   ║
@@ -177,11 +173,8 @@ agentic-hire-ai/
 │   │   │   ├── orchestrator.py     # Scoring/matching agent
 │   │   │   └── tailor.py           # Evaluation generation agent
 │   │   ├── tools/
-│   │   │   ├── search.py           # job_search_tool (OrioSearch)
-│   │   │   ├── scrape.py           # scrape_webpage_tool (Playwright + JSON-LD)
-│   │   │   ├── job_validator.py    # HTTP + LLM expiration check
-│   │   │   ├── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
-│   │   │   └── job_parser.py       # Search results → JobOffer (LLM)
+│   │   │   ├── portals.py          # Job portal adapters (JSON-LD)
+│   │   │   └── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
 │   │   ├── api/
 │   │   │   ├── main.py             # FastAPI app, CORS, lifespan
 │   │   │   ├── schemas.py          # Request/response Pydantic schemas
@@ -191,7 +184,6 @@ agentic-hire-ai/
 │   │   │       ├── cv.py           # /api/upload_cv, /api/cv/status
 │   │   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
 │   │   │       ├── jobs.py         # /api/jobs (list, delete)
-│   │   │       ├── search.py       # /api/search/status
 │   │   │       └── testing.py      # /api/internal (internal test endpoints)
 │   │   ├── auth/
 │   │   │   └── utils.py            # JWT helpers
@@ -203,17 +195,16 @@ agentic-hire-ai/
 │   │   ├── services/
 │   │   │   └── workflow.py         # Job search use case shared by both search endpoints
 │   │   ├── schema/
-│   │   │   ├── state.py            # AgenticHireState TypedDict + JobOffer model
-│   │   │   └── validation.py       # Shared validation schemas
+│   │   │   └── state.py            # AgenticHireState TypedDict + JobOffer model
 │   │   ├── config/
 │   │   │   ├── settings.py         # AppConfig via pydantic-settings
 │   │   │   └── logging.py          # loguru setup
 │   │   ├── utils/
 │   │   │   ├── cv_log.py           # CV logging helpers
 │   │   │   └── progress.py         # Progress tracking utilities
-│   │   └── graph.py                # LangGraph definition + conditional logic
+│   │   └── graph.py                # LangGraph definition and validation node
 │   ├── tests/                  # pytest; mirrors src/, plus integration/
-│   ├── scripts/                # Demo database seeding
+│   ├── scripts/                # Demo data seeding, live portal check
 │   ├── alembic/                # Database migrations
 │   ├── alembic.ini
 │   ├── Dockerfile              # API multi-stage build
@@ -253,14 +244,7 @@ AgenticHire uses [OpenRouter](https://openrouter.ai/) to access LLMs (GPT-4o, Ge
 2. Generate an API key under **Keys** in your dashboard
 3. Set it as `AGENTIC_HIRE_OPENROUTER_API_KEY` in your `.env`
 
-### 2. OrioSearch (required)
-
-AgenticHire uses [OrioSearch](https://www.oriosearch.org/) as its job discovery service. It must be running locally before you start the workflow.
-
-1. Follow the [OrioSearch setup guide](https://www.oriosearch.org/) to run it on port `8000`
-2. The app connects to it at `http://localhost:8000` by default (Docker: `host.docker.internal:8000`)
-
-### 3. JWT Secret (required)
+### 2. JWT Secret (required)
 
 Used to sign authentication tokens. Generate one before first run:
 
@@ -308,6 +292,7 @@ docker compose down -v
 # Python dependencies
 cd backend
 uv sync
+uv run playwright install chromium   # browser for pracuj.pl
 
 # Node dependencies
 cd ../frontend && npm ci && cd ..
@@ -348,10 +333,9 @@ Every setting, with its default, is listed in [`.env.example`](.env.example). Do
 
 | Variable | Default | Description |
 |---|---|---|
-| `AGENTIC_HIRE_ORIOSEARCH_BASE_URL` | `http://localhost:8000` | OrioSearch job discovery service |
 | `AGENTIC_HIRE_CORS_ALLOWED_ORIGINS` | `["http://localhost:3000","http://localhost:8000"]` | Browser origins allowed to call the API (JSON array) |
 | `AGENTIC_HIRE_MAX_VALID_OFFERS` | `10` | Target number of jobs per workflow run |
-| `AGENTIC_HIRE_MAX_SCOUT_RUNS` | `3` | Maximum rescout attempts |
+| `AGENTIC_HIRE_PREFERRED_JOB_PORTALS` | `["pracuj","nofluffjobs","justjoin"]` | Job portals to search (JSON array) |
 | `AGENTIC_HIRE_LOG_LEVEL` | `DEBUG` | Logging level (`DEBUG`, `INFO`, `ERROR`) |
 | `AGENTIC_HIRE_ENVIRONMENT` | `development` | Runtime environment: `development` or `production` |
 
@@ -368,6 +352,12 @@ uv run pytest
 uv run pytest --ignore=tests/integration      # no database needed
 uv run pytest tests/test_graph.py -v          # single file
 uv run pytest tests/test_graph.py::test_name  # single test
+```
+
+### Check the job portals
+Calls the live sites and prints what each adapter reads, for when a portal changes its pages.
+```bash
+uv run python -m scripts.check_portals
 ```
 
 ### Type check & lint
@@ -389,9 +379,3 @@ pre-commit install
 uv run alembic upgrade head       # apply migrations
 uv run alembic revision --autogenerate -m "description"  # create new migration
 ```
-
----
-
-## OrioSearch
-
-The Scout Agent requires a locally running [OrioSearch](https://www.oriosearch.org/) instance for job discovery. Start it on port 8000 before running the workflow. When using Docker Compose, the API container reaches it via `host.docker.internal:8000`.

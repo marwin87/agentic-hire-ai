@@ -10,7 +10,6 @@ from loguru import logger
 
 from src.agents.agents import get_agent_factory
 from src.api.routes import (
-    search,
     auth,
     cv,
     workflows,
@@ -112,7 +111,6 @@ async def health_check() -> dict[str, str]:
 
 # Register route routers
 app.include_router(auth.router)
-app.include_router(search.router)
 app.include_router(cv.router)
 app.include_router(workflows.router)
 app.include_router(jobs.router)

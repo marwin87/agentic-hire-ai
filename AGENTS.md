@@ -15,7 +15,7 @@
 Python lives in `backend/`; the `src/`, `tests/` and `alembic/` paths below are inside it. `.env`, `docker-compose.yml` and `data/` stay in the root.
 
 - `src/agents/` → Scout, Orchestrator, Tailor (bound via `AgentFactory` singleton).
-- `src/tools/` → job_search, scrape_webpage, job_validator, CVVectorManager (RAG).
+- `src/tools/` → portals (job portal adapters), CVVectorManager (RAG).
 - `src/schema/state.py` → `AgenticHireState` (TypedDict), `JobOffer` (Pydantic model).
 - `src/api/` → FastAPI app and routes; `src/db/` → SQLAlchemy models and repositories; `alembic/` → migrations.
 - `frontend/` → Next.js web UI (see `frontend/AGENTS.md`).
@@ -62,7 +62,7 @@ Hooks defined in `.pre-commit-config.yaml`:
 
 - **Format:** `ruff format` (line length 88).
 - **Type hints:** Mandatory. Use `typing.Annotated` for LangGraph reducer operators (`operator.add`, custom reducers).
-- **Naming:** Lowercase snake_case for functions and variables; PascalCase for classes and Pydantic models. Tool names lowercase (e.g., `job_search_tool`).
+- **Naming:** Lowercase snake_case for functions and variables; PascalCase for classes and Pydantic models. 
 - **Descriptive names:** no single-letter names except `_`, no `exc`/`res`/`err`-style abbreviations (ESLint checks the length in `frontend/`).
 - **Imports:** Prefer `from typing import` and `from src.schema import` for consistent module structure.
 
@@ -70,10 +70,10 @@ Hooks defined in `.pre-commit-config.yaml`:
 
 - **Framework:** pytest with `@pytest.fixture` for state and mock objects (see `tests/test_graph.py:10–32`).
 - **Pattern:** Use `@patch()` decorator to mock config, external APIs, and state updates. Cast TypedDict updates with `cast(AgenticHireState, {...})`.
-- **Coverage:** No explicit threshold enforced; test coverage for graph edges (rescout logic, validation filters) and tool error cases.
+- **Coverage:** No explicit threshold enforced; test coverage for the graph, the validation filters and portal failures.
 - **Run:** `uv run pytest tests/test_graph.py -v` to run a single file.
 
 ## Commit Guidelines & Deployment
 
 Conventional Commits format required: `type(scope): subject` — e.g. `fix(pre-commit): restore project-specific hooks`. Allowed types: `feat`, `fix`, `chore`, `docs`, `refactor`. One-line subject under 72 characters. Reference the PRD FR number in the body when implementing a functional requirement (e.g. `Implements FR-009`).
-- **Config:** All secrets in `.env` (required keys: `AGENTIC_HIRE_OPENROUTER_API_KEY`, `AGENTIC_HIRE_JWT_SECRET_KEY`, `AGENTIC_HIRE_DATABASE_URL`). OrioSearch runs locally on port 8000 (`AGENTIC_HIRE_ORIOSEARCH_BASE_URL`, optional). Full env list at @CLAUDE.md.
+- **Config:** All secrets in `.env` (required keys: `AGENTIC_HIRE_OPENROUTER_API_KEY`, `AGENTIC_HIRE_JWT_SECRET_KEY`, `AGENTIC_HIRE_DATABASE_URL`). Full env list at @CLAUDE.md.

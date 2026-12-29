@@ -20,7 +20,7 @@ export function jobKey(job: { url: string; title: string; company: string }): st
   return job.url && job.url !== "N/A" ? job.url : `${job.title}@${job.company}`;
 }
 
-// A rescout reports the same offer again: update its card, never move it back
+// Each stage reports the same offer again: update its card, never move it back
 export function upsertJob(jobs: BoardJob[], next: BoardJob): BoardJob[] {
   const index = jobs.findIndex((job) => job.key === next.key);
   if (index < 0) return [...jobs, next];
@@ -95,11 +95,7 @@ export function applyEvent(
 
   if (event.status === "log") {
     const message = String(data.message ?? "").trim();
-    const round =
-      typeof data.run === "number" && typeof data.max_runs === "number"
-        ? { run: data.run, max: data.max_runs }
-        : state.round;
-    return { ...speaking, round, log: [...state.log, { at: elapsedSeconds, node, message }] };
+    return { ...speaking, log: [...state.log, { at: elapsedSeconds, node, message }] };
   }
 
   if (event.status === "job") {

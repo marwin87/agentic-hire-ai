@@ -34,7 +34,6 @@ export async function openDashboard(page: Page, baseURL: string): Promise<void> 
         return new Response(body);
       }
       if (url.includes("/api/cv/status")) return Response.json(window.cv);
-      if (url.includes("/api/search/status")) return Response.json({ reachable: true });
       return realFetch(input, init);
     };
     window.emit = (node, status, data = {}) =>

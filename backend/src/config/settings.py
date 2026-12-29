@@ -17,7 +17,7 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
       _llm.py    — LLM providers and per-agent model names
       _db.py     — PostgreSQL, pgvector, and RAG chunking
       _auth.py   — JWT tokens and password-policy rules
-      _scraper.py — OrioSearch API, web scraper, and job validator
+      _scraper.py — job portal scraper and RAG retrieval
     """
 
     model_config = SettingsConfigDict(
@@ -84,27 +84,9 @@ class AppConfig(LLMMixin, DatabaseMixin, AuthMixin, ScraperMixin, BaseSettings):
     max_valid_offers: int = Field(
         10, description="Maximum number of valid job offers to process."
     )
-    max_scout_runs: int = Field(
-        3, description="Maximum number of iterations for the job scout agent."
-    )
-    scout_max_iterations: int = Field(
-        10, description="Max LLM interaction iterations per scout run."
-    )
-    scout_rate_limit_delay: float = Field(
-        0.5,
-        description="Delay (seconds) between scout tool calls to avoid rate limiting.",
-    )
-    preferred_job_portals: list[str] = Field(
-        default=[
-            "https://pracuj.pl",
-            "https://nofluffjobs.com/pl",
-            "https://justjoin.it/",
-            "https://linkedin.com",
-        ],
-        description=(
-            "Ordered list of job portals Scout should search first. "
-            "Override via AGENTIC_HIRE_PREFERRED_JOB_PORTALS env var as a JSON array."
-        ),
+    preferred_job_portals: list[Literal["pracuj", "nofluffjobs", "justjoin"]] = Field(
+        default=["pracuj", "nofluffjobs", "justjoin"],
+        description="Job portals to search, as a JSON array.",
     )
 
     @field_validator("cors_allowed_origins")

@@ -3,18 +3,9 @@
 Risk #3 (test-plan Phase 3): An SSE client disconnecting mid-stream must not leave
 an orphan `run_graph()` task that writes evaluation rows after the stream closes.
 
-Known limitation — scout-phase cancellation is unreliable:
-`task.cancel()` during the Scout phase is absorbed by four `except Exception` blocks
-in `src/agents/scout.py` (lines 174, 259, 300, 333) and one in
-`src/tools/job_validator.py` (line 177). In Python 3.8+, CancelledError is a
-BaseException subclass — these broad catches swallow it, meaning a cancel during
-Scout does NOT reliably terminate the task.
-
-This test bypasses that gap by stalling the mock graph AFTER all three node events
-(validate_jobs, orchestrator, tailor) have been yielded. At that point `run_graph()`
-is suspended inside `async for event in graph.astream(...)` — not inside a scout
-`except Exception` block — so `task.cancel()` reliably delivers CancelledError to
-`await gate.wait()`, and the persistence block is never reached.
+The mock graph stalls AFTER all three node events (validate_jobs, orchestrator,
+tailor) have been yielded, so `task.cancel()` is delivered to `await gate.wait()`
+and the persistence block is never reached.
 
 Transport note: httpx + ASGITransport drains the full response body before closing,
 so simulating disconnect via `async with client.stream():` early exit hangs the test

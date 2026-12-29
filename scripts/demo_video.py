@@ -3,7 +3,7 @@
     uv run --project backend --with imageio-ffmpeg python scripts/demo_video.py
 
 Same setup and demo data as scripts/screenshots.py: only the frontend runs, so no
-database, OrioSearch or LLM calls. The agent run is replayed line by line in the
+database, job portal or LLM calls. The agent run is replayed line by line in the
 browser. To show another feature, edit film(). After a run look at
 build/demo/sheet.jpg (one frame every 5 s), then watch the video. A failed run
 leaves build/demo/fail.png.

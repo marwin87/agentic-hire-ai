@@ -19,6 +19,12 @@ JOB DESCRIPTION:
 CANDIDATE EVIDENCE:
 {cv_context}
 
+CANDIDATE PREFERENCES:
+{criteria}
+If the job clearly breaks a preference (something listed under Avoid, the wrong work
+mode or contract, pay below the stated salary), score it below 0.5. A detail the job
+does not mention is not a breach.
+
 SCORING RULES:
 - 1.0: Perfect match (all tech stack and seniority levels align).
 - 0.8: Great match (has core skills, maybe missing one secondary skill).
@@ -124,6 +130,7 @@ class OrchestratorAgent:
                 company=job.company,
                 description=job.description or "",
                 cv_context=relevant_cv_parts,
+                criteria=state.get("target_criteria") or "none stated",
             )
 
             logger.debug("Requesting LLM match rating evaluation...")

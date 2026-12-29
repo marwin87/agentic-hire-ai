@@ -20,7 +20,6 @@ function loadSession(): Partial<WorkflowState> {
       jobs: Array.isArray(raw.jobs) ? raw.jobs : [],
       log: Array.isArray(raw.log) ? raw.log : [],
       done: Array.isArray(raw.done) ? raw.done : [],
-      round: raw.round ?? null,
       history: Array.isArray(raw.history) ? raw.history : [],
       finalResult: Array.isArray(raw.finalResult?.shortlisted_jobs) ? raw.finalResult : null,
     };
@@ -44,8 +43,8 @@ export function useWorkflowStream() {
   useEffect(() => {
     if (state.isStreaming || (state.log.length === 0 && !state.finalResult)) return;
     try {
-      const { jobs, log, done, round, history, finalResult } = state;
-      const kept = { jobs, log, done, round, history, finalResult };
+      const { jobs, log, done, history, finalResult } = state;
+      const kept = { jobs, log, done, history, finalResult };
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(kept));
     } catch {
       // sessionStorage unavailable (private mode) — skip

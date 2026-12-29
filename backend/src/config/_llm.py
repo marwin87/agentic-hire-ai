@@ -12,8 +12,4 @@ class LLMMixin(BaseModel):
     tailor_temperature: float = Field(0.7)
     vision_model_name: str = Field("openai/gpt-4o")
     vision_max_tokens: int = Field(4000)  # per transcribed CV page
-    validator_model_name: str = Field("openai/gpt-4o")
     embedded_model_name: str = Field("text-embedding-3-small")
-    parser_model_name: str = Field(
-        "openai/gpt-4o-mini", description="LLM model used by JobParser."
-    )

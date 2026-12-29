@@ -25,8 +25,7 @@ API_URL: str = "http://localhost:8310"
 PASSWORD: str = "Demo-Password-123"
 
 # !override replaces the port lists (compose would otherwise add to them), and the CV
-# volume takes the place of the ./data/cv bind mount. OrioSearch points at the API
-# itself: the dashboard only checks that something answers.
+# volume takes the place of the ./data/cv bind mount.
 OVERRIDE: str = f"""
 services:
   db:
@@ -37,7 +36,6 @@ services:
     env_file: !override ["{screenshots.ROOT / ".env.example"}"]
     ports: !override ["8310:8000"]
     environment:
-      AGENTIC_HIRE_ORIOSEARCH_BASE_URL: http://localhost:8000
       AGENTIC_HIRE_LOG_LEVEL: INFO
     volumes:
       - demo_cv:/app/data/cv
