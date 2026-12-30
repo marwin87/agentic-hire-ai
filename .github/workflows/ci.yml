@@ -78,7 +78,8 @@ jobs:
 
   frontend:
     name: Frontend checks
-    runs-on: ubuntu-latest
+    # Playwright 1.60 has no Chromium build for the newer image behind ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v7
@@ -101,6 +102,23 @@ jobs:
         working-directory: frontend
         run: npm run lint && npm run format:check
 
+      # the backend is stubbed, so no Docker stack is needed
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: UI tests
+        working-directory: frontend
+        run: npx playwright test -c playwright.ui.config.ts --reporter=list,html
+
+      - name: Upload UI test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-ui-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
   integration:
     name: Integration & E2E
     # Playwright 1.60 has no Chromium build for the newer image behind ubuntu-latest
@@ -110,9 +128,9 @@ jobs:
       AGENTIC_HIRE_DEBUG_MODE: "true"
       # no Ollama on the runner; the dummy key from the top of this file is enough
       AGENTIC_HIRE_LLM_PROVIDER: openrouter
+    # not on frontend: its UI tests run at the same time as this job
     needs:
       - python
-      - frontend
 
     steps:
       - uses: actions/checkout@v7
@@ -146,7 +164,8 @@ jobs:
         working-directory: frontend
         env:
           BACKEND_URL: http://localhost:8001
-        run: npx playwright test
+        # the UI tests run in the frontend job
+        run: npx playwright test tests/e2e
 
       - name: Upload Playwright report
         if: always()
