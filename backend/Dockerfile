@@ -20,6 +20,9 @@ RUN pip install --no-cache-dir uv
 # --compile-bytecode: precompile .pyc files for faster startup
 RUN uv sync --frozen --no-dev --compile-bytecode
 
+# The locked Playwright version, for the browser install in the runtime stage
+RUN .venv/bin/python -c "from importlib.metadata import version; print(version('playwright'))" > playwright-version
+
 # Stage 2: Runtime
 FROM python:3.13-slim
 
@@ -34,8 +37,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Install Playwright's Chromium browser BEFORE copying .venv so this layer is only
 # invalidated when the playwright version changes — not on every Python dep update.
+# It must be the locked version: each Playwright release looks for its own Chromium.
 # Binaries land in ~/.cache/ms-playwright/ (independent of .venv).
-RUN pip install --no-cache-dir "playwright>=1.40.0" \
+COPY --from=builder /app/playwright-version ./
+RUN pip install --no-cache-dir "playwright==$(cat playwright-version)" \
     && playwright install --with-deps chromium \
     && pip uninstall -y playwright
 

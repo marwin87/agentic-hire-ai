@@ -97,19 +97,23 @@ test("the pointer of the message sits under whoever speaks", async ({ page }) =>
   ]) {
     await page.evaluate((from) => window.emit(from, "log", { message: "x" }), node);
     await expect(card(page, name)).toContainText("Working");
+    // the bubble holds each message for 5 s before it moves to the next speaker
     await expect
-      .poll(async () => {
-        const box = (await card(page, name).boundingBox())!;
-        const pointer = await team(page)
-          .locator(".says-team")
-          .evaluate(
-            (panel) =>
-              panel.getBoundingClientRect().left +
-              parseFloat(getComputedStyle(panel, "::before").left) +
-              6,
-          );
-        return Math.abs(pointer - (box.x + box.width / 2));
-      })
+      .poll(
+        async () => {
+          const box = (await card(page, name).boundingBox())!;
+          const pointer = await team(page)
+            .locator(".says-team")
+            .evaluate(
+              (panel) =>
+                panel.getBoundingClientRect().left +
+                parseFloat(getComputedStyle(panel, "::before").left) +
+                6,
+            );
+          return Math.abs(pointer - (box.x + box.width / 2));
+        },
+        { timeout: 10_000 },
+      )
       .toBeLessThan(3);
   }
 });

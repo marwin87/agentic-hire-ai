@@ -57,9 +57,11 @@ class CVVectorManager:
         embeddings: Embeddings,
         user_id: UUID,
         cv_cache_dir: str = config.cv_upload_dir,
+        embedding_model: str = config.embedded_model_name,
     ) -> None:
         self.vision_model = vision_model
         self.embeddings = embeddings
+        self.embedding_model = embedding_model
         self.user_id = user_id
         self.cv_cache_dir = cv_cache_dir
         os.makedirs(self.cv_cache_dir, exist_ok=True)
@@ -187,6 +189,7 @@ class CVVectorManager:
         )
         response = self.vision_model.invoke([system_msg, human_msg])
         cv_log.add(self.user_id, f"Page {index + 1}/{total} transcribed")
+        cv_log.page_done(self.user_id)
         content = response.content
         if isinstance(content, str):
             return content
@@ -265,9 +268,11 @@ class CVVectorManager:
         images = await asyncio.to_thread(self._pdf_to_base64_images, file_path)
         cv_log.add(self.user_id, f"Reading {len(images)} page(s) with the vision model")
 
+        cv_log.set_stage(self.user_id, "checking", pages_total=len(images))
         logger.info("[VECTOR_DB] Verifying document is a CV...")
         await asyncio.to_thread(self._detect_if_cv, images[0])
         cv_log.add(self.user_id, "✓ This looks like a CV")
+        cv_log.set_stage(self.user_id, "reading")
 
         pages = [(index, image, len(images)) for index, image in enumerate(images)]
         with ThreadPoolExecutor() as executor:
@@ -332,6 +337,7 @@ class CVVectorManager:
 
     async def _store_chunks(self, chunks: list[Document]) -> None:
         """Replace the user's embeddings with those of the new chunks."""
+        cv_log.set_stage(self.user_id, "saving")
         cv_log.add(self.user_id, f"Embedding {len(chunks)} chunks")
         factory = get_session_factory()
         async with factory() as session:
@@ -347,6 +353,7 @@ class CVVectorManager:
                         user_id=self.user_id,
                         chunk_text=chunk.page_content,
                         embedding=vector,
+                        embedding_model=self.embedding_model,
                     )
                 )
 
@@ -369,6 +376,7 @@ class CVVectorManager:
                 self.user_id,
                 query_embedding,
                 limit=limit or config.cv_context_chunks,
+                embedding_model=self.embedding_model,
             )
 
             if not results:

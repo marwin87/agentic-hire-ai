@@ -1,13 +1,30 @@
 """Pytest fixtures for database and integration tests."""
 
+import pytest
 import pytest_asyncio
+from collections.abc import Iterator
 from datetime import datetime, UTC
 from uuid import uuid4
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db import User, CVFile, CVEmbedding, Job, Evaluation
+from src.llm import LLMStatus
+
+
+@pytest.fixture(autouse=True)
+def llm_ready() -> Iterator[None]:
+    """No test asks a real Ollama whether it is up."""
+    ready = LLMStatus(provider="ollama", ready=True, external=False)
+    status = AsyncMock(return_value=ready)
+    with (
+        patch("src.api.main.llm_status", status),
+        patch("src.api.dependencies.llm_status", status),
+        patch("src.api.dependencies.needs_reupload", AsyncMock(return_value=False)),
+        patch("src.api.routes.cv.needs_reupload", AsyncMock(return_value=False)),
+    ):
+        yield
 
 
 @pytest_asyncio.fixture

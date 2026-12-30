@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AGENTS } from "@/lib/agent-config";
+import { formatElapsed } from "@/lib/cv-progress";
+import { Group, groupLog } from "@/lib/log-groups";
 import { LogLine } from "@/lib/workflow-types";
 
 const time = (seconds: number) =>
@@ -11,13 +13,30 @@ const SOURCES = [{ node: "cv", label: "CV" }, ...AGENTS];
 const label = (node: LogLine["node"]) =>
   SOURCES.find((source) => source.node === node)?.label ?? "Search";
 
-export default function AgentLog({ log }: { log: LogLine[] }) {
-  const [filter, setFilter] = useState(-1);
-  const [copied, setCopied] = useState("Copy log");
-  const list = useRef<HTMLOListElement>(null);
+const count = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? "" : "s"}`;
 
+function chip({ node, entries }: Group): string | null {
+  if (node === "orchestrator") {
+    const scored = entries.filter((entry) => entry.score).length;
+    return scored ? `${scored} scored` : null;
+  }
+  if (node === "tailor") {
+    const written = entries.filter((entry) => entry.text.startsWith("Writing")).length;
+    return written ? count(written, "verdict") : null;
+  }
+  return null;
+}
+
+export default function AgentLog({ log }: { log: LogLine[] }) {
+  const [filter, setFilter] = useState("all");
+  const [closed, setClosed] = useState<number[]>([]);
+  const [copied, setCopied] = useState("Copy log");
+  const list = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+
+  // follow new lines, unless the reader has scrolled up
   useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+    if (list.current && atBottom.current) list.current.scrollTop = list.current.scrollHeight;
   }, [log, filter]);
 
   async function copy() {
@@ -33,43 +52,136 @@ export default function AgentLog({ log }: { log: LogLine[] }) {
     setTimeout(() => setCopied("Copy log"), 1500);
   }
 
-  const shown = filter < 0 ? log : log.filter((line) => line.node === SOURCES[filter].node);
+  const groups = groupLog(log);
+  const warnings = groups.flatMap((group) => group.entries).filter((entry) => entry.warning).length;
+  // time spent per search agent; reading the CV is not part of the search
+  const spent = AGENTS.map((agent) => ({
+    ...agent,
+    seconds: groups
+      .filter((group) => group.node === agent.node)
+      .reduce((sum, group) => sum + group.seconds, 0),
+  })).filter((agent) => groups.some((group) => group.node === agent.node));
+  const total = spent.reduce((sum, agent) => sum + agent.seconds, 0);
+  const last = groups.at(-1);
+  const shown = groups
+    .map((group, index) => ({ ...group, index }))
+    .filter((group) => filter === "all" || filter === "warnings" || group.node === filter)
+    .map((group) => ({
+      ...group,
+      lines: group.entries.filter((entry) => filter !== "warnings" || entry.warning),
+    }))
+    .filter((group) => group.lines.length);
+  const allClosed = shown.length > 0 && shown.every((group) => closed.includes(group.index));
+  const sources = SOURCES.filter((source) => groups.some((group) => group.node === source.node));
+
+  const toggle = (value: string, name: string) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={filter === value}
+      onClick={() => setFilter(value)}
+    >
+      {name}
+    </button>
+  );
 
   return (
     <details className="card log">
-      <summary>Activity log</summary>
+      <summary>
+        <span className="title">Team activity log</span>
+        {warnings > 0 && <span className="chip warn">{count(warnings, "warning")}</span>}
+        {last && (
+          <span className="sum">
+            <span className="last">last: {last.entries.at(-1)!.text}</span>
+            {total > 0 && <span>· total {formatElapsed(total)}</span>}
+          </span>
+        )}
+      </summary>
+
+      {total > 0 && (
+        <>
+          <div className="timeline" aria-hidden="true">
+            {spent.map((agent) => (
+              <i key={agent.node} data-node={agent.node} style={{ flexGrow: agent.seconds }} />
+            ))}
+          </div>
+          <ul className="legend" aria-label="Time per agent">
+            {spent.map((agent) => (
+              <li key={agent.node} data-node={agent.node}>
+                {agent.label} {formatElapsed(agent.seconds)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <div className="tools" role="group" aria-label="Filter log">
-        <button type="button" aria-pressed={filter < 0} onClick={() => setFilter(-1)}>
-          All
+        {toggle("all", "All")}
+        {sources.map((source) => toggle(source.node, source.label))}
+        {warnings > 0 && toggle("warnings", "⚠ Warnings")}
+        <button
+          type="button"
+          className="end"
+          onClick={() => setClosed(allClosed ? [] : groups.map((_, index) => index))}
+        >
+          {allClosed ? "Expand all" : "Collapse all"}
         </button>
-        {SOURCES.map((source, index) => (
-          <button
-            key={source.node}
-            type="button"
-            data-agent={index > 0 ? index - 1 : undefined}
-            aria-pressed={filter === index}
-            onClick={() => setFilter(index)}
-          >
-            {source.label}
-          </button>
-        ))}
-        <button type="button" className="copy" onClick={copy}>
+        <button type="button" onClick={copy}>
           {copied}
         </button>
       </div>
-      <ol ref={list}>
-        {log.length === 0 && <li className="empty">Nothing yet. Upload a CV or start a search.</li>}
-        {shown.map((line, index) => {
-          const agentIndex = AGENTS.findIndex((agent) => agent.node === line.node);
+
+      <div
+        className="scroll"
+        ref={list}
+        onScroll={({ currentTarget: box }) => {
+          atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+        }}
+      >
+        {log.length === 0 && <p className="empty">Nothing yet. Upload a CV or start a search.</p>}
+        {shown.map((group) => {
+          const problems = group.entries.filter((entry) => entry.warning).length;
+          const done = chip(group);
           return (
-            <li key={index} data-agent={agentIndex < 0 ? undefined : agentIndex}>
-              <time>{time(line.at)}</time>
-              <b>{label(line.node)}</b>
-              <span>{line.message}</span>
-            </li>
+            <details
+              key={group.index}
+              className="turn"
+              data-node={group.node}
+              open={!closed.includes(group.index)}
+              onToggle={(event) => {
+                const open = event.currentTarget.open;
+                setClosed((now) => {
+                  const others = now.filter((index) => index !== group.index);
+                  return open ? others : [...others, group.index];
+                });
+              }}
+            >
+              <summary>
+                <b>{label(group.node)}</b>
+                {problems > 0 && <span className="chip warn">{count(problems, "warning")}</span>}
+                {done && <span className="chip">{done}</span>}
+                <span className="dur">{formatElapsed(group.seconds)}</span>
+              </summary>
+              <ol>
+                {group.lines.map((entry, index) => (
+                  <li
+                    key={index}
+                    className={entry.warning ? "warn" : entry.detail ? "detail" : undefined}
+                  >
+                    <time>{time(entry.at)}</time>
+                    <span>{entry.text}</span>
+                    {entry.score && (
+                      <span className={entry.score.passed ? "chip ok" : "chip"}>
+                        {entry.score.percent}%
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </details>
           );
         })}
-      </ol>
+      </div>
     </details>
   );
 }

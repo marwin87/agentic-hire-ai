@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useWorkflowState } from "@/context/workflow-state";
 
 // The account has no name of its own, so the part before "@" stands in for it
 export default function UserMenu({ email }: { email?: string }) {
   const router = useRouter();
+  const { registration } = useWorkflowState();
   const [loading, setLoading] = useState(false);
   const name = email?.split("@")[0] || "Account";
 
@@ -36,6 +39,20 @@ export default function UserMenu({ email }: { email?: string }) {
           <b>{name}</b>
           <span className="muted">{email}</span>
         </div>
+        {/* leaving mid-search would drop its results */}
+        {registration.isStreaming ? (
+          <button type="button" className="item" disabled>
+            About (after the search)
+          </button>
+        ) : (
+          <Link
+            href="/dashboard/about"
+            className="item"
+            onClick={() => document.getElementById("user-menu")?.hidePopover()}
+          >
+            About
+          </Link>
+        )}
         <button type="button" className="item" onClick={handleLogout} disabled={loading}>
           <svg
             viewBox="0 0 24 24"

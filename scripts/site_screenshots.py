@@ -48,7 +48,8 @@ def steps(browser: Browser) -> None:
         viewport={"width": WIDTH, "height": HEIGHT},
         locale="en-US",
     )
-    context.add_init_script(screenshots.replay_stream(250))
+    # slow enough for the bubble, which holds a message for 5 s, to keep up
+    context.add_init_script(screenshots.replay_stream(2000))
     page = context.new_page()
     login(page)
 
@@ -61,14 +62,18 @@ def steps(browser: Browser) -> None:
     screenshots.shot(page, "search")
 
     page.get_by_role("button", name="Find my next job").click()
-    validator = page.get_by_role("listitem", name="Validator")
-    expect(validator).to_contain_text("Working", timeout=60000)
+    expect(page.get_by_text("I’m checking that each offer")).to_be_visible(
+        timeout=60000
+    )
+    # the second live offer is in: two checked, two still waiting
+    offer = page.get_by_role("listitem").filter(has_text=screenshots.JOBS[2][1])
+    expect(offer).to_contain_text("live", ignore_case=True)
     frame(page)
     page.screenshot(
         path=screenshots.OUT_DIR / "agents.jpg", quality=90, animations="disabled"
     )
 
-    expect(page.get_by_text("Your AI team found")).to_be_visible(timeout=60000)
+    expect(page.get_by_text("Your AI team found")).to_be_visible(timeout=180000)
     expect(page.get_by_text("Your results are ready")).to_be_hidden(timeout=15000)
     frame(page)
     screenshots.shot(page, "results")

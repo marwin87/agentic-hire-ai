@@ -34,6 +34,8 @@ export async function openDashboard(page: Page, baseURL: string): Promise<void> 
         return new Response(body);
       }
       if (url.includes("/api/cv/status")) return Response.json(window.cv);
+      if (url.includes("/api/llm/status"))
+        return Response.json({ provider: "ollama", ready: true, external: false, models: {} });
       return realFetch(input, init);
     };
     window.emit = (node, status, data = {}) =>

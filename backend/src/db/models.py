@@ -15,9 +15,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-# Changing it needs a migration: the column type is fixed in the database
-EMBEDDING_DIMENSION = 1536
-
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
@@ -76,7 +73,9 @@ class CVEmbedding(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     chunk_text: Mapped[str] = mapped_column(Text)
-    embedding: Mapped[Sequence[float]] = mapped_column(Vector(EMBEDDING_DIMENSION))
+    # no fixed size: each embedding model has its own
+    embedding: Mapped[Sequence[float]] = mapped_column(Vector())
+    embedding_model: Mapped[str] = mapped_column(String(255), default="")
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=_utc_now
     )

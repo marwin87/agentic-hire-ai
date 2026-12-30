@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CvStatus } from "@/hooks/useCvUpload";
+import { describeProgress, formatElapsed } from "@/lib/cv-progress";
 import { ALLOWED_CV_ACCEPT, MAX_CV_MEGABYTES } from "@/lib/cv-upload";
 import { LogLine } from "@/lib/workflow-types";
 
@@ -19,13 +20,17 @@ export default function CvStep({
   const busy = cv.type === "checking" || cv.type === "uploading" || cv.type === "processing";
   // processing can hang for good (API restart), so another file is still accepted then
   const blocked = cv.type === "checking" || cv.type === "uploading";
+  const progress = cv.type === "processing" ? cv.progress : undefined;
+  const steps = progress && describeProgress(progress);
   const phase =
     cv.type === "checking"
       ? "Checking your CV…"
       : cv.type === "uploading"
         ? "Uploading…"
         : cv.type === "processing"
-          ? (cvLog.at(-1)?.message ?? "Reading your CV…")
+          ? progress
+            ? `Reading your CV… ${formatElapsed(progress.elapsed_seconds)} · this can take a few minutes`
+            : (cvLog.at(-1)?.message ?? "Reading your CV…")
           : "Ready";
 
   const dropTarget = {
@@ -79,7 +84,15 @@ export default function CvStep({
               <span className="sr-only">{picker}</span>
             </label>
           )}
-          {busy && <progress className="bar" aria-label={phase} />}
+          {busy && (
+            <progress
+              className="bar"
+              aria-label="Reading your CV"
+              // a part of the running step shows, so the bar is never empty
+              value={steps && steps.done + 0.4}
+              max={steps?.total}
+            />
+          )}
         </div>
       ) : (
         <label className={`drop${dragging ? " over" : ""}`} {...dropTarget}>

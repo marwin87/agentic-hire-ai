@@ -91,7 +91,7 @@ test("the leave dialog covers the window", async ({ page }) => {
 test("the activity log spans the whole content width", async ({ page }) => {
   await page.setViewportSize({ width: 1344, height: 800 });
   await complete(page);
-  const log = (await page.getByRole("group").filter({ hasText: "Activity log" }).boundingBox())!;
+  const log = (await page.getByRole("group").filter({ hasText: "Team activity log" }).boundingBox())!;
   const team = (await page.getByRole("region", { name: "Your AI team" }).boundingBox())!;
 
   expect(log.width).toBeCloseTo(team.width, 0);

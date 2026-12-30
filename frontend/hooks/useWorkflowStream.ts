@@ -77,7 +77,9 @@ export function useWorkflowStream() {
 
       if (!response.ok) {
         const failure = await response.json().catch(() => ({ error: "stream_error" }));
-        return fail(failure.error ?? "Failed to start workflow");
+        // the API explains a refusal in "detail", the proxy in "error"
+        const detail = typeof failure.detail === "string" ? failure.detail : failure.error;
+        return fail(detail ?? "Failed to start workflow");
       }
       if (!response.body) return fail("No response body");
 

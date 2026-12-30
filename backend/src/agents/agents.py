@@ -5,23 +5,20 @@ from src.agents.orchestrator import OrchestratorAgent
 from src.agents.tailor import TailorAgent
 from src.tools.vectordb import CVVectorManager
 from src.config.settings import config
-from src.llm import build_chat_model, build_embeddings
+from src.llm import get_provider
 from uuid import UUID, uuid4
 
 
 def build_vector_manager(
     user_id: UUID, cv_cache_dir: str = config.cv_upload_dir
 ) -> CVVectorManager:
-    vision_model = build_chat_model(
-        config.vision_model_name,
-        # OpenRouter reserves credit for the whole allowance, per parallel page
-        max_completion_tokens=config.vision_max_tokens,
-    )
+    provider = get_provider()
     return CVVectorManager(
-        vision_model=vision_model,
-        embeddings=build_embeddings(),
+        vision_model=provider.chat_model("vision"),
+        embeddings=provider.embeddings(),
         user_id=user_id,
         cv_cache_dir=cv_cache_dir,
+        embedding_model=provider.embedding_model_name,
     )
 
 
@@ -42,20 +39,14 @@ class AgentFactory:
 
         self.vector_manager = build_vector_manager(self.user_id)
 
-        scout_llm = build_chat_model(config.scout_model_name)
-        orchestrator_llm = build_chat_model(config.orchestrator_model_name)
-        tailor_llm = build_chat_model(
-            config.tailor_model_name, temperature=config.tailor_temperature
-        )
-
-        # Inject them into the agents and tools
-        self.scout = ScoutAgent(llm=scout_llm)
+        provider = get_provider()
+        self.scout = ScoutAgent(llm=provider.chat_model("scout"))
         self.orchestrator = OrchestratorAgent(
-            llm=orchestrator_llm,
+            llm=provider.chat_model("orchestrator"),
             vector_manager=self.vector_manager,
             user_id=self.user_id,
         )
-        self.tailor = TailorAgent(llm=tailor_llm)
+        self.tailor = TailorAgent(llm=provider.chat_model("tailor"))
 
 
 @lru_cache(maxsize=config.agent_factory_cache_size)

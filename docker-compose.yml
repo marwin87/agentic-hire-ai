@@ -69,6 +69,8 @@ services:
     entrypoint: /app/docker-entrypoint.sh
     ports:
       - "8001:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # every optional setting from .env; `environment` below takes precedence
     env_file:
       - path: .env
@@ -77,8 +79,14 @@ services:
       db:
         condition: service_healthy
     environment:
-      # Required: OpenRouter API key for LLM calls
-      AGENTIC_HIRE_OPENROUTER_API_KEY: ${AGENTIC_HIRE_OPENROUTER_API_KEY}
+      # Needed only with AGENTIC_HIRE_LLM_PROVIDER=openrouter
+      AGENTIC_HIRE_OPENROUTER_API_KEY: ${AGENTIC_HIRE_OPENROUTER_API_KEY:-}
+
+      # listed so a shell or CI variable reaches the container, not only .env
+      AGENTIC_HIRE_LLM_PROVIDER: ${AGENTIC_HIRE_LLM_PROVIDER:-ollama}
+
+      # Ollama runs on the host; "localhost" in .env is for running without Docker
+      AGENTIC_HIRE_OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
 
       # Required: JWT secret key (generate with: python -c 'import secrets; print(secrets.token_urlsafe(32))')
       AGENTIC_HIRE_JWT_SECRET_KEY: ${AGENTIC_HIRE_JWT_SECRET_KEY}

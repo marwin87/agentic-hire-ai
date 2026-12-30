@@ -29,6 +29,8 @@ def test_env_example_shows_real_defaults() -> None:
     lines = re.findall(r"^# AGENTIC_HIRE_([A-Z0-9_]+)=(.*)$", EXAMPLE.read_text(), re.M)
     for name, text in lines:
         field = AppConfig.model_fields[name.lower()]
+        if not text and field.get_default(call_default_factory=True) is None:
+            continue  # an empty value stands for "not set"
         value = json.loads(text) if text.startswith("[") else text
         shown: object = TypeAdapter(field.annotation).validate_python(value)
         assert shown == field.get_default(call_default_factory=True), name

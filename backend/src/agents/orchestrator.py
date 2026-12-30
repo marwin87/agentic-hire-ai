@@ -48,7 +48,6 @@ important requirement it lacks). Each is one to three words, e.g. "FastAPI".\
 class MatchRating(BaseModel):
     """Structured output for the matching logic."""
 
-    score: float = Field(description="Match score between 0.0 and 1.0")
     reasoning: str = Field(description="Brief explanation of why this score was given")
     strengths: list[str] = Field(
         default_factory=list, description="Up to 3 requirements the CV covers"
@@ -56,6 +55,8 @@ class MatchRating(BaseModel):
     gaps: list[str] = Field(
         default_factory=list, description="At most 1 requirement the CV lacks"
     )
+    # last on purpose: a local model that scores before reasoning answers 0.60
+    score: float = Field(description="Match score between 0.0 and 1.0")
 
 
 def describe_context(context: str) -> str:

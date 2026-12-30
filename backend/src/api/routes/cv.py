@@ -14,7 +14,13 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.agents import build_vector_manager
-from src.api.dependencies import get_db, get_current_user
+from src.api.dependencies import (
+    REUPLOAD_MESSAGE,
+    get_db,
+    get_current_user,
+    needs_reupload,
+    require_llm,
+)
 from src.api.schemas import UploadCVResponse, CVStatusResponse, IngestionStatus
 from src.config.settings import config
 from src.db import User, CVFile
@@ -200,6 +206,15 @@ async def cv_status(
     else:
         ingestion_status = "processing"
 
+    if ingestion_status != "processing" and await needs_reupload(session, user_id_val):
+        return CVStatusResponse(
+            has_cv=True,
+            log=cv_log.lines(user_id_val),
+            filename=filename,
+            ingestion_status="failed",
+            ingestion_error=cv_file.ingestion_error or REUPLOAD_MESSAGE,
+        )
+
     previous = (
         await CVFileRepository.get_latest_ingested(session, user_id_val)
         if ingestion_status == "failed"
@@ -209,6 +224,9 @@ async def cv_status(
     return CVStatusResponse(
         has_cv=True,
         log=cv_log.lines(user_id_val),
+        progress=cv_log.progress(user_id_val)
+        if ingestion_status == "processing"
+        else None,
         previous_filename=Path(previous.file_path).name if previous else None,
         filename=filename,
         ingestion_status=ingestion_status,
@@ -216,7 +234,12 @@ async def cv_status(
     )
 
 
-@router.post("/upload_cv", response_model=UploadCVResponse, status_code=202)
+@router.post(
+    "/upload_cv",
+    response_model=UploadCVResponse,
+    status_code=202,
+    dependencies=[Depends(require_llm)],
+)
 async def upload_cv(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),

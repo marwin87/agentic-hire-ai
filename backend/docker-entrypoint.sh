@@ -11,7 +11,7 @@ echo "Starting AgenticHire AI application..."
 # Validate required environment variables before doing anything else.
 # Fails fast (<1s) with a clear error instead of a 5+ minute health check timeout.
 echo "=== Validating required environment variables ==="
-REQUIRED_VARS=("AGENTIC_HIRE_OPENROUTER_API_KEY" "AGENTIC_HIRE_JWT_SECRET_KEY" "AGENTIC_HIRE_DATABASE_URL")
+REQUIRED_VARS=("AGENTIC_HIRE_JWT_SECRET_KEY" "AGENTIC_HIRE_DATABASE_URL")
 for var in "${REQUIRED_VARS[@]}"; do
     if [ -z "${!var}" ]; then
         echo "ERROR: Required environment variable $var is not set."

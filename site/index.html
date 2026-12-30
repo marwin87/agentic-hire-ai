@@ -118,6 +118,8 @@
       section { padding-top: 96px; scroll-margin-top: 60px; }
       .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
       .cards.four { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .cards.two { grid-template-columns: repeat(2, 1fr); }
+      .card.best { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc), var(--shadow); }
       .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
       .card p { color: var(--mut); font-size: 15px; }
       .step { padding: 0; overflow: hidden; }
@@ -149,7 +151,7 @@
         .cards, .cards.four { grid-template-columns: 1fr 1fr; }
       }
       @media (max-width: 800px) {
-        .feat, .feat.rev, .cards, .cards.four { grid-template-columns: 1fr; }
+        .feat, .feat.rev, .cards, .cards.four, .cards.two { grid-template-columns: 1fr; }
         .feat { gap: 20px; }
         .feat.rev > div { order: 0; }
         section { padding-top: 72px; }
@@ -189,10 +191,10 @@
         <p class="lead">
           <span lang="en"
             >Add your CV and say what you want. Four AI agents search for offers, drop the expired ones, score the
-            rest against your experience and tell you which are worth applying to.</span
+            rest against your experience and tell you which are worth applying to. On local models by default.</span
           ><span lang="pl"
             >Dodajesz CV i piszesz, czego szukasz. Czterech agentów AI wyszukuje oferty, odrzuca wygasłe, ocenia
-            resztę względem Twojego doświadczenia i mówi, na które warto aplikować.</span
+            resztę względem Twojego doświadczenia i mówi, na które warto aplikować. Domyślnie na lokalnych modelach.</span
           >
         </p>
         <div class="cta">
@@ -250,6 +252,32 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="privacy">
+      <h2><span lang="en">Your CV stays with you</span><span lang="pl">Twoje CV zostaje u Ciebie</span></h2>
+      <div class="cards two">
+        <div class="card best">
+          <p class="kick"><span lang="en">Recommended · default</span><span lang="pl">Polecane · domyślne</span></p>
+          <h3>Ollama</h3>
+          <p>
+            <span lang="en">The models run on your machine: your CV is read and matched there, with no API key and no cost per call. Speed depends on your hardware.</span
+            ><span lang="pl">Modele działają na Twoim komputerze: tam CV jest czytane i dopasowywane, bez klucza API i bez opłat za wywołania. Szybkość zależy od sprzętu.</span>
+          </p>
+        </div>
+        <div class="card">
+          <p class="kick"><span lang="en">Optional</span><span lang="pl">Opcjonalnie</span></p>
+          <h3>OpenRouter</h3>
+          <p>
+            <span lang="en">Cloud models, paid per call. <b>Your CV and preferences are sent to external models</b>, so choose it only if you accept that. The app warns you while it is in use.</span
+            ><span lang="pl">Modele w chmurze, płatne za każde wywołanie. <b>Twoje CV i preferencje trafiają do zewnętrznych modeli</b>, więc wybierz tę opcję tylko, jeśli to akceptujesz. Aplikacja o tym ostrzega.</span>
+          </p>
+        </div>
+      </div>
+      <p class="note">
+        <span lang="en">Either way the job boards receive the search query (job title, seniority, city, remote), which may be derived from your CV. The CV itself is not sent to them. Ollama cloud models run outside your machine.</span
+        ><span lang="pl">W obu przypadkach portale z ofertami dostają zapytanie (stanowisko, poziom, miasto, praca zdalna), które może wynikać z CV. Samo CV do nich nie trafia. Modele chmurowe Ollamy działają poza Twoim komputerem.</span>
+      </p>
     </section>
 
     <section id="demo">
@@ -366,7 +394,7 @@
       <h2><span lang="en">How it’s built</span><span lang="pl">Jak to jest zrobione</span></h2>
       <div class="chips">
         <span>LangGraph</span><span>Python 3.13</span><span>FastAPI</span><span>PostgreSQL 17 + pgvector</span
-        ><span>Next.js 16</span><span>React 19</span><span>TypeScript</span><span>OpenRouter</span
+        ><span>Next.js 16</span><span>React 19</span><span>TypeScript</span><span>Ollama</span><span>OpenRouter</span
         ><span>Playwright</span><span>Docker</span><span>GitHub Actions</span>
       </div>
       <div class="flow">

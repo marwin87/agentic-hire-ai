@@ -46,3 +46,26 @@ def test_graph_is_linear(get_factory: Any) -> None:
         ("orchestrator", "tailor"),
         ("tailor", "__end__"),
     }
+
+
+async def test_validate_logs_each_dropped_offer_with_the_reason() -> None:
+    def job(title: str, **fields: object) -> JobOffer:
+        base = {"id": title, "title": title, "company": "Acme", "url": title}
+        return JobOffer.model_validate(base | {"description": "d"} | fields)
+
+    found = [
+        job("Old", valid_through="2000-01-01"),
+        job("Empty", description=None),
+        job("Good"),
+    ]
+    with patch("src.graph.emit") as emit:
+        await validate_and_limit_jobs_node(
+            cast(AgenticHireState, {"found_jobs": found, "max_offers": 5})
+        )
+
+    assert [call.args[1] for call in emit.await_args_list] == [
+        "Checking 3 offer(s)",
+        "Old @ Acme: expired",
+        "Empty @ Acme: no description",
+        "✓ 1 valid, 2 rejected",
+    ]

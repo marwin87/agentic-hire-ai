@@ -76,4 +76,4 @@ Hooks defined in `.pre-commit-config.yaml`:
 ## Commit Guidelines & Deployment
 
 Conventional Commits format required: `type(scope): subject` — e.g. `fix(pre-commit): restore project-specific hooks`. Allowed types: `feat`, `fix`, `chore`, `docs`, `refactor`. One-line subject under 72 characters. Reference the PRD FR number in the body when implementing a functional requirement (e.g. `Implements FR-009`).
-- **Config:** All secrets in `.env` (required keys: `AGENTIC_HIRE_OPENROUTER_API_KEY`, `AGENTIC_HIRE_JWT_SECRET_KEY`, `AGENTIC_HIRE_DATABASE_URL`). Full env list at @CLAUDE.md.
+- **Config:** All secrets in `.env` (required keys: `AGENTIC_HIRE_JWT_SECRET_KEY`, `AGENTIC_HIRE_DATABASE_URL`; `AGENTIC_HIRE_OPENROUTER_API_KEY` only with `AGENTIC_HIRE_LLM_PROVIDER=openrouter`). Full env list at @CLAUDE.md.

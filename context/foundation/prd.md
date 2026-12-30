@@ -25,7 +25,7 @@ AgenticHire AI is a multi-agent job application system built on LangGraph. The c
 - **Execution model**: Single-threaded Streamlit UI or CLI invocation (main.py)
 - **Vector storage**: ChromaDB local instance
 - **User model**: Anonymous, one-user-at-a-time workflow (no multi-tenancy, no session persistence)
-- **External integrations**: OrioSearch (job discovery), OpenRouter (LLM reasoning), Vision LLM (CV parsing)
+- **External integrations**: OrioSearch (job discovery), Ollama (default, local) or OpenRouter (optional, cloud) for LLM reasoning and Vision CV parsing
 - **Agent workflow**: Autonomous end-to-end execution (Scout → Validate → Orchestrate → Tailor)
 
 The system successfully handles job search, CV matching via RAG, and job evaluation. Agent logic is production-grade; infrastructure is fragile — no multi-tenancy, no persistent state across sessions, no access control.
@@ -135,7 +135,7 @@ And: The system parses the CV, generates embeddings, and stores them in pgvector
 
 ### Preserved Integrations
 - Scout agent connection to OrioSearch API (same payload, new destination: Postgres)
-- OpenRouter LLM gateway (same models, same prompts, unchanged reasoning)
+- Model provider: Ollama by default, OpenRouter optional. The 2-minute end-to-end target is not expected to hold on local models on a laptop
 - Vision LLM CV parsing logic (same PDF handling, same embeddings quality)
 - Tailor agent evaluation reasoning (same prompts, now database-backed)
 

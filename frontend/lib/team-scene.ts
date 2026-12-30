@@ -1,4 +1,5 @@
 import { CvStatus } from "@/hooks/useCvUpload";
+import { describeProgress } from "./cv-progress";
 import { lastSpeaker } from "./workflow-events";
 import { NodeName, WorkflowState } from "./workflow-types";
 
@@ -10,6 +11,8 @@ export interface Scene {
   speaker: NodeName;
   say: string;
   actions: [label: string, action: TeamAction][];
+  comments?: string[]; // take turns while the message above stays unchanged
+  busy?: boolean; // the speaker is working right now
 }
 
 const WORKING: Record<NodeName, string> = {
@@ -18,6 +21,46 @@ const WORKING: Record<NodeName, string> = {
   orchestrator: "I’m scoring the live offers against your CV and ranking them.",
   tailor: "Nearly there. I’m writing why each match is worth it, and what’s missing.",
 };
+
+const COMMENTS: Partial<Record<NodeName, string[]>> = {
+  scout: [
+    "Some job boards take their time.",
+    "I read the offers, not just their titles.",
+    "Still looking. Good offers are worth a moment.",
+    "I’m keeping an eye out for duplicates.",
+  ],
+  orchestrator: [
+    "I’m comparing what they ask for with what you bring.",
+    "A careful score beats a quick one.",
+    "Still reading. The requirements matter more than the headline.",
+    "Looking at what matches, and at what is missing.",
+  ],
+  tailor: [
+    "I’m putting it in plain words.",
+    "Strengths first, then the honest gaps.",
+    "Still writing. I want this to be worth your time.",
+    "Checking that what I say holds up against your CV.",
+  ],
+};
+
+// What the agent is on right now, read from its latest log line (see backend/src/agents)
+function liveSay(speaker: NodeName, { log, jobs }: WorkflowState): string {
+  const messages = log.filter((line) => line.node === speaker).map((line) => line.message);
+  if (speaker === "scout") {
+    const search = messages.findLast((message) => message.startsWith("Searching "));
+    if (search) return `I’m searching ${search.slice("Searching ".length)}.`;
+  }
+  const prefix = { orchestrator: "Scoring: ", tailor: "Writing insight for: " } as Partial<
+    Record<NodeName, string>
+  >;
+  const start = prefix[speaker];
+  const offers = start ? messages.filter((message) => message.startsWith(start)) : [];
+  if (!start || !offers.length) return WORKING[speaker];
+  const offer = offers.at(-1)!.slice(start.length).replace(" @ ", " at ");
+  if (speaker === "tailor") return `Writing up ${offer}.`;
+  const live = jobs.filter((job) => job.stage !== "found" && job.stage !== "expired").length;
+  return `Now scoring: ${offer} (${offers.length} of ${Math.max(live, offers.length)}).`;
+}
 
 function cvScene(cv: CvStatus): Scene {
   const speaker = "scout";
@@ -35,7 +78,11 @@ function cvScene(cv: CvStatus): Scene {
       actions: [["Choose CV file", "chooseCv"]],
     };
   }
-  return { speaker, say: "One moment, the team is getting your CV ready.", actions: [] };
+  const say =
+    cv.type === "processing" && cv.progress
+      ? describeProgress(cv.progress).say
+      : "One moment, the team is getting your CV ready.";
+  return { speaker, say, actions: [], busy: true };
 }
 
 /** Who speaks right now, what they say, and which of the app's actions fit the moment. */
@@ -64,7 +111,13 @@ export function teamScene({
       };
     }
     const speaker = lastSpeaker(state) ?? "scout";
-    return { speaker, say: WORKING[speaker], actions: [["Stop search", "stop"]] };
+    return {
+      speaker,
+      say: liveSay(speaker, state),
+      comments: COMMENTS[speaker],
+      busy: true,
+      actions: [["Stop search", "stop"]],
+    };
   }
 
   if (view === "results") {

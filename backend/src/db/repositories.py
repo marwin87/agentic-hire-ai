@@ -101,18 +101,31 @@ class CVEmbeddingRepository:
         user_id: UUID,
         query_embedding: list[float],
         limit: int,
+        embedding_model: str | None = None,
     ) -> list[CVEmbedding]:
         """Search CV embeddings using vector similarity (cosine distance)."""
         # Cast the query embedding to pgvector type for similarity search
         vector_query = cast(query_embedding, Vector(len(query_embedding)))
 
+        statement = select(CVEmbedding).where(CVEmbedding.user_id == user_id)
+        if embedding_model is not None:
+            statement = statement.where(CVEmbedding.embedding_model == embedding_model)
         result = await session.execute(
-            select(CVEmbedding)
-            .where(CVEmbedding.user_id == user_id)
-            .order_by(CVEmbedding.embedding.cosine_distance(vector_query))  # type: ignore[attr-defined]
-            .limit(limit)
+            statement.order_by(
+                CVEmbedding.embedding.cosine_distance(vector_query)  # type: ignore[attr-defined]
+            ).limit(limit)
         )
         return list(result.scalars().all())
+
+    @staticmethod
+    async def has_other_model(session: AsyncSession, user_id: UUID, model: str) -> bool:
+        """True if the user's CV was embedded by a different model."""
+        result = await session.execute(
+            select(CVEmbedding.id)
+            .where(CVEmbedding.user_id == user_id, CVEmbedding.embedding_model != model)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
 
     @staticmethod
     async def delete_by_user(session: AsyncSession, user_id: UUID) -> None:

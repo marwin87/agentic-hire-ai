@@ -136,7 +136,7 @@ test("Back and Edit preferences are not underlined and line up with the text", a
 });
 
 test("the activity log is there on every step, even before anything happens", async ({ page }) => {
-  const log = page.getByText("Activity log", { exact: true });
+  const log = page.getByText("Team activity log", { exact: true });
   await expect(log).toBeVisible();
   await page.getByRole("button", { name: /continue to preferences/i }).click();
   await expect(log).toBeVisible();

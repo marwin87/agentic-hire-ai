@@ -44,7 +44,6 @@ async def test_workflow_error_does_not_leak_exception_in_response() -> None:
     try:
         with (
             patch("src.api.main.init_db", new_callable=AsyncMock),
-            patch("src.api.main.get_agent_factory", return_value=MagicMock()),
             patch(
                 "src.api.routes.workflows.AgentFactory",
                 **{
@@ -135,7 +134,6 @@ async def test_startup_log_does_not_contain_database_password() -> None:
     try:
         with (
             patch("src.api.main.init_db", new_callable=AsyncMock),
-            patch("src.api.main.get_agent_factory", return_value=MagicMock()),
         ):
             async with AsyncClient(
                 transport=ASGITransport(app=app), base_url="http://test"

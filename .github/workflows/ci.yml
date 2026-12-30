@@ -108,6 +108,8 @@ jobs:
     env:
       # e2e tests seed and clean up data through /api/internal
       AGENTIC_HIRE_DEBUG_MODE: "true"
+      # no Ollama on the runner; the dummy key from the top of this file is enough
+      AGENTIC_HIRE_LLM_PROVIDER: openrouter
     needs:
       - python
       - frontend

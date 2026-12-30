@@ -4,6 +4,68 @@ import { AGENTS } from "@/lib/agent-config";
 import { agentStatus, Scene, TeamAction } from "@/lib/team-scene";
 import { NodeName, WorkflowState } from "@/lib/workflow-types";
 
+const COMMENT_EVERY_MS = 20_000;
+const MIN_SHOWN_MS = 5_000;
+
+/**
+ * Holds each message of a working team long enough to read. Events come in bursts, so
+ * the newest one of every agent waits its turn. Anything else shows at once.
+ */
+function useSteadyScene(scene: Scene): Scene {
+  const [held, setHeld] = useState(scene);
+  const waiting = useRef<Scene[]>([]);
+  const since = useRef(0);
+
+  // no dependencies: each render recomputes what is left of the current message's time
+  useEffect(() => {
+    if (!scene.busy) {
+      waiting.current = [];
+      since.current = 0;
+      if (!held.busy) return;
+      const reset = setTimeout(() => setHeld(scene));
+      return () => clearTimeout(reset);
+    }
+    const index = waiting.current.findIndex((queued) => queued.speaker === scene.speaker);
+    if (scene.say !== held.say) {
+      if (index < 0) waiting.current.push(scene);
+      else waiting.current[index] = scene;
+    }
+    // a queued copy of what is already on screen would take a turn of its own
+    waiting.current = waiting.current.filter((queued) => queued.say !== held.say);
+    if (!waiting.current.length) return;
+    const timer = setTimeout(
+      () => {
+        since.current = Date.now();
+        setHeld(waiting.current.shift()!);
+      },
+      Math.max(since.current + MIN_SHOWN_MS - Date.now(), 0),
+    );
+    return () => clearTimeout(timer);
+  });
+
+  return scene.busy && held.busy ? held : scene;
+}
+
+/** The scene's message; while it does not change, the agent's comments take turns. */
+function useChatter({ say, comments }: Scene): string {
+  // total keeps counting across messages, so the next step does not repeat a comment
+  const [quiet, setQuiet] = useState({ say: "", turns: 0, total: 0 });
+  useEffect(() => {
+    if (!comments) return;
+    const timer = setInterval(
+      () =>
+        setQuiet((last) => ({
+          say,
+          turns: last.say === say ? last.turns + 1 : 1,
+          total: last.total + 1,
+        })),
+      COMMENT_EVERY_MS,
+    );
+    return () => clearInterval(timer);
+  }, [say, comments]);
+  return comments && quiet.say === say ? comments[(quiet.total - 1) % comments.length] : say;
+}
+
 const find = <Element extends HTMLElement>(selector: string) =>
   document.querySelector<Element>(`#workspace ${selector}`);
 
@@ -30,19 +92,23 @@ function showThreshold() {
 /** The four agents, the one message among them, and what the team has finished. */
 export default function TeamCenter({
   state,
-  scene,
+  scene: live,
   actions,
 }: {
   state: WorkflowState;
   scene: Scene;
   actions: Record<"stop" | "retry" | "back" | "change", () => void>;
 }) {
-  const [chosen, setChosen] = useState<NodeName | null>(null);
+  const scene = useSteadyScene(live);
+  const [picked, setChosen] = useState<NodeName | null>(null);
+  // the description of a working agent would hide what it is doing
+  const chosen = scene.busy && picked === scene.speaker ? null : picked;
   const shown = AGENTS.find((agent) => agent.node === (chosen ?? scene.speaker))!;
   const pointed = AGENTS.indexOf(shown);
+  const chatter = useChatter(scene);
   const say = chosen
     ? `${shown.does} Right now: ${agentStatus(chosen, scene.speaker, state).toLowerCase()}.`
-    : scene.say;
+    : chatter;
 
   // the handoff: a dot travels from whoever spoke to whoever speaks now
   const dot = useRef<HTMLSpanElement>(null);
@@ -105,6 +171,8 @@ export default function TeamCenter({
         <span className="handoff" ref={dot} aria-hidden="true" />
       </div>
       <div className="says-team" style={{ "--speaker": pointed } as React.CSSProperties}>
+        {/* a new message remounts it, which replays the pulse */}
+        <span className="ping" key={say} aria-hidden="true" />
         <span className="portrait" data-agent={shown.label} aria-hidden="true">
           <Image src={shown.figure} alt="" width={555} height={740} unoptimized />
         </span>
