@@ -183,9 +183,6 @@ Update `AppConfig` fields in `src/config/settings.py`:
 - Tailor uses higher-temperature model (0.7) for creative output
 - Vision uses high-capability model for PDF OCR
 
-### Adding LangFuse Tracing
-API keys for LangFuse already in `.env` (LANGFUSE_*). Hook into LangChain callbacks for observability (currently not integrated in code).
-
 ## Linting & Code Style
 
 **Ruff** (format + lint) runs as pre-commit hooks (`.pre-commit-config.yaml`, see AGENTS.md). Manually:

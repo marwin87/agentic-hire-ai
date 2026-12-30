@@ -71,7 +71,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Data:** Present (ChromaDB) — Vector store at `src/tools/vectordb.py` (CVVectorManager); ChromaDB persisted to `/data/chroma_db`. No PostgreSQL/pgvector yet.
 - **Auth:** **Absent** — No auth provider, JWT, sessions, or middleware. System is completely anonymous.
 - **Deploy / Infra:** Present — Multi-stage Dockerfile (Python 3.13), Docker Compose with Streamlit service, health checks. No CI/CD workflows.
-- **Observability:** Partial — Loguru logging configured; LangFuse credentials in `.env` but tracing not active. No Sentry/Datadog/OTEL.
+- **Observability:** Partial — Loguru logging configured
 
 ## Foundations
 
