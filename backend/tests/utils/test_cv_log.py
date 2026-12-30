@@ -52,3 +52,49 @@ def test_retrieved_fragments_are_described_by_count_and_section() -> None:
     context = "## Skills\nPython\n---\n### Developer at X\n---\n## Education\nMSc"
     assert describe_context(context) == "Retrieved 3 CV fragments (Skills, Education)"
     assert describe_context("") == "No CV context found, scoring the offer alone"
+
+
+def test_progress_follows_the_stages() -> None:
+    user_id = uuid4()
+    assert cv_log.progress(user_id) is None
+
+    cv_log.start(user_id, "Received your PDF file")
+    cv_log.set_stage(user_id, "checking", pages_total=3)
+    cv_log.set_stage(user_id, "reading")
+    cv_log.page_done(user_id)
+    progress = cv_log.progress(user_id)
+
+    assert progress is not None
+    assert (progress["stage"], progress["pages_done"], progress["pages_total"]) == (
+        "reading",
+        1,
+        3,
+    )
+    assert progress["elapsed_seconds"] >= 0
+
+
+def test_a_new_upload_starts_the_progress_over() -> None:
+    user_id = uuid4()
+    cv_log.start(user_id, "first")
+    cv_log.set_stage(user_id, "saving", pages_total=2)
+
+    cv_log.start(user_id, "second")
+
+    progress = cv_log.progress(user_id)
+    assert progress is not None
+    assert (progress["stage"], progress["pages_total"]) == ("checking", 0)
+
+
+def test_stage_seconds_restart_with_every_step() -> None:
+    user_id = uuid4()
+    with patch("src.utils.cv_log.time.monotonic", return_value=100.0):
+        cv_log.start(user_id, "Received your PDF file")
+        cv_log.set_stage(user_id, "reading", pages_total=2)
+    with patch("src.utils.cv_log.time.monotonic", return_value=170.0):
+        waiting = cv_log.progress(user_id)
+        cv_log.page_done(user_id)
+        after_page = cv_log.progress(user_id)
+
+    assert waiting is not None and after_page is not None
+    assert (waiting["stage_seconds"], after_page["stage_seconds"]) == (70, 0)
+    assert after_page["elapsed_seconds"] == 70

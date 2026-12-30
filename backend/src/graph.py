@@ -41,7 +41,9 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
     today = date.today().isoformat()
     valid_jobs: list[JobOffer] = []
     rejected_jobs: list[JobOffer] = []
-    for job in state.get("found_jobs", []):
+    found_jobs = state.get("found_jobs", [])
+    await emit(NodeName.VALIDATE, f"Checking {len(found_jobs)} offer(s)")
+    for job in found_jobs:
         if len(valid_jobs) >= max_offers:
             break
         expired = job.valid_through is not None and job.valid_through[:10] < today
@@ -51,6 +53,8 @@ async def validate_and_limit_jobs_node(state: AgenticHireState) -> dict[str, Any
         else:
             rejected_jobs.append(job)
             await emit_job(NodeName.VALIDATE, job, "expired")
+            reason = "expired" if expired else "no description"
+            await emit(NodeName.VALIDATE, f"{job.title} @ {job.company}: {reason}")
 
     await emit(
         NodeName.VALIDATE, f"✓ {len(valid_jobs)} valid, {len(rejected_jobs)} rejected"

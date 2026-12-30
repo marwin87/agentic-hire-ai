@@ -4,6 +4,7 @@ These tests don't invoke any LLM — they assert that the named constants exist
 and contain the sections that make prompts consistent and testable.
 """
 
+from src.agents.orchestrator import MatchRating
 from src.agents.orchestrator import _MATCH_PROMPT_TEMPLATE
 from src.agents.tailor import _EVALUATION_PROMPT_TEMPLATE, _ADVISOR_SYSTEM_PROMPT
 
@@ -64,3 +65,8 @@ def test_evaluation_prompt_has_placeholders() -> None:
 
 def test_advisor_system_prompt_is_non_empty() -> None:
     assert len(_ADVISOR_SYSTEM_PROMPT.strip()) > 0
+
+
+def test_score_comes_after_the_reasoning() -> None:
+    """With the score first, a local model gave every offer 0.60."""
+    assert list(MatchRating.model_fields) == ["reasoning", "strengths", "gaps", "score"]

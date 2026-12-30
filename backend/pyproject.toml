@@ -30,6 +30,7 @@ dependencies = [
     "passlib[argon2]>=1.7.4",
     "sqlalchemy[asyncio]>=2.0.25",
     "uvicorn[standard]>=0.32.0",
+    "langchain-ollama>=1.2,<2",
 ]
 
 [tool.pytest.ini_options]

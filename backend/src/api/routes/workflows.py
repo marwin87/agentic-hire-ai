@@ -13,7 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.agents import AgentFactory
 from src.agents.scout import ScoutError
-from src.api.dependencies import get_current_user, get_db
+from src.api.dependencies import (
+    get_current_user,
+    get_db,
+    require_current_cv,
+    require_llm,
+)
 from src.api.schemas import (
     OrchestrateRequest,
     OrchestrateResponse,
@@ -64,7 +69,10 @@ def _failed_response(status: str) -> OrchestrateResponse:
     )
 
 
-@router.post("/workflows/search-jobs")
+@router.post(
+    "/workflows/search-jobs",
+    dependencies=[Depends(require_llm), Depends(require_current_cv)],
+)
 async def search_jobs_workflow(
     request: OrchestrateRequest,
     user: User = Depends(get_current_user),
@@ -243,7 +251,10 @@ async def _stream_events(
             await asyncio.shield(task)
 
 
-@router.post("/workflows/search-jobs/stream")
+@router.post(
+    "/workflows/search-jobs/stream",
+    dependencies=[Depends(require_llm), Depends(require_current_cv)],
+)
 async def search_jobs_stream(
     request: OrchestrateRequest,
     user: User = Depends(get_current_user),

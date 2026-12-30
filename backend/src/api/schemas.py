@@ -5,6 +5,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 
 from src.config.settings import config
+from src.utils.cv_log import CvProgress
 
 
 # Auth endpoints schemas
@@ -80,6 +81,9 @@ class CVStatusResponse(BaseModel):
     )
     log: list[dict[str, int | str]] = Field(
         default_factory=list, description="Progress lines of the latest ingestion"
+    )
+    progress: CvProgress | None = Field(
+        default=None, description="Stage of the ingestion while it is processing"
     )
 
 

@@ -6,6 +6,25 @@
 
 An AI-powered agent system that autonomously searches, validates, evaluates, and tailors job applications using a multi-agent LangGraph architecture combined with RAG and Vision-based CV understanding.
 
+## Your CV stays with you
+
+A CV holds your name, contact details and work history. AgenticHire AI runs on **local models through [Ollama](https://ollama.com/) by default, and that is what we recommend**: the CV is read, embedded and matched on your own machine, with no API key and no cost per call.
+
+| | **Ollama (recommended)** | **OpenRouter (optional)** |
+|---|---|---|
+| Your CV and preferences | processed on the machine that runs Ollama | **sent to external models** |
+| Cost | free | paid per call |
+| Speed | depends on your hardware | fast on any machine |
+
+Choose OpenRouter only if you are comfortable sending your document to an external LLM. The app says so in a warning on every dashboard page while it is in use.
+
+What still leaves your machine with Ollama:
+
+- **The job search itself.** The portals receive the search query (job title, seniority, city, remote). If your request names no job, the title comes from your CV. The CV is not sent.
+- **Ollama cloud models** (`…-cloud`, `…:cloud`) run outside your machine. The app treats them as external and warns you.
+
+---
+
 ## Preview
 
 <table>
@@ -58,7 +77,7 @@ An AI-powered agent system that autonomously searches, validates, evaluates, and
 | **Backend API** | FastAPI (async, JWT auth) |
 | **Frontend** | Next.js 16 (App Router, TypeScript) |
 | **Database** | PostgreSQL 17 + pgvector |
-| **LLMs / Vision** | OpenRouter (OpenAI, Google, Anthropic models) |
+| **LLMs / Vision** | Ollama (local, default) or OpenRouter (cloud) |
 | **RAG** | pgvector embeddings stored in PostgreSQL |
 | **CV Parsing** | pdf2image + Vision LLM OCR (PDF) · python-docx text extraction (DOCX) |
 | **Dependency Management** | uv (Python), npm (Node.js) |
@@ -99,7 +118,10 @@ Full-featured web interface with:
 - CV upload (PDF or DOCX) with persistence across sessions
 - Search screen: a three-step guided form (CV, preferences, selectivity) led by the four agents: who is speaking, what to do next and what the team has finished
 - Results grouped by match, with matching and missing skills and the Tailor's explanation for each recommendation
-- Activity log with per-agent filtering and copy; results restored on navigation and reload
+- Live progress: the agents say what they are working on, and reading a CV shows a progress bar page by page
+- Team activity log: every step grouped by agent with its duration, filters including warnings, and copy
+- About page with the model provider, the models in use and the Ollama connection status
+- Results restored on navigation and reload
 - CV upload, search criteria, and score threshold lock while a workflow is running; a run can be stopped
 - Light and dark themes, switchable from the nav bar and persisted per session
 - Configurable score threshold per search
@@ -172,6 +194,11 @@ agentic-hire-ai/
 │   │   │   ├── scout.py            # Job discovery agent
 │   │   │   ├── orchestrator.py     # Scoring/matching agent
 │   │   │   └── tailor.py           # Evaluation generation agent
+│   │   ├── llm/                    # one strategy per model provider
+│   │   │   ├── __init__.py         # get_provider(), llm_status()
+│   │   │   ├── base.py             # LLMProvider interface
+│   │   │   ├── ollama.py           # Local models (default)
+│   │   │   └── openrouter.py       # Cloud models (optional)
 │   │   ├── tools/
 │   │   │   ├── portals.py          # Job portal adapters (JSON-LD)
 │   │   │   └── vectordb.py         # CVVectorManager (PDF→embeddings→pgvector)
@@ -184,6 +211,7 @@ agentic-hire-ai/
 │   │   │       ├── cv.py           # /api/upload_cv, /api/cv/status
 │   │   │       ├── workflows.py    # /api/workflows/search-jobs[/stream] (SSE)
 │   │   │       ├── jobs.py         # /api/jobs (list, delete)
+│   │   │       ├── llm.py          # /api/llm/status
 │   │   │       └── testing.py      # /api/internal (internal test endpoints)
 │   │   ├── auth/
 │   │   │   └── utils.py            # JWT helpers
@@ -198,10 +226,12 @@ agentic-hire-ai/
 │   │   │   └── state.py            # AgenticHireState TypedDict + JobOffer model
 │   │   ├── config/
 │   │   │   ├── settings.py         # AppConfig via pydantic-settings
+│   │   │   ├── _auth.py, _db.py, _llm.py, _scraper.py  # Settings by area
 │   │   │   └── logging.py          # loguru setup
 │   │   ├── utils/
-│   │   │   ├── cv_log.py           # CV logging helpers
-│   │   │   └── progress.py         # Progress tracking utilities
+│   │   │   ├── cv_log.py           # CV ingestion log and progress
+│   │   │   ├── hashing.py          # File hashes (skip re-reading the same CV)
+│   │   │   └── progress.py         # Live agent events for the UI
 │   │   └── graph.py                # LangGraph definition and validation node
 │   ├── tests/                  # pytest; mirrors src/, plus integration/
 │   ├── scripts/                # Demo data seeding, live portal check
@@ -212,14 +242,15 @@ agentic-hire-ai/
 │   └── pyproject.toml
 ├── frontend/                   # Next.js 16 App Router
 │   ├── app/
-│   │   ├── dashboard/          # Search page, jobs history
+│   │   ├── dashboard/          # Search page, jobs history, About
 │   │   ├── login/              # Auth pages
 │   │   ├── signup/
 │   │   └── api/                # Proxy route handlers
-│   ├── context/                # ThemeProvider (Light/Dark), WorkflowStateProvider
-│   ├── lib/                    # agent-config, workflow-types, workflow-events, criteria, api helpers
-│   ├── components/             # UI components (search/ page, NavLinks, ThemeToggle, UserMenu)
+│   ├── context/                # Theme, workflow state and model status providers
+│   ├── lib/                    # agent config, team messages, CV progress, log grouping, API helpers
+│   ├── components/             # UI components (search/ page, LlmGate, NavLinks, ThemeToggle, UserMenu)
 │   ├── hooks/                  # useWorkflowStream, useCvUpload
+│   ├── tests/                  # Playwright: UI (mocked API) and e2e
 │   └── Dockerfile
 ├── scripts/                    # Screenshots, demo video, demo stack
 ├── site/                       # GitHub Pages project page
@@ -236,13 +267,27 @@ agentic-hire-ai/
 
 Before running the application, you need to set up the following external services:
 
-### 1. OpenRouter (required)
+### 1. A model provider (required)
 
-AgenticHire uses [OpenRouter](https://openrouter.ai/) to access LLMs (GPT-4o, Gemini, etc.) for job matching, CV parsing, and agent reasoning.
+**Ollama (default, recommended)**: models run on your machine, so your CV is not sent to an external model (see [Your CV stays with you](#your-cv-stays-with-you)). Install [Ollama](https://ollama.com/) (the desktop app is enough, keep it running), then pull the two models (about 8 GB):
 
-1. Create a free account at [openrouter.ai](https://openrouter.ai/)
-2. Generate an API key under **Keys** in your dashboard
-3. Set it as `AGENTIC_HIRE_OPENROUTER_API_KEY` in your `.env`
+```bash
+ollama pull qwen3.5:9b
+ollama pull bge-m3
+```
+
+On a 16 GB Apple M1 laptop, reading a 3-page PDF CV takes about 4.5 minutes (once per file) and a search with 3 offers about 2.5 minutes, so set `AGENTIC_HIRE_MAX_VALID_OFFERS=3`. A stronger machine can use more offers or a larger model.
+
+**OpenRouter (optional)**: cloud models, paid per call. **Your CV and search preferences are sent to external models**, so use it only if you accept that. Get a key at [openrouter.ai](https://openrouter.ai/) and set in `.env`:
+
+```
+AGENTIC_HIRE_LLM_PROVIDER=openrouter
+AGENTIC_HIRE_OPENROUTER_API_KEY=sk-or-v1-...
+```
+
+Embeddings of different models cannot be compared: after switching the provider, upload your CV again. While the provider is not usable, the web UI says why and blocks search. The About page (user menu) lists the models in use and whether Ollama is connected.
+
+With Docker, Ollama still runs on the host; the API reaches it at `host.docker.internal:11434` (override with `DOCKER_OLLAMA_BASE_URL`). On Linux, Ollama listens only on 127.0.0.1 by default: start it with `OLLAMA_HOST=0.0.0.0` so the container can reach it.
 
 ### 2. JWT Secret (required)
 
@@ -265,7 +310,7 @@ Requires Docker Desktop. All services (PostgreSQL, API, frontend) start together
 ```bash
 # 1. Copy and fill in required env vars
 cp .env.example .env
-# Edit .env: set AGENTIC_HIRE_OPENROUTER_API_KEY and AGENTIC_HIRE_JWT_SECRET_KEY
+# Edit .env: set AGENTIC_HIRE_JWT_SECRET_KEY (and the provider, if not Ollama)
 
 # 2. Start everything
 docker compose up
@@ -325,7 +370,6 @@ Every setting, with its default, is listed in [`.env.example`](.env.example). Do
 
 | Variable | Description |
 |---|---|
-| `AGENTIC_HIRE_OPENROUTER_API_KEY` | API key for LLM access via OpenRouter |
 | `AGENTIC_HIRE_JWT_SECRET_KEY` | JWT signing secret (generate: `python -c 'import secrets; print(secrets.token_urlsafe(32))'`) |
 | `AGENTIC_HIRE_DATABASE_URL` | PostgreSQL connection string (`postgresql+asyncpg://...`) |
 
@@ -333,6 +377,8 @@ Every setting, with its default, is listed in [`.env.example`](.env.example). Do
 
 | Variable | Default | Description |
 |---|---|---|
+| `AGENTIC_HIRE_LLM_PROVIDER` | `ollama` | `ollama` (local, recommended) or `openrouter` (sends your CV to external models) |
+| `AGENTIC_HIRE_OPENROUTER_API_KEY` | empty | Needed for `openrouter` |
 | `AGENTIC_HIRE_CORS_ALLOWED_ORIGINS` | `["http://localhost:3000","http://localhost:8000"]` | Browser origins allowed to call the API (JSON array) |
 | `AGENTIC_HIRE_MAX_VALID_OFFERS` | `10` | Target number of jobs per workflow run |
 | `AGENTIC_HIRE_PREFERRED_JOB_PORTALS` | `["pracuj","nofluffjobs","justjoin"]` | Job portals to search (JSON array) |

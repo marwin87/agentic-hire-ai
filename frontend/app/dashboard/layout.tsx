@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
 import UserMenu from "@/components/UserMenu";
 import NavLinks from "@/components/NavLinks";
+import LlmGate from "@/components/LlmGate";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ToastProvider } from "@/components/Toasts";
+import { LlmStatusProvider } from "@/context/llm-status";
 import { WorkflowStateProvider } from "@/context/workflow-state";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/api";
 
@@ -42,7 +44,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <UserMenu email={email} />
           </nav>
         </header>
-        <ViewTransition>{children}</ViewTransition>
+        <LlmStatusProvider>
+          <LlmGate>
+            <ViewTransition>{children}</ViewTransition>
+          </LlmGate>
+        </LlmStatusProvider>
         <nav className="tabbar" aria-label="Main, mobile">
           <NavLinks />
         </nav>

@@ -89,14 +89,19 @@ def demo_events() -> list[dict[str, Any]]:
     log("scout", "✓ Found 4 job offer(s)")
     complete("scout")
 
+    log("validate_jobs", "Checking 4 offer(s)")
     for index in (1, 2, 3, 4):
         offer("validate_jobs", index, "active" if index in (1, 2) else "expired")
+        if index > 2:
+            title, company, _ = JOBS[index]
+            log("validate_jobs", f"{title} @ {company}: expired")
     log("validate_jobs", "✓ 2 valid, 2 rejected")
     complete("validate_jobs")
 
     for index in (1, 2):
         title, company, score = JOBS[index]
         log("orchestrator", f"Scoring: {title} @ {company}")
+        log("orchestrator", "Retrieved 4 CV fragments (Experience, Skills)")
         offer("orchestrator", index, "scored", score=score, shortlisted=True)
         log("orchestrator", f"→ {round(score * 100)}% match ✅")
     complete("orchestrator")
@@ -155,6 +160,23 @@ def mock_api(page: Page, state: dict[str, bool]) -> None:
 
     jobs = [job(index) for index in range(len(JOBS))]
     page.route("**/api/cv/status", cv_status)
+    page.route(
+        "**/api/llm/status",
+        lambda route: route.fulfill(
+            json={
+                "provider": "ollama",
+                "ready": True,
+                "external": False,
+                "models": {
+                    "scout": "qwen3.5:9b",
+                    "orchestrator": "qwen3.5:9b",
+                    "tailor": "qwen3.5:9b",
+                    "vision": "qwen3.5:9b",
+                    "embeddings": "bge-m3",
+                },
+            }
+        ),
+    )
     page.route(
         "**/api/jobs?*",
         lambda route: route.fulfill(

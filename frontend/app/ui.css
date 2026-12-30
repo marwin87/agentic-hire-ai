@@ -1,5 +1,7 @@
 /* Taken from the approved guided-search mockup; names map to the theme tokens */
 :root {
+  /* scrollbars in the theme colours, light and dark (inherited by every scroll box) */
+  scrollbar-color: color-mix(in srgb, var(--color-muted) 45%, transparent) transparent;
   --bg: var(--color-background);
   --panel: var(--color-surface);
   --panel-2: var(--color-surface-alt);
@@ -887,9 +889,97 @@ header.top::before {
   margin-top: 16px;
   padding: 14px 20px;
 }
-.log summary {
+.log > summary {
   cursor: pointer;
-  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.log > summary::before,
+.log .turn > summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+.log[open] > summary::before,
+.log .turn[open] > summary::before {
+  content: "▾";
+}
+/* one line: a long last message is cut with an ellipsis, the total stays */
+.log > summary .sum {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.log > summary .last {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.log .chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 12px;
+  background: var(--panel-2);
+}
+.log .chip.warn {
+  border-color: transparent;
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.log .chip.ok {
+  border-color: transparent;
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.log [data-node] {
+  --node: var(--muted);
+}
+.log [data-node="scout"] {
+  --node: #2f80ed;
+}
+.log [data-node="validate_jobs"] {
+  --node: #8b5cf6;
+}
+.log [data-node="orchestrator"] {
+  --node: #d97706;
+}
+.log [data-node="tailor"] {
+  --node: #0f9d74;
+}
+.log .timeline {
+  display: flex;
+  height: 8px;
+  margin: 14px 0 6px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.log .timeline i {
+  flex-basis: 0;
+  background: var(--node);
+}
+.log .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.log .legend li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: var(--node);
 }
 .log .tools {
   display: flex;
@@ -907,34 +997,59 @@ header.top::before {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.log .tools .copy {
+.log .tools .end {
   margin-left: auto;
 }
-.log ol {
-  list-style: none;
-  padding: 0;
-  height: 240px;
+.log .scroll {
+  height: 360px;
   overflow: auto;
+  scrollbar-width: thin;
+  padding-right: 6px;
   font:
-    12.5px/1.6 var(--font-plex),
+    12.5px/1.7 var(--font-plex),
     monospace;
 }
-.log li {
-  display: grid;
-  grid-template-columns: 48px 110px 1fr;
-  gap: 10px;
-  padding: 2px 4px;
+.log .turn {
+  margin: 4px 0;
 }
-.log li span {
+.log .turn > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--node);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.log .turn .dur {
+  margin-left: auto;
+  color: var(--muted);
+}
+.log .turn ol {
+  list-style: none;
+  padding: 4px 0 6px 11px;
+}
+.log .turn li {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 12px;
+  padding: 1px 8px;
+}
+.log .turn time {
+  color: var(--muted);
+}
+.log .turn li > time + span {
   overflow-wrap: anywhere;
 }
-@media (max-width: 640px) {
-  .log li {
-    grid-template-columns: 44px 1fr;
-  }
-  .log li span {
-    grid-column: 1 / -1;
-  }
+.log .turn li.detail > time + span {
+  padding-left: 16px;
+  color: var(--muted);
+}
+.log .turn li.warn {
+  border-radius: 6px;
+  color: var(--warn);
+  background: var(--warn-soft);
 }
 
 /* offers arriving during a search */
@@ -960,9 +1075,30 @@ header.top::before {
 
 /* native indeterminate bar while the CV is processed */
 progress.bar {
+  appearance: none;
   width: 100%;
   border: 0;
-  accent-color: var(--accent);
+}
+progress.bar::-webkit-progress-bar {
+  background: var(--line);
+}
+progress.bar::-webkit-progress-value {
+  background: var(--accent);
+  transition: width 0.3s;
+}
+progress.bar::-moz-progress-bar {
+  background: var(--accent);
+}
+/* one page can take a minute: the pulse shows that work goes on */
+@media (prefers-reduced-motion: no-preference) {
+  progress.bar::-webkit-progress-value {
+    animation: bar-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes bar-pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 /* Tailwind preflight resets heading weight */
@@ -1144,7 +1280,8 @@ label.btn:focus-within {
 }
 .center h2,
 .activity h3,
-.says-team b {
+.says-team b,
+.log > summary .title {
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1480,5 +1617,62 @@ label.btn:focus-within {
     min-height: 0;
     max-height: 110px;
     margin-top: 10px;
+  }
+}
+
+.llm-banner {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.llm-banner.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.llm-banner.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.llm-blocked {
+  opacity: 0.4;
+}
+
+.about {
+  margin-block: 24px;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.about h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.about p {
+  margin-block: 10px;
+}
+.about th,
+.about td {
+  padding: 6px 16px 6px 0;
+  text-align: left;
+}
+
+/* draws the eye to a new message in the bubble */
+.says-team .ping {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .says-team .ping {
+    animation: ping 0.9s ease-out 2;
+  }
+}
+@keyframes ping {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 12px transparent;
   }
 }

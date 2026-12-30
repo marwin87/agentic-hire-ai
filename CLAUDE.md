@@ -51,8 +51,7 @@ All settings in `backend/src/config/settings.py` (class `AppConfig`). Override v
 
 **Environment Variables**: Copy `.env.example` to `.env` and populate with your API keys and configuration.
 
-**Required .env keys**:
-- `AGENTIC_HIRE_OPENROUTER_API_KEY`: API key for model access
+**Model provider**: `AGENTIC_HIRE_LLM_PROVIDER` is `ollama` (default, local) or `openrouter`. `AGENTIC_HIRE_OPENROUTER_API_KEY` is needed only for `openrouter`. The API starts without a usable provider and reports it at `GET /api/llm/status`.
 
 **Key config fields**:
 - `max_valid_offers`: Target number of jobs to process (default: 10)
@@ -108,7 +107,7 @@ The `AgenticHireState` is a TypedDict that flows through all LangGraph nodes. Ke
 
 ### Agents (src/agents/)
 
-**AgentFactory** (agents.py): Central factory pattern for consistent LLM/tool initialization. All agents share OpenRouter base_url and api_key. Returns singleton-like instances via `get_agent_factory()`.
+**AgentFactory** (agents.py): Central factory pattern for consistent LLM/tool initialization. Models come from the provider strategy in `src/llm/` (`get_provider().chat_model(role)`). Returns singleton-like instances via `get_agent_factory()`.
 
 **ScoutAgent** (scout.py):
 - One structured LLM call produces a `SearchQuery` (keyword, seniority, remote, city)
@@ -177,11 +176,10 @@ Orchestrator always calls `CVVectorManager.get_context_async()` before invoking 
 Edit prompt strings in agent `__call__` methods (e.g., `_PLAN_PROMPT` in `scout.py`). Use system + human message pattern with `langchain_core.messages`.
 
 ### Changing Model Selection
-Update `AppConfig` fields in `src/config/settings.py`:
-- Scout uses fast/cheap model (google/gemini-3-flash) for its one planning call
-- Orchestrator uses balanced model (openai/gpt-4o-mini)
-- Tailor uses higher-temperature model (0.7) for creative output
-- Vision uses high-capability model for PDF OCR
+Settings are in `src/config/_llm.py`; each provider in `src/llm/` reads its own.
+- Ollama: `ollama_chat_model_name` (Scout, Orchestrator, Tailor), `ollama_vision_model_name`, `ollama_embedding_model_name`
+- OpenRouter: `scout_model_name`, `orchestrator_model_name`, `tailor_model_name`, `vision_model_name`, `embedded_model_name`
+- `MatchRating.score` stays the last field: a local model that scores before reasoning answers 0.60 to everything
 
 ## Linting & Code Style
 

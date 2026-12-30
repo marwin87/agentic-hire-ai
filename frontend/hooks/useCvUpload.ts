@@ -7,13 +7,14 @@ import {
   MAX_CV_BYTES,
   MAX_CV_MEGABYTES,
 } from "@/lib/cv-upload";
+import { CvProgress } from "@/lib/cv-progress";
 import { LogLine } from "@/lib/workflow-types";
 
 export type CvStatus =
   | { type: "idle" }
   | { type: "checking" }
   | { type: "uploading" }
-  | { type: "processing"; filename: string }
+  | { type: "processing"; filename: string; progress?: CvProgress }
   | { type: "success"; filename: string; warning?: string }
   | { type: "error"; message: string };
 
@@ -59,6 +60,8 @@ export function useCvUpload() {
         } else if (data.ingestion_status === "failed") {
           stopPolling();
           setStatus(failedStatus(data));
+        } else {
+          setStatus({ type: "processing", filename, progress: data.progress ?? undefined });
         }
       } catch {
         /* network blip — keep polling */
@@ -77,7 +80,7 @@ export function useCvUpload() {
         } else if (data.ingestion_status === "completed") {
           setStatus({ type: "success", filename: data.filename ?? "resume" });
         } else if (data.ingestion_status === "failed") {
-          setStatus(data.previous_filename ? failedStatus(data) : { type: "idle" });
+          setStatus(failedStatus(data));
         } else {
           // still processing from a previous session
           const filename = data.filename ?? "resume";

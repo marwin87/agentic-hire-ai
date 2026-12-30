@@ -14,7 +14,6 @@ async def test_startup_applies_logging_settings() -> None:
         patch("src.api.main.setup_logging") as setup,
         patch("src.api.main.init_db", new=AsyncMock()),
         patch("src.api.main.close_db", new=AsyncMock()),
-        patch("src.api.main.get_agent_factory"),
         patch.object(config, "log_level", "WARNING"),
         patch.object(config, "json_logs", True),
     ):

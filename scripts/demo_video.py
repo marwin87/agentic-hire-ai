@@ -11,7 +11,9 @@ leaves build/demo/fail.png.
 
 import subprocess
 import tempfile
+import time
 from pathlib import Path
+from typing import Any
 
 import imageio_ffmpeg  # type: ignore[import-not-found]
 from playwright.sync_api import Locator, Page, Route, expect, sync_playwright
@@ -21,7 +23,9 @@ import screenshots
 
 OUT: Path = screenshots.ROOT / "assets" / "agentic-hire-ai-demo.mp4"
 WORK_DIR: Path = screenshots.ROOT / "build" / "demo"
-EVENT_DELAY_MS: int = 400
+# slow enough for the bubble, which holds a message for 5 s, to keep up
+EVENT_DELAY_MS: int = 600
+PAGES: int = 3
 
 # fake cursor + caption bar: a recording shows neither the mouse nor any explanation
 OVERLAY: str = """document.addEventListener('DOMContentLoaded', () => {
@@ -74,6 +78,38 @@ def scroll_to(page: Page, selector: str, gap: int = 12) -> None:
     )
 
 
+def cv_reading(seconds: int) -> dict[str, Any]:
+    """The CV status `seconds` after the upload, as the API reports it while reading."""
+    log: list[dict[str, Any]] = [{"at": 0, "message": "Received your PDF file"}]
+    log += [
+        {"at": 3 + 2 * page, "message": f"Page {page}/{PAGES} transcribed"}
+        for page in range(1, PAGES + 1)
+        if 3 + 2 * page <= seconds
+    ]
+    body: dict[str, Any] = {
+        "has_cv": True,
+        "filename": screenshots.CV_NAME,
+        "log": log,
+    }
+    if seconds >= 12:
+        log.append({"at": 12, "message": "✓ Saved to pgvector, ready to search"})
+        return body | {"ingestion_status": "completed"}
+    if seconds < 3:
+        stage, done, since = "checking", 0, seconds
+    elif seconds < 9:
+        stage, done, since = "reading", (seconds - 3) // 2, (seconds - 3) % 2
+    else:
+        stage, done, since = "saving", PAGES, seconds - 9
+    progress = {
+        "stage": stage,
+        "pages_done": done,
+        "pages_total": PAGES,
+        "elapsed_seconds": seconds,
+        "stage_seconds": since,
+    }
+    return body | {"ingestion_status": "processing", "progress": progress}
+
+
 def film(page: Page) -> None:
     state = {"has_cv": False}
     screenshots.mock_api(page, state)
@@ -82,19 +118,28 @@ def film(page: Page) -> None:
         page.context.add_cookies([screenshots.auth_cookie(page.url)])
         route.fulfill(json={"success": True})
 
+    uploaded_at: list[float] = []
+
     def upload(route: Route) -> None:
-        state["has_cv"] = True
+        uploaded_at.append(time.monotonic())
         route.fulfill(status=202, json={})
 
+    def cv_status(route: Route) -> None:
+        if not uploaded_at:
+            route.fulfill(json={"has_cv": False})
+            return
+        route.fulfill(json=cv_reading(int(time.monotonic() - uploaded_at[0])))
+
+    page.route("**/api/cv/status", cv_status)  # replaces the one from mock_api
     page.route("**/api/auth/login", login)
     page.route("**/api/cv/upload", upload)
 
     page.goto("/login")
-    caption(page, "AgenticHire AI: a team of agents that searches jobs for you", 2)
+    caption(page, "AgenticHire AI: a team of agents that searches jobs for you", 1)
     for label, text in (("Email", screenshots.EMAIL), ("Password", "demo-password")):
         field = page.get_by_label(label, exact=True)
         click(page, field)
-        field.press_sequentially(text, delay=60)
+        field.press_sequentially(text, delay=15)
     click(page, page.get_by_role("button", name="Sign In"))
     expect(page.get_by_role("heading", name="Let agents do")).to_be_visible()
     wait(page, 1.5)
@@ -108,7 +153,9 @@ def film(page: Page) -> None:
         "buffer": b"%PDF",
     }
     chooser.value.set_files(cv)
-    expect(page.get_by_text("Your CV has been uploaded")).to_be_visible()
+    scroll_to(page, "#workspace")
+    caption(page, "The CV is read page by page, by a model on your own machine", 0)
+    expect(page.get_by_text("Your CV has been uploaded")).to_be_visible(timeout=60000)
     wait(page, 1.5)
     click(page, page.get_by_role("button", name="Continue to preferences"))
     scroll_to(page, "#workspace")
@@ -141,28 +188,37 @@ def film(page: Page) -> None:
     caption(page, "Tailor explains why each match is worth applying for", 0)
     found = page.get_by_text("Your AI team found")
     expect(found).to_be_visible(timeout=60000)
-    caption(page, "The results: what fits, what is missing, is it worth it", 4)
+    caption(page, "The results: what fits, what is missing, is it worth it", 3)
     page.mouse.wheel(0, 500)
-    caption(page, "The activity log: open it and filter by agent", 1.5)
-    click(page, page.get_by_text("Activity log", exact=True))
+    caption(page, "The team activity log: every step, with its time", 1.5)
+    click(page, page.get_by_text("Team activity log", exact=True))
+    scroll_to(page, ".log", 76)
+    wait(page, 2)
+    caption(page, "Filter it by agent", 0.5)
     tools = page.get_by_role("group", name="Filter log")
     click(page, tools.get_by_role("button", name="Validator"))
-    wait(page, 1.5)
+    wait(page, 1)
 
     caption(page, "", 0)
     page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
     wait(page, 1)
     click(page, page.get_by_role("navigation").get_by_role("button", name="My Jobs"))
     expect(page.get_by_text(f"{len(screenshots.JOBS)} positions total")).to_be_visible()
-    caption(page, "Every discovered job is kept with its match score", 3)
+    caption(page, "Every discovered job is kept with its match score", 2)
 
     click(page, page.get_by_role("button", name="Search", exact=True))
     expect(page.get_by_text("Your AI team found")).to_be_visible()
     caption(page, "Light and dark themes", 0.5)
     for name in ("Dark mode", "Light mode"):
         click(page, page.get_by_role("button", name=name))
-        wait(page, 1.2)
-    wait(page, 1)
+        wait(page, 0.6)
+
+    # last, and on screen long enough to read: which models run, and where
+    caption(page, "Runs on Ollama: local models, your CV stays on your machine", 0.5)
+    click(page, page.get_by_role("button", name="Account: demo"))
+    click(page, page.get_by_role("link", name="About"))
+    expect(page.get_by_text("Ollama connection")).to_be_visible()
+    wait(page, 7)
 
 
 def encode(source: Path) -> None:
@@ -177,7 +233,7 @@ def encode(source: Path) -> None:
     # contact sheet, to check the film without watching it
     subprocess.run(
         run
-        + [str(OUT), "-vf", "fps=1/5,scale=426:-1,tile=3x6", "-frames:v", "1"]
+        + [str(OUT), "-vf", "fps=1/5,scale=426:-1,tile=3x8", "-frames:v", "1"]
         + ["-update", "1", str(WORK_DIR / "sheet.jpg")],
         check=True,
     )

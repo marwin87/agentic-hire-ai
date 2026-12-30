@@ -8,17 +8,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from loguru import logger
 
-from src.agents.agents import get_agent_factory
 from src.api.routes import (
     auth,
     cv,
     workflows,
     jobs,
+    llm,
     testing,
 )
 from src.config.logging import setup_logging
 from src.config.settings import config
 from src.db import init_db, close_db
+from src.llm import llm_status
 
 
 @asynccontextmanager
@@ -38,12 +39,11 @@ async def lifespan(app: FastAPI) -> Any:
     )
     logger.info("Note: Run 'alembic upgrade head' to apply pending migrations")
 
-    # Startup: initialize agent factory singleton
-    logger.info("FastAPI startup: initializing AgentFactory...")
-    get_agent_factory()
-    logger.info(
-        f"AgentFactory initialized with LLM models: scout={config.scout_model_name}, orchestrator={config.orchestrator_model_name}, tailor={config.tailor_model_name}"
-    )
+    status = await llm_status()
+    if status.ready:
+        logger.info(f"LLM provider {status.provider}, models: {status.models}")
+    else:
+        logger.warning(f"LLM is not configured: {status.problem}")
 
     yield
 
@@ -114,6 +114,7 @@ app.include_router(auth.router)
 app.include_router(cv.router)
 app.include_router(workflows.router)
 app.include_router(jobs.router)
+app.include_router(llm.router)
 
 
 def include_testing_router(application: FastAPI) -> None:
